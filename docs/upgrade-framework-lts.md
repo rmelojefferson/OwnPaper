@@ -5,7 +5,7 @@ OwnPaper segue uma política de usar a linha LTS mais recente para frameworks qu
 ## Base atual
 
 - Django 5.2 LTS.
-- Wagtail 7.4 LTS, com patch mínimo 7.4.2.
+- Wagtail 7.4 LTS, com patch mínimo 7.4.4.
 - Python 3.12 no Docker.
 
 Use a linha Wagtail 7.4.x como base do projeto. Atualizações dentro da linha 7.4 devem ser aplicadas após validação completa, pois tendem a concentrar correções compatíveis com a linha estável/LTS.
