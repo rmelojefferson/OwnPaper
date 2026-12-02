@@ -1,0 +1,86 @@
+{% extends "editorial/base.html" %}
+{% load static %}
+{% block scripts %}<script defer src="{% static 'editorial/complementos.js' %}"></script>{% endblock %}
+{% block title %}{{ versao.titulo }}{% endblock %}
+{% block content %}
+  <header class="page-head">
+    <div>
+      <a href="{% url 'editorial:lista_painel' %}">Publicações</a>
+      <h1>{{ versao.titulo }}</h1>
+      <p><span class="badge">{{ publicacao.get_estado_display }}</span></p>
+    </div>
+    <div class="actions">
+      {% if publicacao.versao_publica_id %}<a class="button" href="{{ publicacao.get_absolute_url }}">Ver versão no ar</a>{% endif %}
+      {% if pode_editar %}<a class="button primary" href="{% url 'editorial:editar_publicacao' publicacao.pk %}">Editar</a>{% endif %}
+    </div>
+  </header>
+  <div class="grid">
+    <div>
+      <article class="card">
+        <h2>Prévia da versão de trabalho</h2>
+        {% include "editorial/texto_publicacao.html" %}
+      </article>
+      {% if autorias %}
+        <section class="card">
+          <h2>Autoria</h2>
+          {% for item in autorias %}
+            <p>{{ item.autor.assinatura_publica }} · {{ item.get_estado_display }}</p>
+          {% endfor %}
+        </section>
+      {% endif %}
+      {% if revisoes %}
+        <section class="card">
+          <h2>Revisão desta versão</h2>
+          {% for item in revisoes %}
+            <p><strong>{{ item.revisor.get_full_name|default:item.revisor.username }}</strong> · {{ item.get_decisao_display }}</p>
+            {% if item.observacoes %}<p class="preserve">{{ item.observacoes }}</p>{% endif %}
+          {% endfor %}
+        </section>
+      {% endif %}
+      {% if comentarios_revisao %}
+        <section class="card">
+          <h2>Comentários da revisão</h2>
+          {% for item in comentarios_revisao %}
+            <section class="card">
+              <p><strong>{{ item.revisor.get_full_name|default:item.revisor.username }}</strong> · {{ item.criado_em|date:"d/m/Y H:i" }}
+                {% if item.resolvido_em %}<span class="badge">Resolvido</span>{% endif %}</p>
+              {% if item.trecho %}<blockquote class="preserve">{{ item.trecho }}</blockquote>{% endif %}
+              {% if item.contexto %}<p class="preserve">{{ item.contexto }}</p>{% endif %}
+              <p class="preserve">{{ item.comentario }}</p>
+              {% if item.sugestao %}<p><strong>Sugestão</strong></p><p class="preserve">{{ item.sugestao }}</p>{% endif %}
+            </section>
+          {% endfor %}
+        </section>
+      {% endif %}
+    </div>
+    <div>
+      {% if acoes or publicacao.programada_para %}
+        <section class="card">
+          <h2>Ações editoriais</h2>
+          {% if publicacao.programada_para %}<p>Agendada para {{ publicacao.programada_para|date:"d/m/Y H:i" }}</p>{% endif %}
+          {% for acao, rotulo, form in acoes %}
+            <form method="post" class="stack">
+              {% csrf_token %}
+              <input type="hidden" name="acao" value="{{ acao }}">
+              {{ form.as_p }}
+              <p><button type="submit" class="button{% if acao == 'despublicar' %} danger{% endif %}">{{ rotulo }}</button></p>
+            </form>
+          {% endfor %}
+        </section>
+      {% endif %}
+      {% if eventos %}
+        <section class="card">
+          <h2>Histórico</h2>
+          <ol>
+            {% for evento in eventos %}
+              <li>
+                {{ evento.get_acao_display }} · {{ evento.usuario.username|default:"Agendador" }}
+                <br><small>{{ evento.criado_em|date:"d/m/Y H:i" }}</small>
+              </li>
+            {% endfor %}
+          </ol>
+        </section>
+      {% endif %}
+    </div>
+  </div>
+{% endblock %}

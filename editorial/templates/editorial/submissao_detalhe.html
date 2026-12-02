@@ -1,0 +1,39 @@
+{% extends "editorial/base.html" %}
+{% block title %}{{ submissao.titulo }}{% endblock %}
+{% block content %}
+  <header class="page-head">
+    <div><h1>{{ submissao.titulo }}</h1><p><span class="badge">{{ submissao.get_estado_display }}</span></p></div>
+    <a href="{% url 'editorial:submissoes_painel' %}">Voltar às submissões</a>
+  </header>
+  <div class="grid">
+    <section class="card">
+      <h2>Proposta</h2>
+      <p>{{ submissao.leitor.nome }} · {{ submissao.leitor.email }}</p>
+      {% if submissao.orcid %}<p>ORCID {{ submissao.orcid }}</p>{% endif %}
+      <p class="preserve">{{ submissao.resumo }}</p>
+      <p class="preserve">{{ submissao.mensagem }}</p>
+      <a class="button" target="_blank" rel="noopener noreferrer" href="{% url 'editorial:submissao_pdf' submissao.pk %}">Abrir PDF privado</a>
+      {% if submissao.texto_final %}
+        <h2>Texto final</h2><p class="preserve">{{ submissao.texto_final }}</p>
+      {% endif %}
+    </section>
+    <section class="card">
+      <h2>Avaliação</h2>
+      {% if submissao.observacao %}<p class="preserve">{{ submissao.observacao }}</p>{% endif %}
+      {% if estados %}
+        <form class="stack" method="post">
+          {% csrf_token %}
+          {{ form.as_p }}
+          <div><button class="button primary" type="submit" name="acao" value="decidir">Registrar decisão</button></div>
+        </form>
+      {% endif %}
+      {% if pode_converter %}
+        <form method="post">
+          {% csrf_token %}
+          <button class="button" type="submit" name="acao" value="converter">Criar rascunho editorial</button>
+        </form>
+      {% endif %}
+      {% if submissao.publicacao_id %}<a href="{% url 'editorial:detalhe_painel' submissao.publicacao_id %}">Ver publicação</a>{% endif %}
+    </section>
+  </div>
+{% endblock %}

@@ -1,0 +1,38 @@
+{% extends "editorial/base.html" %}
+{% block title %}Auditoria{% endblock %}
+{% block content %}
+  <header class="page-head">
+    <h1>Auditoria</h1>
+    <a class="button" href="{% url 'editorial:auditoria' %}?verificar=1">Verificar integridade</a>
+  </header>
+  {% if integridade %}
+    {% if integridade.ok %}
+      <div class="notice" role="status">Cadeia íntegra. {{ integridade.sequencia }} registros verificados.</div>
+    {% else %}
+      <div class="notice error" role="alert">Falha na cadeia na sequência {{ integridade.sequencia }}.</div>
+    {% endif %}
+  {% endif %}
+  <form class="filter" method="get" role="search">
+    <p><label for="auditoria-q">Ação, usuário ou alvo</label><input type="search" id="auditoria-q" name="q" value="{{ termo }}"></p>
+    <button class="button" type="submit">Filtrar</button>
+  </form>
+  <div class="card flush">
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th scope="col">Sequência</th><th scope="col">Horário</th><th scope="col">Evento</th><th scope="col">Usuário</th><th scope="col">Alvo</th></tr></thead>
+        <tbody>
+          {% for log in pagina %}
+            <tr>
+              <td>{{ log.sequencia }}</td>
+              <td>{{ log.criado_em|date:"d/m/Y H:i:s" }}</td>
+              <td>{{ log.acao }}{% if log.detalhes %}<br><small>{{ log.detalhes }}</small>{% endif %}</td>
+              <td>{{ log.usuario_username|default:"Sistema" }}</td>
+              <td>{{ log.alvo_repr }}</td>
+            </tr>
+          {% empty %}<tr><td colspan="5">Nenhum registro encontrado.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% include "editorial/paginacao.html" %}
+  </div>
+{% endblock %}

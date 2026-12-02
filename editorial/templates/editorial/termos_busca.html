@@ -1,0 +1,11 @@
+{% for i, termo, operador in termos %}
+  <p>
+    <label for="operador_{{ i }}">Operador {{ i }}</label>
+    <select id="operador_{{ i }}" name="operador_{{ i }}">
+      <option value="and" {% if operador != 'or' %}selected{% endif %}>E</option>
+      <option value="or" {% if operador == 'or' %}selected{% endif %}>Ou</option>
+    </select>
+    <label for="termo_{{ i }}">Termo {{ i }}</label>
+    <input id="termo_{{ i }}" name="termo_{{ i }}" value="{{ termo }}" maxlength="250">
+  </p>
+{% endfor %}

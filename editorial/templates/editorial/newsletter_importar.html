@@ -1,0 +1,15 @@
+{% extends "editorial/base.html" %}
+{% block title %}Importar inscrições{% endblock %}
+{% block content %}
+  <header class="page-head"><h1>Importar inscrições</h1><a href="{% url 'editorial:newsletter_painel' %}">Voltar à newsletter</a></header>
+  <div class="card">
+    <form class="stack" method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <div class="actions">
+        <button class="button primary" type="submit">Importar CSV</button>
+        <a class="button" href="{% url 'editorial:newsletter_modelo' %}">Baixar modelo</a>
+      </div>
+    </form>
+  </div>
+{% endblock %}

@@ -3,6 +3,7 @@ import json
 import re
 import urllib.parse
 import base64
+from xml.etree import ElementTree
 from datetime import timedelta
 from io import StringIO
 from pathlib import Path
@@ -16,14 +17,18 @@ from django.contrib.sessions.backends.db import SessionStore
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core import signing
 from django.core.management import call_command
+from django.db import IntegrityError, transaction
 from django.test import RequestFactory, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
+from django_otp.oath import totp
+from django_otp.plugins.otp_totp.models import TOTPDevice
 from wagtail.admin.menu import MenuItem
 from wagtail.images import get_image_model
 from wagtail.models import Site
 
 from conteudo.email_ops import destinatarios_por_segmento, executar_disparo
+from conteudo.account_security import gerar_url_primeiro_acesso
 from conteudo.html_safety import sanitize_email_html
 from conteudo.access import eligible_contact_assignees
 from conteudo.analytics import requisicao_ignorada_para_estatisticas, user_agent_ignorado_para_estatisticas
@@ -41,6 +46,7 @@ from conteudo.wagtail_hooks import (
 )
 from conteudo.models import (
     AuditLog,
+    Autor,
     BackupExecucao,
     ConfiguracaoSite,
     CodigoPersonalizadoSite,
@@ -110,6 +116,85 @@ def aceitar_termos_painel_teste(*usuarios):
                 "aceitou_termos_painel_user_agent": "OwnPaper tests",
             },
         )
+
+
+@PUBLIC_TEST_SETTINGS
+@override_settings(PUBLIC_BASE_URL="http://testserver", PASSWORD_RESET_TIMEOUT=86400)
+class PrimeiroAcessoTests(TestCase):
+    def setUp(self):
+        self.usuario = get_user_model().objects.create_user(
+            username="reservado", is_active=False, is_staff=True, is_superuser=True,
+        )
+        self.link = urllib.parse.urlsplit(gerar_url_primeiro_acesso(self.usuario)).path
+        self.dados = {
+            "nome": "Nome Completo",
+            "username": "novo-nome",
+            "identificacao_publica": "username",
+            "new_password1": "GiraSol-Floresta-629!",
+            "new_password2": "GiraSol-Floresta-629!",
+        }
+
+    def test_cadastra_senha_na_conta_original_e_invalida_link(self):
+        form = self.client.get(self.link, follow=True)
+        self.assertContains(form, 'value="reservado"')
+        self.assertNotIn(self.link, form.request["PATH_INFO"])
+        self.usuario.refresh_from_db()
+        self.assertFalse(self.usuario.is_active)
+
+        response = self.client.post(form.request["PATH_INFO"], self.dados)
+        self.assertRedirects(response, reverse("two_factor:login"), fetch_redirect_response=False)
+        self.usuario.refresh_from_db()
+        self.assertTrue(self.usuario.is_active)
+        self.assertTrue(self.usuario.is_superuser)
+        self.assertEqual(self.usuario.username, "novo-nome")
+        self.assertTrue(self.usuario.check_password(self.dados["new_password1"]))
+        self.assertEqual(get_user_model().objects.count(), 1)
+        self.assertEqual(self.usuario.autor_vinculado.assinatura_publica, "@novo-nome")
+        self.assertContains(self.client.get(self.link), "já foi utilizado")
+
+    def test_recusa_username_ocupado_ignorando_maiusculas(self):
+        get_user_model().objects.create_user(username="Outro-Usuario")
+        form = self.client.get(self.link, follow=True)
+        response = self.client.post(form.request["PATH_INFO"], {**self.dados, "username": "outro-usuario"})
+        self.assertContains(response, "Este nome de usuário já está em uso.")
+        self.usuario.refresh_from_db()
+        self.assertFalse(self.usuario.is_active)
+
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            get_user_model().objects.create_user(username="OUTRO-USUARIO")
+
+    def test_link_expira_depois_de_tres_dias(self):
+        for horas, mensagem in ((71, 'value="reservado"'), (73, "Este link é inválido")):
+            with self.subTest(horas=horas):
+                criado_em = timezone.now() - timedelta(hours=horas)
+                with patch("django.core.signing.time.time", return_value=criado_em.timestamp()):
+                    link = urllib.parse.urlsplit(gerar_url_primeiro_acesso(self.usuario)).path
+                self.assertContains(self.client.get(link, follow=True), mensagem)
+
+    def test_link_para_conta_inexistente_exibe_mensagem_de_erro(self):
+        link = reverse("primeiro_acesso", kwargs={"uidb64": "MA", "token": "invalido"})
+        self.assertContains(self.client.get(link), "Este link é inválido")
+
+
+@PUBLIC_TEST_SETTINGS
+class AssinaturaPublicaAutorTests(TestCase):
+    def test_perfil_exibe_a_identificacao_escolhida(self):
+        usuario = get_user_model().objects.create_user(username="apelido-publico", is_staff=True)
+        autor = Autor.objects.create(nome_completo="Nome por Extenso", username="perfil", usuario_admin=usuario)
+        url = reverse("autor_detalhe", args=[autor.username])
+
+        for modo, esperado, oculto in (
+            ("nome", "Nome por Extenso", "apelido-publico"),
+            ("username", "@apelido-publico", "Nome por Extenso"),
+            ("ambos", "Nome por Extenso (@apelido-publico)", None),
+        ):
+            with self.subTest(modo=modo):
+                autor.identificacao_publica = modo
+                autor.save()
+                response = self.client.get(url)
+                self.assertContains(response, esperado)
+                if oculto:
+                    self.assertNotContains(response, oculto)
 
 
 @PUBLIC_TEST_SETTINGS
@@ -407,6 +492,79 @@ class PanelTermsConsentTests(TestCase):
         depois = AuditLog.objects.filter(acao="painel_termos_aceitos", usuario=self.admin).count()
         self.assertEqual(depois, antes + 1)
 
+    def test_icone_do_painel_nao_intercepta_o_aceite(self):
+        self.client.force_login(self.admin)
+        sprite = reverse("wagtailadmin_sprite")
+        response = self.client.get(sprite, {"h": "hash-do-sprite"})
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response["Content-Type"].startswith("image/svg+xml"))
+        svg = ElementTree.fromstring(response.content)
+        self.assertEqual(svg.tag, "{http://www.w3.org/2000/svg}svg")
+        self.assertFalse(UsuarioPainelPerfil.objects.filter(usuario=self.admin).exists())
+
+        response = self.client.post(
+            reverse("admin_aceite_termos_painel"),
+            {"aceitou_termos_painel": "1", "next": f"{sprite}?h=hash-do-sprite"},
+        )
+        self.assertRedirects(response, reverse("wagtailadmin_home"))
+
+    def test_formulario_antigo_do_aceite_retorna_ao_painel_sem_gravar_novamente(self):
+        self.client.force_login(self.admin)
+        aceitar_termos_painel_teste(self.admin)
+        painel = reverse("wagtailadmin_home")
+        response = self.client.post(painel, {"aceitou_termos_painel": "1"}, follow=True)
+        self.assertEqual(response.redirect_chain, [(painel, 303)])
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(AuditLog.objects.filter(acao="painel_termos_aceitos", usuario=self.admin).exists())
+        self.assertEqual(self.client.post(painel, {"outra_acao": "1"}).status_code, 405)
+
+    def test_aceite_preserva_consulta_de_uma_tela_do_painel(self):
+        self.client.force_login(self.admin)
+        destino = f"{reverse('admin_usuarios_lista')}?status=ativos&q=admin"
+        response = self.client.get(destino)
+        query = urllib.parse.urlsplit(response["Location"]).query
+        self.assertEqual(urllib.parse.parse_qs(query)["next"], [destino])
+
+
+@PUBLIC_TEST_SETTINGS
+class FirstTotpSetupTests(TestCase):
+    def test_configura_autenticador_e_chega_ao_painel_apos_aceite(self):
+        run_bootstrap()
+        admin = get_user_model().objects.create_superuser(username="primeiro_totp")
+        self.client.force_login(admin)
+        self.assertEqual(self.client.get(reverse("wagtailadmin_sprite")).status_code, 200)
+        setup = reverse("two_factor:setup")
+        welcome = self.client.get(setup)
+        self.assertContains(welcome, "Configurar autenticador")
+        self.assertContains(welcome, "<button", count=1)
+        self.assertNotContains(welcome, '<input type="submit"')
+
+        step = welcome.context["wizard"]["management_form"].add_prefix("current_step")
+        generator = self.client.post(setup, {step: "welcome"})
+        self.assertContains(generator, "Confirmar e ativar")
+        self.assertContains(generator, "Código de 6 dígitos do autenticador")
+        self.assertContains(generator, "Usar chave de configuração manual")
+        self.assertContains(generator, "<button", count=1)
+        self.assertNotContains(generator, '<input type="submit"')
+
+        qr = self.client.get(generator.context["QR_URL"])
+        self.assertEqual(qr.status_code, 200)
+        self.assertTrue(qr["Content-Type"].startswith("image/"))
+
+        form = generator.context["wizard"]["form"]
+        complete = self.client.post(setup, {step: "generator", form["token"].html_name: totp(form.bin_key)})
+        self.assertRedirects(complete, reverse("two_factor:setup_complete"))
+        self.assertTrue(TOTPDevice.objects.filter(user=admin, confirmed=True).exists())
+
+        painel = reverse("wagtailadmin_home")
+        termos = reverse("admin_aceite_termos_painel")
+        self.assertRedirects(self.client.get(painel), f"{termos}?next={painel}")
+        self.assertContains(self.client.get(termos), f'action="{termos}"')
+        response = self.client.post(termos, {"aceitou_termos_painel": "1", "next": painel}, follow=True)
+        self.assertEqual(response.redirect_chain, [(painel, 302)])
+        self.assertTrue(response["Content-Type"].startswith("text/html"))
+        self.assertTrue(UsuarioPainelPerfil.objects.get(usuario=admin).aceitou_termos_painel_atuais())
+
 
 @PUBLIC_TEST_SETTINGS
 @override_settings(MIDDLEWARE=NO_PANEL_2FA_MIDDLEWARE)
@@ -435,6 +593,9 @@ class AdminExplorerHomeTests(TestCase):
         self.assertContains(response, "Relacionamento e campanhas")
         self.assertContains(response, "Configuração e Fluxo editorial")
         self.assertContains(response, "Visão rápida do site")
+        self.assertContains(response, "Nova publicação")
+        self.assertContains(response, "Pendências")
+        self.assertContains(response, "?status=em_revisao", html=False)
         self.assertContains(response, "Ver estatísticas completas")
         self.assertContains(response, "op-admin-dashboard-stats__desktop-grid")
         self.assertNotContains(response, "op-admin-dashboard-summary--quick-stats")
@@ -703,8 +864,10 @@ class AdminExplorerHomeTests(TestCase):
         self.assertNotIn("/static/js/admin/palette.", html)
         self.assertNotIn("/static/js/admin/logo-home.", html)
         self.assertIn("/static/js/admin/fixed-sidebar.", html)
-        self.assertIn("/static/js/admin/zoom.", html)
-        self.assertNotIn("data-op-admin-zoom-controls", html)
+        self.assertEqual(html.count("/static/js/admin/zoom."), 1)
+        self.assertIn("/static/css/admin/workspace.", html)
+        self.assertIn("data-op-admin-zoom-controls", html)
+        self.assertIn("data-op-admin-theme", html)
 
     def test_admin_home_central_renderiza_opcoes_da_home(self):
         self.client.force_login(self.admin)
@@ -1143,6 +1306,7 @@ class AdminOperationalAccessTests(TestCase):
         self.assertContains(response, "Zoom do painel")
         self.assertContains(response, 'data-op-admin-zoom-controls', html=False)
         html = response.content.decode("utf-8")
+        self.assertEqual(html.count("/static/js/admin/zoom."), 1)
         self.assertNotIn("/static/css/admin/core.", html)
         self.assertNotIn("/static/js/admin/core.", html)
 

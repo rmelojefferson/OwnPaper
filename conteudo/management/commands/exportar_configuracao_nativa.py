@@ -1,0 +1,78 @@
+from pathlib import Path
+
+from django.core.management.base import BaseCommand, CommandError
+from django.db import connection, transaction
+from django.utils.html import format_html, linebreaks
+from wagtail.contrib.redirects.models import Redirect
+from wagtail.models import Site
+from wagtail.rich_text import expand_db_html
+
+from config.arquivo_migracao import gravar_privado
+from conteudo.models import ConfiguracaoSite
+
+
+def _configuracao(site):
+    home = site.root_page.specific
+    config = ConfiguracaoSite.objects.filter(site=site).first()
+    dados = {
+        "nome_site": (config.nome_site if config else "") or site.site_name,
+        "titulo_home": home.title,
+        "home_quantidade": getattr(home, "quantidade_ultimas_publicacoes_home", 12),
+    }
+    if config:
+        rodape = str(linebreaks(config.texto_rodape, autoescape=True))
+        apoio = config.doacoes_descricao
+        if config.copyright_texto:
+            rodape += str(format_html("<p>{}</p>", config.copyright_texto))
+        dados.update(
+            descricao_seo=config.descricao_padrao,
+            rodape=rodape,
+            modo_manutencao=config.modo_manutencao_ativo,
+            mensagem_manutencao=config.modo_manutencao_mensagem,
+            apoio_ativo=config.doacoes_ativas,
+            apoio_texto=expand_db_html(getattr(apoio, "source", apoio) or ""),
+            apoio_pix=config.doacoes_pix_chave if config.doacoes_pix_ativo else "",
+            apoio_bitcoin=config.doacoes_bitcoin_endereco if config.doacoes_bitcoin_ativo else "",
+            apoio_ethereum=config.doacoes_ethereum_endereco if config.doacoes_ethereum_ativo else "",
+            apoio_link=config.doacoes_link_externo,
+        )
+    return dados
+
+
+def _redirecionamentos(site):
+    regras = {}
+    redirecionamentos = Redirect.get_for_site(site).select_related("redirect_page")
+    for item in sorted(redirecionamentos, key=lambda regra: regra.site_id is not None):
+        destino = item.link or ""
+        if destino.startswith(site.root_url + "/"):
+            destino = destino[len(site.root_url):]
+        origem = item.old_path.rstrip("/") or "/"
+        caminhos = (origem, origem + "/") if origem != "/" and "?" not in origem else (origem,)
+        for caminho in caminhos:
+            regras[caminho] = {"origem": caminho, "destino": destino, "permanente": item.is_permanent}
+    return list(regras.values())
+
+
+class Command(BaseCommand):
+    help = "Exporta os campos de identidade compatíveis e os redirecionamentos de um site."
+
+    def add_arguments(self, parser):
+        parser.add_argument("arquivo", type=Path)
+        parser.add_argument("--site-id", type=int)
+
+    def handle(self, *args, **options):
+        with transaction.atomic():
+            if connection.vendor == "postgresql":
+                with connection.cursor() as cursor:
+                    cursor.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
+            sites = Site.objects.select_related("root_page")
+            try:
+                site = sites.get(pk=options["site_id"]) if options["site_id"] else sites.get(is_default_site=True)
+            except Site.DoesNotExist:
+                raise CommandError("Indique um site válido com --site-id.") from None
+            dados = {
+                "formato": "ownpaper-configuracao-v1", "site": _configuracao(site),
+                "redirecionamentos": _redirecionamentos(site),
+            }
+        gravar_privado(options["arquivo"], dados)
+        self.stdout.write(f"Configuração exportada. Redirecionamentos: {len(dados['redirecionamentos'])}.")

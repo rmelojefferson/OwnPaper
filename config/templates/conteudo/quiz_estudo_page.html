@@ -256,7 +256,7 @@
                                                 {% if origem.data_publicacao %}Publicado em {{ origem.data_publicacao|date:"d/m/Y" }}{% endif %}
                                                 {% with autor=origem.autores_ordenados|first %}
                                                     {% if autor %}
-                                                    <br>Por <a href="/autores/{{ autor.username }}/" target="_blank" rel="noopener noreferrer">{{ autor }}</a>
+                                                    <br>Por <a href="/autores/{{ autor.username }}/" target="_blank" rel="noopener noreferrer">{{ autor.assinatura_publica }}</a>
                                                 {% endif %}
                                             {% endwith %}
                                         </div>
@@ -470,7 +470,7 @@
                                                                 {% if origem.data_publicacao %}Publicado em {{ origem.data_publicacao|date:"d/m/Y" }}{% endif %}
                                                                 {% with autor=origem.autores_ordenados|first %}
                                                                     {% if autor %}
-                                                                        <br>Por <a href="/autores/{{ autor.username }}/" target="_blank" rel="noopener noreferrer">{{ autor }}</a>
+                                                                        <br>Por <a href="/autores/{{ autor.username }}/" target="_blank" rel="noopener noreferrer">{{ autor.assinatura_publica }}</a>
                                                                     {% endif %}
                                                                 {% endwith %}
                                                             </div>

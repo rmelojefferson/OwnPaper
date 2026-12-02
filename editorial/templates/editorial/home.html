@@ -1,0 +1,6 @@
+{% extends "editorial/base_publica.html" %}
+{% block content %}
+  <h1>{{ site_config.titulo_home|default:"Publicações recentes" }}</h1>
+  {% if introducao_home %}<div class="richtext">{{ introducao_home|safe }}</div>{% endif %}
+  {% include "editorial/cartoes_publicacoes.html" %}
+{% endblock %}

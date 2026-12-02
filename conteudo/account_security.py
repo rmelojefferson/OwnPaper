@@ -1,11 +1,145 @@
 import secrets
 import string
+from copy import copy
+from datetime import timedelta
 
 from django import forms
+from django.conf import settings
+from django.contrib.auth import get_user_model
+from django.contrib.auth.forms import SetPasswordForm
+from django.contrib.auth.views import INTERNAL_RESET_SESSION_TOKEN, PasswordResetConfirmView
+from django.core import signing
+from django.core.exceptions import ValidationError
+from django.db import IntegrityError, transaction
+from django.shortcuts import redirect
+from django.urls import reverse, reverse_lazy
+from django.utils.crypto import constant_time_compare, salted_hmac
+from django.utils.encoding import force_bytes
+from django.utils.http import urlsafe_base64_encode
 from django_otp import devices_for_user
 from django_otp.plugins.otp_static.models import StaticDevice, StaticToken
 from django_otp.plugins.otp_totp.models import TOTPDevice
 from wagtail.admin.forms.auth import PasswordChangeForm
+
+from .access import is_author, is_reviewer
+from .audit import registrar_auditoria
+from .models import Autor
+from .user_roles import validar_username_painel, vincular_autor_para_usuario
+
+
+def _aguardando_primeiro_acesso(usuario):
+    return usuario and usuario.is_staff and not usuario.is_active and not usuario.has_usable_password()
+
+
+class PrimeiroAcessoTokenGenerator:
+    salt = "ownpaper.primeiro-acesso"
+    validade = timedelta(days=3)
+
+    def _assinatura_conta(self, user):
+        estado = f"{user.pk}:{user.password}:{user.username}:{user.email}:{user.is_superuser}"
+        return salted_hmac(self.salt, estado, algorithm="sha256").hexdigest()
+
+    def make_token(self, user):
+        return signing.TimestampSigner(salt=self.salt).sign(self._assinatura_conta(user))
+
+    def check_token(self, user, token):
+        if not _aguardando_primeiro_acesso(user) or not token:
+            return False
+        try:
+            assinatura = signing.TimestampSigner(salt=self.salt).unsign(token, max_age=self.validade)
+        except signing.BadSignature:
+            return False
+        return constant_time_compare(assinatura, self._assinatura_conta(user))
+
+
+_primeiro_acesso_tokens = PrimeiroAcessoTokenGenerator()
+
+
+def gerar_url_primeiro_acesso(usuario):
+    if not _aguardando_primeiro_acesso(usuario):
+        raise ValueError("A conta precisa estar inativa e sem senha para emitir o link.")
+    caminho = reverse(
+        "primeiro_acesso",
+        kwargs={
+            "uidb64": urlsafe_base64_encode(force_bytes(usuario.pk)),
+            "token": _primeiro_acesso_tokens.make_token(usuario),
+        },
+    )
+    return f"{settings.PUBLIC_BASE_URL.rstrip('/')}{caminho}"
+
+
+class PrimeiroAcessoForm(SetPasswordForm):
+    nome = forms.CharField(label="Nome completo", max_length=150)
+    username = forms.CharField(label="Nome de usuário", max_length=150)
+    identificacao_publica = forms.ChoiceField(
+        label="Exibir nas matérias e no perfil de autor",
+        choices=Autor.IdentificacaoPublica.choices,
+        initial=Autor.IdentificacaoPublica.NOME,
+    )
+    field_order = ["nome", "username", "identificacao_publica", "new_password1", "new_password2"]
+
+    def __init__(self, user, *args, **kwargs):
+        super().__init__(user, *args, **kwargs)
+        if user is not None:
+            self.initial.setdefault("nome", user.get_full_name())
+            self.initial.setdefault("username", user.username)
+
+    def clean_username(self):
+        return validar_username_painel(self.cleaned_data["username"], self.user)
+
+    def clean(self):
+        self.user = copy(self.user)
+        self.user.first_name = self.cleaned_data.get("nome", self.user.first_name)
+        self.user.username = self.cleaned_data.get("username", self.user.username)
+        return super().clean()
+
+
+class PrimeiroAcessoView(PasswordResetConfirmView):
+    template_name = "registration/primeiro_acesso.html"
+    form_class = PrimeiroAcessoForm
+    token_generator = _primeiro_acesso_tokens
+    success_url = reverse_lazy("two_factor:login")
+
+    def form_valid(self, form):
+        username = form.cleaned_data["username"]
+        try:
+            with transaction.atomic():
+                usuario = get_user_model().objects.select_for_update().get(pk=self.user.pk)
+                token = self.request.session.get(INTERNAL_RESET_SESSION_TOKEN)
+                if not self.token_generator.check_token(usuario, token):
+                    self.validlink = False
+                    return self.form_invalid(form)
+
+                usuario.username = validar_username_painel(username, usuario)
+                usuario.first_name = form.cleaned_data["nome"]
+                usuario.last_name = ""
+                usuario.is_active = True
+                form.user = usuario
+                form.save()
+
+                if is_author(usuario) or is_reviewer(usuario):
+                    autor = getattr(usuario, "autor_vinculado", None)
+                    if autor is None:
+                        autor = vincular_autor_para_usuario(
+                            usuario, username_sugerido=f"autor-{usuario.pk}", nome=usuario.first_name,
+                        )
+                    autor.identificacao_publica = form.cleaned_data["identificacao_publica"]
+                    autor.save(update_fields=["identificacao_publica"])
+
+                registrar_auditoria(request=self.request, usuario=usuario, acao="usuario_primeiro_acesso", alvo=usuario)
+        except IntegrityError:
+            try:
+                validar_username_painel(username, self.user)
+            except ValidationError as erro:
+                form.add_error("username", erro)
+                return self.form_invalid(form)
+            raise
+        except ValidationError as erro:
+            form.add_error(None, erro.messages)
+            return self.form_invalid(form)
+
+        self.request.session.pop(INTERNAL_RESET_SESSION_TOKEN, None)
+        return redirect(self.get_success_url())
 
 
 def validar_token_2fa_conta(user, token):

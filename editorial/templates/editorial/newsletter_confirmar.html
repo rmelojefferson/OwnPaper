@@ -1,0 +1,16 @@
+{% extends "editorial/base_publica.html" %}
+{% block title %}Newsletter · {{ site_name }}{% endblock %}
+{% block content %}
+  <section class="card reading">
+    <h1>{% if acao == "inscrever" %}Confirmar inscrição{% else %}Cancelar inscrição{% endif %}</h1>
+    {% if valido %}
+      <form method="post">
+        {% csrf_token %}
+        <button class="button primary" type="submit">{% if acao == "inscrever" %}Confirmar inscrição{% else %}Cancelar inscrição{% endif %}</button>
+      </form>
+    {% else %}
+      <p>Este link expirou ou já foi usado.</p>
+      <a href="{% url 'editorial:newsletter' %}">Voltar à newsletter</a>
+    {% endif %}
+  </section>
+{% endblock %}

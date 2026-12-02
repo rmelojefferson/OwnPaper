@@ -1,0 +1,44 @@
+{% extends "editorial/base.html" %}
+{% load static %}
+{% block title %}{{ mensagem.assunto|default:"Mensagem de contato" }}{% endblock %}
+{% block scripts %}
+  {% if editor_disponivel %}<script type="module" src="{% static 'editorial/editor.js' %}"></script>{% endif %}
+{% endblock %}
+{% block content %}
+  <header class="page-head">
+    <div><h1>{{ mensagem.assunto|default:"Mensagem de contato" }}</h1><p><span class="badge">{{ mensagem.get_status_display }}</span></p></div>
+    <a href="{% url 'editorial:contatos' %}">Voltar ao contato</a>
+  </header>
+  <div class="grid">
+    <div>
+      <section class="card">
+        <h2>{{ mensagem.nome }}</h2>
+        <p><a href="mailto:{{ mensagem.email }}">{{ mensagem.email }}</a></p>
+        <p class="preserve">{{ mensagem.mensagem }}</p>
+      </section>
+      {% for acao, rotulo, form in formularios %}
+        <section class="card">
+          <h2>{{ rotulo }}</h2>
+          <form method="post" class="stack">
+            {% csrf_token %}
+            {{ form.as_p }}
+            <div><button class="button primary" type="submit" name="acao" value="{{ acao }}">{% if acao == 'resposta' %}Enviar resposta{% elif acao == 'encaminhamento' %}Encaminhar{% else %}Salvar{% endif %}</button></div>
+          </form>
+        </section>
+      {% endfor %}
+    </div>
+    <section class="card">
+      <h2>Histórico</h2>
+      {% for item in interacoes %}
+        <div>
+          <strong>{{ item.get_tipo_display }} · {{ item.usuario.username|default:"Sistema" }}</strong>
+          <p>{{ item.detalhes }}</p>
+          {% if item.envio %}
+            <p><span class="badge">{{ item.envio.get_estado_display }}</span> {{ item.envio.erro }}</p>
+          {% endif %}
+          <p><small>{{ item.criada_em|date:"d/m/Y H:i" }}</small></p>
+        </div>
+      {% empty %}<p class="muted">Nenhuma interação registrada.</p>{% endfor %}
+    </section>
+  </div>
+{% endblock %}

@@ -1,0 +1,28 @@
+{% extends "editorial/base.html" %}
+{% block title %}Pergunta {{ pergunta.pk }}{% endblock %}
+{% block content %}
+  <header class="page-head"><h1>{{ pergunta.enunciado }}</h1><a href="{% url 'editorial:quiz_catalogo' %}">Voltar ao catálogo</a></header>
+  <div class="grid">
+    <section class="card">
+      <h2>Alternativas</h2>
+      <ol>{% for item in pergunta.opcoes.all %}<li>{{ item.texto }}{% if item.correta %} <strong>Correta</strong>{% endif %}</li>{% endfor %}</ol>
+      {% if pergunta.explicacao %}<h2>Explicação</h2><p class="preserve">{{ pergunta.explicacao }}</p>{% endif %}
+    </section>
+    <section class="card">
+      <h2>Situação</h2>
+      <p>{{ pergunta.get_estado_display }}{% if not pergunta.ativa %} · Inativa{% endif %}</p>
+      <form class="actions" method="post">
+        {% csrf_token %}
+        {% if pode_decidir and pergunta.estado == "pendente" %}
+          <button type="submit" class="button primary" name="acao" value="aprovar">Aprovar</button>
+          <button type="submit" class="button danger" name="acao" value="rejeitar">Rejeitar</button>
+        {% endif %}
+        {% if user.is_superuser and pergunta.estado == "aprovada" %}
+          <button type="submit" class="button" name="acao" value="{% if pergunta.ativa %}inativar{% else %}ativar{% endif %}">{% if pergunta.ativa %}Inativar{% else %}Ativar{% endif %}</button>
+        {% endif %}
+      </form>
+      <h2>Em publicações</h2>
+      {% for publicacao in usos %}<p><a href="{{ publicacao.get_absolute_url }}">{{ publicacao.versao_publica.titulo }}</a></p>{% empty %}<p class="muted">Ainda sem uso em publicação pública.</p>{% endfor %}
+    </section>
+  </div>
+{% endblock %}

@@ -1,0 +1,29 @@
+{% extends "two_factor/_base.html" %}
+{% block content %}
+  {% if wizard.steps.current == "auth" %}
+    <h1>Entrar no painel</h1>
+  {% elif wizard.steps.current == "backup" %}
+    <h1>Código de recuperação</h1>
+  {% else %}
+    <h1>Verificação em duas etapas</h1>
+    <p>Digite o código exibido no aplicativo autenticador.</p>
+  {% endif %}
+  <form class="stack" method="post">
+    {% csrf_token %}
+    {{ wizard.management_form }}
+    {{ wizard.form.as_p }}
+    <div class="actions">
+      <button type="submit" class="button primary">
+        {% if wizard.steps.current == "auth" %}Entrar{% else %}Validar código{% endif %}
+      </button>
+      {% if wizard.steps.current == "token" and backup_tokens %}
+        <button type="submit" name="wizard_goto_step" value="backup" class="button" formnovalidate>Usar código de recuperação</button>
+      {% endif %}
+    </div>
+  </form>
+  {% if wizard.steps.current == "auth" %}
+    <a href="{% url 'password_reset' %}">Esqueci minha senha</a>
+  {% else %}
+    <a href="{% url 'two_factor:login' %}">Voltar para o login</a>
+  {% endif %}
+{% endblock %}

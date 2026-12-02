@@ -1,0 +1,22 @@
+{% extends "editorial/base.html" %}
+{% block title %}Minha conta{% endblock %}
+{% block content %}
+  <header class="page-head"><h1>Minha conta</h1></header>
+  <div class="grid">
+    <section class="card">
+      <h2>Identificação</h2>
+      <form method="post" class="stack">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <div><button class="button primary" type="submit">Salvar perfil</button></div>
+      </form>
+    </section>
+    <section class="card">
+      <h2>Segurança da conta</h2>
+      <div class="actions">
+        <a class="button" href="{% url 'two_factor:backup_tokens' %}">Códigos de recuperação</a>
+        <a class="button" href="{% url 'password_reset' %}">Redefinir senha</a>
+      </div>
+    </section>
+  </div>
+{% endblock %}

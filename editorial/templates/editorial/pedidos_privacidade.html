@@ -1,0 +1,18 @@
+{% extends "editorial/base.html" %}
+{% block title %}Privacidade{% endblock %}
+{% block content %}
+  <header class="page-head"><h1>Solicitações de privacidade</h1></header>
+  <div class="card flush">
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th scope="col">Tipo</th><th scope="col">Situação</th><th scope="col">Solicitação</th><th scope="col">Agendamento</th></tr></thead>
+        <tbody>
+          {% for item in pagina %}
+            <tr><td>{{ item.get_tipo_display }}</td><td>{{ item.get_estado_display }}</td><td>{{ item.criado_em|date:"d/m/Y H:i" }}</td><td>{{ item.executar_apos|date:"d/m/Y H:i" }}</td></tr>
+          {% empty %}<tr><td colspan="4">Nenhuma solicitação registrada.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% include "editorial/paginacao.html" %}
+  </div>
+{% endblock %}

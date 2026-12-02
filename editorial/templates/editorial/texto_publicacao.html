@@ -1,0 +1,31 @@
+{% if versao.subtitulo %}<p><strong>{{ versao.subtitulo }}</strong></p>{% endif %}
+{% with autores=versao.assinaturas %}
+{% if autores %}
+  <p>{% for autor in autores %}<a href="{{ autor.get_absolute_url }}">{{ autor.assinatura_publica }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+{% endif %}
+{% endwith %}
+{% if resumo %}<div class="richtext">{{ resumo|safe }}</div>{% endif %}
+<div class="richtext">{{ corpo|safe }}</div>
+
+{% if complementos %}
+  <section class="complementos">
+    <h3>Notas, referências e créditos</h3>
+    {% for item in complementos %}
+      <section id="{{ item.id }}" class="card complemento">
+        <div data-complemento-conteudo>
+          <h4>{{ item.titulo|default:item.rotulo }}</h4>
+          {% if item.titulo %}<p class="muted">{{ item.rotulo }}</p>{% endif %}
+          <div class="richtext">{{ item.texto_html|safe }}</div>
+          {% if item.url %}<p><a href="{{ item.url }}" rel="noopener noreferrer">Consultar fonte</a></p>{% endif %}
+        </div>
+        {% for origem in item.origens %}
+          <a href="#{{ origem }}" aria-label="Voltar à ocorrência {{ forloop.counter }}">↩{% if not forloop.last %} {{ forloop.counter }}{% endif %}</a>
+        {% endfor %}
+      </section>
+    {% endfor %}
+  </section>
+  <dialog class="card complemento-modal" data-complemento-modal aria-label="Complemento editorial">
+    <div data-complemento-corpo></div>
+    <form method="dialog"><button class="button primary">Fechar</button></form>
+  </dialog>
+{% endif %}

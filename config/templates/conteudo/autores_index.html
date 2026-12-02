@@ -30,22 +30,18 @@
         {% for autor in autores %}
             <article class="autor-card">
                 <div class="autor-card-topo">
-                    <a href="/autores/{{ autor.username }}/" aria-label="{{ autor.username }}">
+                    <a href="/autores/{{ autor.username }}/" aria-label="{{ autor.assinatura_publica }}">
                         {% if autor.foto %}
                             {% image autor.foto fill-240x240 class="autor-card-foto" %}
                         {% else %}
-                            <span class="autor-card-foto-vazia" aria-hidden="true">{{ autor.nome_exibicao|default:autor.nome_completo|default:autor.username|first }}</span>
+                            <span class="autor-card-foto-vazia" aria-hidden="true">{{ autor.assinatura_publica|first }}</span>
                         {% endif %}
                     </a>
 
                     <div class="autor-card-info">
                         <h2>
-                            <a href="/autores/{{ autor.username }}/">{{ autor.username }}</a>
+                            <a href="/autores/{{ autor.username }}/">{{ autor.assinatura_publica }}</a>
                         </h2>
-
-                        {% if autor.nome_completo %}
-                            <p class="autor-dado"><strong>Nome completo:</strong> {{ autor.nome_completo }}</p>
-                        {% endif %}
 
                         {% if autor.orcid %}
                             <p class="autor-dado"><strong>ORCID:</strong> <a href="{{ autor.orcid_url }}" target="_blank" rel="noopener noreferrer">{{ autor.orcid }}</a></p>

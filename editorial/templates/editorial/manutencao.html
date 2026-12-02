@@ -1,0 +1,9 @@
+{% extends "editorial/base_publica.html" %}
+{% block title %}Manutenção · {{ site_name }}{% endblock %}
+{% block meta %}<meta name="robots" content="noindex,nofollow">{% endblock %}
+{% block content %}
+  <section class="card reading">
+    <h1>Site em manutenção</h1>
+    {% if config.mensagem_manutencao %}<p>{{ config.mensagem_manutencao }}</p>{% endif %}
+  </section>
+{% endblock %}

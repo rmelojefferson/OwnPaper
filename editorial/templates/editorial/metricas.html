@@ -1,0 +1,21 @@
+{% extends "editorial/base.html" %}
+{% block title %}Estatísticas{% endblock %}
+{% block content %}
+  <header class="page-head"><h1>Estatísticas</h1></header>
+  <form class="filter" method="get">{{ form.as_p }}<button class="button" type="submit">Aplicar</button></form>
+  <section class="card">
+    <h2>Visitas registradas</h2>
+    <p>{{ total }} no período. Cada navegador que aceitou os opcionais conta uma vez por página e dia.</p>
+  </section>
+  <div class="card flush">
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th scope="col">Página</th><th scope="col">Visitas</th></tr></thead>
+        <tbody>
+          {% for item in por_pagina %}<tr><td>{{ item.caminho }}</td><td>{{ item.visitas }}</td></tr>
+          {% empty %}<tr><td colspan="2">Nenhuma visita registrada.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% endblock %}

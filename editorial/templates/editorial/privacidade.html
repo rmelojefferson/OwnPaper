@@ -1,0 +1,15 @@
+{% extends "editorial/base_publica.html" %}
+{% block title %}Preferências de cookies · {{ site_name }}{% endblock %}
+{% block content %}
+  <section class="card reading">
+    <h1>Preferências de cookies</h1>
+    <p>Os cookies essenciais mantêm o acesso e protegem os formulários. Com os opcionais, registramos visitas às páginas públicas para compor as estatísticas do site.</p>
+    <p class="muted">Escolha atual · {% if escolha_atual == 'todos' %}Opcionais aceitos{% elif escolha_atual == 'essencial' %}Apenas essenciais{% else %}Nenhuma escolha registrada{% endif %}</p>
+    <form class="actions" method="post">
+      {% csrf_token %}
+      <button class="button" type="submit" name="escolha" value="essencial">Apenas essenciais</button>
+      <button class="button primary" type="submit" name="escolha" value="todos">Aceitar opcionais</button>
+    </form>
+    <p><a href="{% url 'editorial:pedido_privacidade' %}">Solicitar acesso ou exclusão de dados</a></p>
+  </section>
+{% endblock %}

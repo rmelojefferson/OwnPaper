@@ -1,0 +1,9 @@
+{% extends "two_factor/_base.html" %}
+{% block content %}
+  <h1>Autenticador configurado</h1>
+  <p>A verificação em duas etapas está ativa para sua conta.</p>
+  <div class="actions">
+    <a class="button primary" href="{% url 'editorial:painel' %}">Acessar o painel</a>
+    <a class="button" href="{% url 'two_factor:backup_tokens' %}">Códigos de recuperação</a>
+  </div>
+{% endblock %}

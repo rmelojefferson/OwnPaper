@@ -34,6 +34,20 @@
         window.matchMedia("(min-width: 50em)").addEventListener("change", keepSidebarExpanded);
     }
 
+    function openMobileToggle() {
+        return document.querySelector("#wagtail-sidebar .sidebar-nav-toggle--mobile[aria-expanded='true']");
+    }
+
+    function closeMobileMenuOutside(event) {
+        var toggle = openMobileToggle();
+        if (toggle && !toggle.closest("#wagtail-sidebar").contains(event.target)) {
+            toggle.click();
+        }
+    }
+
+    document.addEventListener("pointerdown", closeMobileMenuOutside);
+    document.addEventListener("focusin", closeMobileMenuOutside);
+
     new MutationObserver(keepSidebarExpanded).observe(document.documentElement, {
         childList: true,
         subtree: true,

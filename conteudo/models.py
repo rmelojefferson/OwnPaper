@@ -25,6 +25,7 @@ from django.core.mail import EmailMessage
 from django.core.files.base import ContentFile
 from django.db import models, transaction
 from django.db.models import Count, F, Q, Sum
+from django.db.models.functions import Lower
 from django.utils.html import format_html
 from django.utils.html import strip_tags
 from django.utils import timezone
@@ -2268,9 +2269,21 @@ def resolver_atalho_menu(config_site, atalho):
 
 
 class Autor(TraducaoConteudoMixin, models.Model):
+    class IdentificacaoPublica(models.TextChoices):
+        NOME = "nome", "Nome"
+        USERNAME = "username", "Nome de usuário"
+        AMBOS = "ambos", "Nome e nome de usuário"
+
     nome_completo = models.CharField("Nome completo", max_length=255)
     nome_exibicao = models.CharField("Nome de exibição", max_length=255, blank=True)
     username = models.SlugField("Nome de usuário", max_length=80, unique=True)
+    identificacao_publica = models.CharField(
+        "Exibir na assinatura pública",
+        max_length=8,
+        choices=IdentificacaoPublica.choices,
+        default=IdentificacaoPublica.NOME,
+        help_text="Aplica-se às matérias e ao perfil. O nome de exibição tem prioridade quando preenchido.",
+    )
     usuario_admin = models.OneToOneField(
         settings.AUTH_USER_MODEL,
         verbose_name="Usuário admin vinculado",
@@ -2302,6 +2315,7 @@ class Autor(TraducaoConteudoMixin, models.Model):
         FieldPanel("nome_completo"),
         FieldPanel("nome_exibicao"),
         FieldPanel("username"),
+        FieldPanel("identificacao_publica"),
         FieldPanel("usuario_admin"),
         FieldPanel("orcid"),
         FieldPanel("email"),
@@ -2316,6 +2330,9 @@ class Autor(TraducaoConteudoMixin, models.Model):
         verbose_name = "Autor"
         verbose_name_plural = "Autores"
         ordering = ["nome_completo"]
+        constraints = [
+            models.UniqueConstraint(Lower("username"), name="conteudo_autor_username_ci"),
+        ]
 
     def clean(self):
         super().clean()
@@ -2339,6 +2356,17 @@ class Autor(TraducaoConteudoMixin, models.Model):
 
     def __str__(self):
         return self.nome_exibicao or self.nome_completo
+
+    @property
+    def assinatura_publica(self):
+        nome = str(self)
+        if self.identificacao_publica == self.IdentificacaoPublica.NOME:
+            return nome
+
+        username = self.usuario_admin.username if self.usuario_admin_id else self.username
+        if self.identificacao_publica == self.IdentificacaoPublica.USERNAME:
+            return f"@{username}"
+        return f"{nome} (@{username})"
 
     def miniatura_admin(self):
         nome = str(self).strip()
@@ -3588,7 +3616,7 @@ class PublicacaoPage(TraducaoConteudoMixin, Page):
     def autores_ordenados(self):
         return [
             item.autor
-            for item in self.autores_publicacao.select_related("autor").order_by("sort_order")
+            for item in self.autores_publicacao.select_related("autor__usuario_admin").order_by("sort_order")
             if item.confirmacao_status == PublicacaoPageAutor.STATUS_CONFIRMACAO_CONFIRMADO
         ]
 

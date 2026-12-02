@@ -1,0 +1,21 @@
+{% extends "editorial/base_publica.html" %}
+{% block title %}{{ item.titulo }} · {{ site_name }}{% endblock %}
+{% block content %}
+  <article class="reading">
+    <a href="{% url 'editorial:indexador' %}">Indexador</a>
+    <h1>{{ item.titulo }}</h1>
+    <p class="muted">{{ item.ano_publicacao }}</p>
+    {% if item.autores.all %}
+      <ul>
+        {% for autor in item.autores.all %}
+          <li>{{ autor.nome }} {% if autor.orcid %}<a href="https://orcid.org/{{ autor.orcid }}">ORCID {{ autor.orcid }}</a>{% endif %}</li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+    {% if item.dados_editoriais %}<p class="preserve">{{ item.dados_editoriais }}</p>{% endif %}
+    {% if item.resumo %}<h2>Resumo</h2><p class="preserve">{{ item.resumo }}</p>{% endif %}
+    {% if item.palavras_chave %}<h2>Palavras-chave</h2><p>{{ item.palavras_chave }}</p>{% endif %}
+    {% if item.doi %}<p>DOI {{ item.doi }}</p>{% endif %}
+    {% if item.url_acesso %}<a class="button primary" href="{{ item.url_acesso }}" rel="noopener noreferrer">Acessar obra</a>{% endif %}
+  </article>
+{% endblock %}

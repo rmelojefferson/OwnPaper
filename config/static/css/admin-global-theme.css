@@ -1,6 +1,6 @@
 :root,
 .w-theme-light {
-    --op-admin-sidebar-width: 320px;
+    --op-admin-sidebar-width: min(16.5rem, 31vw);
     --op-admin-primary: #1f3b5c;
     --op-admin-secondary: #3b82f6;
     --op-admin-sidebar: #16283f;
@@ -72,7 +72,7 @@
 }
 
 .w-theme-dark {
-    --op-admin-sidebar-width: 320px;
+    --op-admin-sidebar-width: min(16.5rem, 31vw);
     --op-admin-primary: #1f3b5c;
     --op-admin-secondary: #3b82f6;
     --op-admin-sidebar: #16283f;
@@ -145,7 +145,7 @@
 
 @media (prefers-color-scheme: dark) {
     .w-theme-system {
-        --op-admin-sidebar-width: 320px;
+        --op-admin-sidebar-width: min(16.5rem, 31vw);
         --op-admin-primary: #1f3b5c;
         --op-admin-secondary: #3b82f6;
         --op-admin-sidebar: #16283f;
@@ -330,18 +330,15 @@
 
 .op-admin-brand-logo--sidebar,
 #wagtail-sidebar .op-admin-brand-logo {
-    width: 224px !important;
-    height: 224px !important;
-    min-width: 224px !important;
-    min-height: 224px !important;
-    max-width: 224px !important;
-    max-height: 224px !important;
+    width: min(7rem, 58%) !important;
+    height: auto !important;
+    margin-inline: auto;
 }
 
 #wagtail-sidebar .sidebar-wagtail-branding,
 #wagtail-sidebar .sidebar-wagtail-branding__link {
-    min-height: 244px !important;
-    padding-block: 10px !important;
+    min-height: 0 !important;
+    padding-block: 0.875rem !important;
 }
 
 .messages ul li.success,
@@ -547,24 +544,6 @@
     margin-top: 1.25rem;
 }
 
-.op-admin-zoom-preference {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    flex-wrap: wrap;
-}
-
-.op-admin-zoom-preference__value {
-    min-width: 3.25rem;
-    text-align: center;
-    color: var(--w-color-text-context, currentColor);
-}
-
-.op-admin-zoom-preference button[disabled] {
-    cursor: not-allowed;
-    opacity: 0.55;
-}
-
 @media screen and (max-width: 49.999em) {
     html,
     body#wagtail {
@@ -580,10 +559,6 @@
         padding-inline-start: 0 !important;
         overflow-x: hidden !important;
         box-sizing: border-box !important;
-    }
-
-    body#wagtail #wagtail-sidebar {
-        display: none !important;
     }
 
     body#wagtail .content-wrapper,

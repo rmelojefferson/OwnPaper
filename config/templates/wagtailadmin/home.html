@@ -14,61 +14,57 @@
     {% admin_dashboard_context request.user as op_dashboard %}
     {% admin_site_pages_url request as op_site_pages_url %}
 
-    {% component upgrade_notification %}
     <div class="w-dashboard nice-padding op-admin-panel op-admin-panel--wide op-admin-dashboard">
         <header class="op-admin-panel__header op-admin-dashboard__hero">
-            <form
-                class="op-admin-dashboard__search"
-                action="{% url 'admin_busca_global' %}"
-                method="get"
-                novalidate
-                role="search"
-            >
-                <label class="w-sr-only" for="op-admin-dashboard-search">Buscar no painel</label>
-                <div class="op-admin-dashboard__search-field">
-                    <svg class="icon icon-search op-admin-dashboard__search-icon" aria-hidden="true">
-                        <use href="#icon-search"></use>
-                    </svg>
-                    <input
-                        id="op-admin-dashboard-search"
-                        type="text"
-                        name="q"
-                        value="{{ request.GET.q|default_if_none:'' }}"
-                        placeholder="Buscar no painel…"
-                        autocomplete="off"
-                    >
-                </div>
-                <div class="submit w-sr-only"><input type="submit" value="Pesquisar" class="button" /></div>
-            </form>
-
-            <div class="op-admin-dashboard__intro">
-                <h1 class="w-h1 w-mt-0">{{ header_title }}</h1>
-                {% if op_dashboard.resumo %}
-                    <div class="op-admin-dashboard-summary" aria-label="Resumo do site">
-                        <a href="{{ op_site_pages_url }}">
-                            <strong>{{ op_dashboard.resumo.paginas }}</strong>
-                            <span>páginas</span>
-                        </a>
-                        <a href="{% url 'wagtailimages:index' %}">
-                            <strong>{{ op_dashboard.resumo.imagens }}</strong>
-                            <span>imagens</span>
-                        </a>
-                        <a href="{% url 'wagtaildocs:index' %}">
-                            <strong>{{ op_dashboard.resumo.documentos }}</strong>
-                            <span>documentos</span>
-                        </a>
-                    </div>
-                {% endif %}
-            </div>
-            <aside class="op-admin-dashboard-account" aria-label="Conta">
-                <strong>{{ request.user.get_full_name|default:request.user.get_username }}</strong>
-                <a href="{% url 'wagtailadmin_account' %}">Minha conta</a>
-            </aside>
+            <h1 class="w-h1 w-mt-0">{{ header_title }}</h1>
+            {% if op_dashboard.nova_publicacao_url %}
+                <a class="button op-admin-dashboard__create" href="{{ op_dashboard.nova_publicacao_url }}">
+                    {% icon name="plus" %}<span>Nova publicação</span>
+                </a>
+            {% endif %}
         </header>
 
-        <p class="op-admin-dashboard-mobile-note">
-            No celular, a página inicial reúne os principais acessos. Para usar o menu administrativo completo, prefira acessar pelo desktop.
-        </p>
+        {% if op_dashboard.publicacoes_em_revisao != None or op_dashboard.autor_id or op_dashboard.pode_ver_comentarios or op_dashboard.pode_ver_contato %}
+            <section class="op-admin-dashboard-queues" aria-labelledby="op-admin-dashboard-queues-title">
+                <h2 id="op-admin-dashboard-queues-title">Pendências</h2>
+                <div class="op-admin-dashboard-queues__items">
+                    {% if op_dashboard.publicacoes_em_revisao != None %}
+                        <a href="{% url 'admin_publicacoes_lista' %}?status=em_revisao">
+                            {% icon name="doc-full-inverse" %}<span>Publicações em revisão</span><strong>{{ op_dashboard.publicacoes_em_revisao }}</strong>
+                        </a>
+                    {% endif %}
+                    {% if op_dashboard.autor_id %}
+                        <a href="{% url 'admin_publicacoes_lista' %}?status=ajustes_solicitados&amp;autor={{ op_dashboard.autor_id }}">
+                            {% icon name="edit" %}<span>Meus ajustes</span><strong>{{ op_dashboard.publicacoes_ajustes_autor }}</strong>
+                        </a>
+                    {% endif %}
+                    {% if op_dashboard.pode_ver_comentarios %}
+                        <a href="{% url 'wagtailsnippets_conteudo_comentariopublicacao:list' %}?status=pendente">
+                            {% icon name="comment" %}<span>Comentários pendentes</span><strong>{{ op_dashboard.comentarios_pendentes }}</strong>
+                        </a>
+                    {% endif %}
+                    {% if op_dashboard.pode_ver_contato %}
+                        <a href="{% url 'admin_contato_inbox' %}">
+                            {% icon name="mail" %}<span>Mensagens em aberto</span><strong>{{ op_dashboard.mensagens_pendentes }}</strong>
+                        </a>
+                    {% endif %}
+                </div>
+            </section>
+        {% endif %}
+
+        {% if op_dashboard.resumo %}
+            <div class="op-admin-dashboard-summary" aria-label="Resumo do site">
+                <a href="{{ op_site_pages_url }}">
+                    <strong>{{ op_dashboard.resumo.paginas }}</strong><span>Páginas</span>
+                </a>
+                <a href="{% url 'wagtailimages:index' %}">
+                    <strong>{{ op_dashboard.resumo.imagens }}</strong><span>Imagens</span>
+                </a>
+                <a href="{% url 'wagtaildocs:index' %}">
+                    <strong>{{ op_dashboard.resumo.documentos }}</strong><span>Documentos</span>
+                </a>
+            </div>
+        {% endif %}
 
         {% if op_dashboard.estatisticas %}
             <details class="w-panel op-admin-card op-admin-dashboard-stats op-admin-dashboard-section--collapsible" aria-label="Estatísticas rápidas" open>
@@ -117,18 +113,10 @@
                         <h2>Páginas e conteúdo</h2>
                     </summary>
                     <p class="op-admin-panel__meta">Acesse a árvore de páginas, publicações e taxonomias editoriais.</p>
-                    {% if op_dashboard.pode_ver_comentarios %}
+                    {% if op_dashboard.comentarios_revisao_abertos %}
                         <div class="op-admin-dashboard-card__notice">
-                            <strong>{{ op_dashboard.comentarios_pendentes }}</strong>
-                            comentário{{ op_dashboard.comentarios_pendentes|pluralize }} {{ op_dashboard.comentarios_pendentes|pluralize:"pendente,pendentes" }} de moderação
-                        </div>
-                    {% endif %}
-                    {% if op_dashboard.publicacoes_ajustes_autor or op_dashboard.comentarios_revisao_abertos %}
-                        <div class="op-admin-dashboard-card__notice">
-                            <strong>{{ op_dashboard.publicacoes_ajustes_autor }}</strong>
-                            publicação{{ op_dashboard.publicacoes_ajustes_autor|pluralize:" em ajuste, em ajustes" }} ·
                             <strong>{{ op_dashboard.comentarios_revisao_abertos }}</strong>
-                            comentário{{ op_dashboard.comentarios_revisao_abertos|pluralize }} de revisão aberto{{ op_dashboard.comentarios_revisao_abertos|pluralize }}
+                            comentário{{ op_dashboard.comentarios_revisao_abertos|pluralize }} de revisão em aberto
                         </div>
                     {% endif %}
                     <div class="op-admin-dashboard-card__links">
@@ -153,12 +141,6 @@
                         <h2>Relacionamento e campanhas</h2>
                     </summary>
                     <p class="op-admin-panel__meta">Monitore contato, newsletter, indexador e campanhas de e-mail.</p>
-                    {% if op_dashboard.pode_ver_contato %}
-                        <div class="op-admin-dashboard-card__notice">
-                            <strong>{{ op_dashboard.mensagens_pendentes }}</strong>
-                            mensagem{{ op_dashboard.mensagens_pendentes|pluralize }} {{ op_dashboard.mensagens_pendentes|pluralize:"pendente,pendentes" }} para responder
-                        </div>
-                    {% endif %}
                     <div class="op-admin-dashboard-card__links">
                         <a class="button" href="{% url 'admin_contato_inbox' %}">Contato</a>
                         {% if request.user.is_superuser %}
@@ -203,13 +185,13 @@
                 <p>{% trans "This is your dashboard on which helpful information about content you've created will be displayed." %}</p>
             {% endif %}
         </section>
+        {% component upgrade_notification %}
     </div>
 {% endblock %}
 
 {% block extra_js %}
     {{ block.super }}
     {{ media.js }}
-    <script src="{% static 'js/admin/zoom.js' %}" defer></script>
     <script src="{% static 'js/admin/account-label.js' %}" defer></script>
     <script src="{% static 'js/admin/admin-search.js' %}" defer></script>
     <script>
@@ -225,27 +207,11 @@
                     }
                 });
             }
-            function preventDesktopToggle(event) {
-                var isMobile = window.matchMedia && window.matchMedia(query).matches;
-                if (isMobile) {
-                    return;
-                }
-                var summary = event.target.closest(".op-admin-dashboard-card__summary");
-                if (!summary) {
-                    return;
-                }
-                if (event.type === "keydown" && event.key !== "Enter" && event.key !== " ") {
-                    return;
-                }
-                event.preventDefault();
-            }
             if (document.readyState === "loading") {
                 document.addEventListener("DOMContentLoaded", syncDashboardCards);
             } else {
                 syncDashboardCards();
             }
-            document.addEventListener("click", preventDesktopToggle);
-            document.addEventListener("keydown", preventDesktopToggle);
             if (window.matchMedia) {
                 window.matchMedia(query).addEventListener("change", syncDashboardCards);
             }

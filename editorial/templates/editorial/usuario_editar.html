@@ -1,0 +1,37 @@
+{% extends "editorial/base.html" %}
+{% block title %}{% if usuario_editado %}{{ usuario_editado.username }}{% else %}Novo usuário{% endif %}{% endblock %}
+{% block content %}
+  <header class="page-head">
+    <h1>{% if usuario_editado %}{{ usuario_editado.username }}{% else %}Novo usuário{% endif %}</h1>
+    <a class="button" href="{% url 'editorial:usuarios' %}">Voltar aos usuários</a>
+  </header>
+  <div class="grid">
+    <section class="card">
+      <h2>Conta</h2>
+      <form method="post" class="stack">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <div><button type="submit" class="button primary">Salvar conta</button></div>
+      </form>
+    </section>
+    {% if pendente %}
+      <section class="card">
+        <h2>Primeiro acesso</h2>
+        <p>A pessoa cria sua senha usando um link válido por 72 horas.</p>
+        {% if link %}
+          <div>
+            <label for="link-privado">Link privado de acesso</label>
+            <input id="link-privado" type="text" value="{{ link }}" readonly>
+          </div>
+        {% endif %}
+        <form method="post" class="stack">
+          {% csrf_token %}
+          <div class="actions">
+            <button type="submit" class="button" name="acao" value="emitir">Emitir novo link</button>
+            <button type="submit" class="button danger" name="acao" value="revogar">Revogar link</button>
+          </div>
+        </form>
+      </section>
+    {% endif %}
+  </div>
+{% endblock %}

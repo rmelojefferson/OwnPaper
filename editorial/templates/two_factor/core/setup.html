@@ -1,0 +1,37 @@
+{% extends "two_factor/_base.html" %}
+{% block content %}
+  <h1>Configurar verificação em duas etapas</h1>
+  {% if wizard.steps.current == "generator" %}
+    <p>No aplicativo autenticador, adicione uma conta com a opção <strong>Escanear QR Code</strong>.</p>
+    <img class="factor-qr" src="{{ QR_URL }}" width="215" height="215" alt="QR Code para configurar o autenticador">
+    <details>
+      <summary>Digitar a chave manualmente</summary>
+      <code>{{ secret_key }}</code>
+    </details>
+  {% else %}
+    <p>Use um aplicativo autenticador para proteger o acesso ao painel.</p>
+  {% endif %}
+  <form method="post" class="stack">
+    {% csrf_token %}
+    {{ wizard.management_form }}
+    {% if wizard.steps.current == "generator" %}
+      {{ wizard.form.non_field_errors }}
+      <div>
+        <label for="{{ wizard.form.token.id_for_label }}">Código do autenticador</label>
+        {{ wizard.form.token }}
+        {{ wizard.form.token.errors }}
+      </div>
+    {% else %}
+      {{ wizard.form.as_p }}
+    {% endif %}
+    <div class="actions">
+      <button type="submit" class="button primary">
+        {% if wizard.steps.current == "generator" %}Validar e ativar{% else %}Configurar autenticador{% endif %}
+      </button>
+    </div>
+  </form>
+  <form method="post" action="{% url 'editorial:sair' %}">
+    {% csrf_token %}
+    <button class="link" type="submit">Sair</button>
+  </form>
+{% endblock %}

@@ -28,9 +28,12 @@
                 </label>
                 <label class="op-admin-field">
                     Nome de usuário
-                    <input type="text" name="username" value="{{ usuario_obj.username }}" required>
+                    <input type="text" name="username" value="{{ usuario_obj.username }}" maxlength="150" required>
                 </label>
             </div>
+            {% if usuario_obj.autor_vinculado %}
+                <p class="help"><a href="{% url 'wagtailsnippets_conteudo_autor:edit' usuario_obj.autor_vinculado.pk %}">Editar a assinatura pública do autor</a></p>
+            {% endif %}
 
             <div class="op-admin-card op-admin-card--compact">
                 <h2>Papéis e permissões</h2>

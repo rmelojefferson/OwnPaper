@@ -1,0 +1,23 @@
+{% extends "editorial/base_publica.html" %}
+{% block title %}Newsletter · {{ site_name }}{% endblock %}
+{% block content %}
+  <h1>Newsletter</h1>
+  <div class="grid">
+    <section class="card">
+      <h2>Receber por e-mail</h2>
+      <form class="stack" method="post">
+        {% csrf_token %}
+        {{ formas.inscrever.as_p }}
+        <div><button class="button primary" name="acao" value="inscrever" type="submit">Solicitar inscrição</button></div>
+      </form>
+    </section>
+    <section class="card">
+      <h2>Cancelar inscrição</h2>
+      <form class="stack" method="post">
+        {% csrf_token %}
+        {{ formas.cancelar.as_p }}
+        <div><button class="button" name="acao" value="cancelar" type="submit">Solicitar cancelamento</button></div>
+      </form>
+    </section>
+  </div>
+{% endblock %}

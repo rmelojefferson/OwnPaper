@@ -1,5 +1,5 @@
 {% extends "wagtailadmin/generic/form.html" %}
-{% load i18n wagtailadmin_tags static %}
+{% load i18n wagtailadmin_tags %}
 
 {% block form_content %}
     <div class="w-tabs" data-controller="w-tabs" data-action="popstate@window->w-tabs#select" data-w-tabs-use-location-value="true">
@@ -40,12 +40,7 @@
                                                 <div class="help">Ajusta o tamanho da interface administrativa neste navegador.</div>
                                             </div>
                                             <div class="w-field__input" data-field-input>
-                                                <div class="op-admin-zoom-preference" data-op-admin-zoom-controls aria-label="Zoom do painel">
-                                                    <button type="button" class="button button-secondary" data-op-admin-zoom="down">A-</button>
-                                                    <strong class="op-admin-zoom-preference__value" data-op-admin-zoom-value>100%</strong>
-                                                    <button type="button" class="button button-secondary" data-op-admin-zoom="up">A+</button>
-                                                    <button type="button" class="button button-secondary" data-op-admin-zoom="reset">Padrão</button>
-                                                </div>
+                                                {% include "wagtailadmin/shared/ownpaper_zoom.html" %}
                                             </div>
                                         </div>
                                     </div>
@@ -86,9 +81,4 @@
             {% endif %}
         </div>
     </div>
-{% endblock %}
-
-{% block extra_js %}
-    {{ block.super }}
-    <script src="{% static 'js/admin/zoom.js' %}" defer></script>
 {% endblock %}

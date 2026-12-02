@@ -1,0 +1,25 @@
+{% extends "editorial/base.html" %}
+{% block title %}Páginas{% endblock %}
+{% block content %}
+  <header class="page-head">
+    <h1>Páginas</h1>
+    <a class="button primary" href="{% url 'editorial:pagina_nova' %}">Nova página</a>
+  </header>
+  <div class="card flush">
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th scope="col">Título</th><th scope="col">Endereço</th><th scope="col">Estado</th></tr></thead>
+        <tbody>
+          {% for item in pagina_obj %}
+            <tr>
+              <td><a href="{% url 'editorial:pagina_editar' item.pk %}">{{ item.versao_atual.titulo }}</a></td>
+              <td>{{ item }}</td>
+              <td>{% if item.versao_publica_id %}No ar{% else %}Rascunho{% endif %}</td>
+            </tr>
+          {% empty %}<tr><td colspan="3">Nenhuma página encontrada.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% include "editorial/paginacao.html" with pagina=pagina_obj %}
+  </div>
+{% endblock %}

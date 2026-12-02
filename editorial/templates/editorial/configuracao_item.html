@@ -1,0 +1,18 @@
+{% extends "editorial/base.html" %}
+{% block title %}{{ titulo }}{% endblock %}
+{% block content %}
+  <header class="page-head"><h1>{{ item|default:"Adicionar item" }}</h1><a href="{% url 'editorial:config_lista' tipo %}">{{ titulo }}</a></header>
+  <div class="card">
+    <form class="stack" method="post">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <div><button type="submit" class="button primary">Salvar item</button></div>
+    </form>
+    {% if item %}
+      <form method="post">
+        {% csrf_token %}
+        <button class="button danger" type="submit" name="acao" value="excluir">Excluir item</button>
+      </form>
+    {% endif %}
+  </div>
+{% endblock %}

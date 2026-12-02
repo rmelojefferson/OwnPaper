@@ -1,0 +1,11 @@
+<div class="interface-controls" data-interface-controls hidden="hidden">
+  <button type="button" class="appearance" data-theme-toggle hidden="hidden" aria-pressed="false">Tema escuro</button>
+  {% if zoom %}
+    <div class="reading-controls" role="group" aria-label="Tamanho do texto">
+      <button type="button" data-zoom="decrease" aria-label="Diminuir texto">−</button>
+      <output data-zoom-value aria-live="polite">100%</output>
+      <button type="button" data-zoom="increase" aria-label="Aumentar texto">+</button>
+      <button type="button" data-zoom="reset" aria-label="Restaurar tamanho padrão">A</button>
+    </div>
+  {% endif %}
+</div>

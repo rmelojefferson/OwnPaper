@@ -117,3 +117,14 @@ Those packages are not authored by OwnPaper. They are distributed under their re
 - `requirements.txt` and `Dockerfile` in this repository.
 - Bulma vendored CSS header.
 - Upstream license files for Shlink and ClamAV.
+
+## Native Django reconstruction
+
+| Component | Scope | License |
+| --- | --- | --- |
+| Tiptap and ProseMirror | Visual editor and editing engine | MIT |
+| esbuild | Build tool for the visual editor | MIT |
+| nh3 | Sanitization of rich-text fragments | MIT |
+| Manrope | Local WOFF2 used by the management interface | SIL Open Font License 1.1 |
+
+The Manrope license is stored at [editorial/static/editorial/manrope-OFL.txt](editorial/static/editorial/manrope-OFL.txt).

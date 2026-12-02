@@ -5,19 +5,22 @@
   {{ form.media }}
 {% endblock %}
 
+{% block auth_card_class %}auth-card--setup{% endblock %}
+
 {% block content %}
   <h1>Configurar verificação em duas etapas</h1>
 
   {% if wizard.steps.current == 'welcome' %}
-    <p>Você está prestes a ativar uma camada extra de segurança para a sua conta.</p>
+    <p>Você vai precisar de um aplicativo autenticador para proteger seu acesso ao painel.</p>
   {% elif wizard.steps.current == 'method' %}
     <p>Selecione o método de autenticação que deseja usar.</p>
   {% elif wizard.steps.current == 'generator' %}
-    <p>Use seu aplicativo autenticador para escanear o QR Code abaixo.</p>
-    <p><img src="{{ QR_URL }}" alt="QR Code" class="bg-white"/></p>
-    <p>Se preferir, configure manualmente usando o segredo TOTP:</p>
-    <p><strong>Segredo:</strong> <a href="{{ otpauth_url }}">{{ secret_key }}</a></p>
-    <p>Depois, digite o código de 6 dígitos no campo abaixo e clique em <strong>Próximo</strong>.</p>
+    <p>No aplicativo autenticador, adicione uma conta e escolha <strong>Escanear QR Code</strong>.</p>
+    <img class="auth-setup-qr" src="{{ QR_URL }}" alt="QR Code para adicionar esta conta ao autenticador" width="200" height="200">
+    <details class="auth-setup-manual">
+      <summary>Usar chave de configuração manual</summary>
+      <code>{{ secret_key }}</code>
+    </details>
   {% elif wizard.steps.current == 'sms' %}
     <p>Informe o telefone para receber código por SMS.</p>
   {% elif wizard.steps.current == 'call' %}
@@ -39,14 +42,20 @@
   {% endif %}
 
   <form action="" method="post">{% csrf_token %}
-    {% include "two_factor/_wizard_forms.html" %}
-
-    <input type="submit" value="" hidden="hidden" />
+    {% if wizard.steps.current == 'generator' %}
+      {{ wizard.management_form }}
+      {{ wizard.form.non_field_errors }}
+      <label for="{{ wizard.form.token.id_for_label }}">Código de 6 dígitos do autenticador</label>
+      {{ wizard.form.token }}
+      {{ wizard.form.token.errors }}
+    {% else %}
+      {% include "two_factor/_wizard_forms.html" %}
+    {% endif %}
 
     {% include "two_factor/_wizard_actions.html" %}
   </form>
 
   <p class="auth-note">
-    <a href="{% url 'two_factor:login' %}">Voltar para o login</a>
+    <a href="{% url 'two_factor:profile' %}">Voltar à segurança da conta</a>
   </p>
 {% endblock %}

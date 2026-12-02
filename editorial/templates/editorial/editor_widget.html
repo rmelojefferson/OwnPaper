@@ -1,0 +1,17 @@
+<div class="rich-editor" data-richtext>
+  <span id="{{ widget.attrs.id }}-etiqueta" hidden="hidden">{{ editor_label }}</span>
+  <div class="editor-toolbar actions" data-editor-toolbar hidden="hidden">
+    <button class="button" type="button" data-editor-link-open>Link</button>
+  </div>
+  <div class="editor-link actions" data-editor-link hidden="hidden">
+    <input aria-label="Endereço do link" type="text" inputmode="url" autocomplete="off">
+    <button class="button" type="button" data-editor-link-save>Aplicar</button>
+    <button class="button" type="button" data-editor-link-cancel>Cancelar</button>
+  </div>
+  <div class="editor-area richtext" data-editor-area hidden="hidden"></div>
+  {% include "django/forms/widgets/textarea.html" %}
+  <div class="actions">
+    <button class="link" type="button" data-editor-source hidden="hidden">Editor visual</button>
+    <small role="status" data-editor-error hidden="hidden"></small>
+  </div>
+</div>

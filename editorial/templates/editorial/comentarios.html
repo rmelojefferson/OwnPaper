@@ -1,0 +1,41 @@
+<section id="comentarios" class="card reading">
+  <h2>Comentários e avaliação</h2>
+  {% if total_avaliacoes %}<p>Nota {{ media_avaliacao|floatformat:1 }} de 5 · {{ total_avaliacoes }} avaliaç{{ total_avaliacoes|pluralize:"ão,ões" }}</p>{% endif %}
+  {% for item in comentarios %}
+    <article class="card" id="comentario-{{ item.pk }}">
+      <strong>{{ item.autor.nome|default:"Leitor" }}</strong>
+      <br><small>{{ item.criado_em|date:"d/m/Y H:i" }}{% if item.resposta_a.estado == 'aprovado' %} · <a href="#comentario-{{ item.resposta_a_id }}">Em resposta a {{ item.resposta_a.autor.nome|default:"Leitor" }}</a>{% endif %}</small>
+      <p class="preserve">{{ item.texto }}</p>
+    </article>
+  {% empty %}
+    {% if comentarios_ativos %}<p class="muted">Nenhum comentário publicado.</p>{% endif %}
+  {% endfor %}
+  {% if comentarios.paginator.num_pages > 1 %}
+    <nav class="actions pagination" aria-label="Paginação de comentários">
+      {% if comentarios.has_previous %}<a href="{% querystring comentarios=comentarios.previous_page_number %}#comentarios">Anterior</a>{% endif %}
+      <span>{{ comentarios.number }} de {{ comentarios.paginator.num_pages }}</span>
+      {% if comentarios.has_next %}<a href="{% querystring comentarios=comentarios.next_page_number %}#comentarios">Próxima</a>{% endif %}
+    </nav>
+  {% endif %}
+  {% if leitor %}
+    {% if comentario_form %}
+      <form method="post" action="{% url 'editorial:comentar' publicacao.slug %}" class="stack">
+        {% csrf_token %}
+        {{ comentario_form.as_p }}
+        <div><button class="button primary" type="submit">Enviar comentário</button></div>
+      </form>
+    {% endif %}
+    <form method="post" action="{% url 'editorial:avaliar' publicacao.slug %}" class="filter">
+      {% csrf_token %}
+      {{ avaliacao_form.as_p }}
+      <button class="button" type="submit">Avaliar publicação</button>
+    </form>
+    <form method="post" action="{% url 'editorial:sair_leitor' %}">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ publicacao.get_absolute_url }}">
+      <button type="submit" class="link">Sair da conta de leitor</button>
+    </form>
+  {% else %}
+    <a class="button" href="{% url 'editorial:entrar_leitor' %}?next={{ publicacao.get_absolute_url|urlencode }}">Acessar conta de leitor</a>
+  {% endif %}
+</section>

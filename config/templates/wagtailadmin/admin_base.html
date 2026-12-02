@@ -1,10 +1,19 @@
 {% extends "wagtailadmin/skeleton.html" %}
-{% load i18n wagtailadmin_tags %}
+{% load i18n static wagtailadmin_tags %}
+
+{% block icons_sprite %}
+    <div data-sprite hidden></div>
+    <script src="{% static 'js/admin/icons.js' %}" data-icon-url="{% icon_sprite_url %}" defer></script>
+{% endblock %}
 
 {% block css %}
+    {% if request.user.is_staff and request.resolver_match.view_name != 'wagtailadmin_pages:edit' and request.resolver_match.view_name != 'wagtailadmin_pages:add' %}
+        <script src="{% static 'js/admin/zoom.js' %}"></script>
+    {% endif %}
     <link rel="stylesheet" href="{% versioned_static 'wagtailadmin/css/core.css' %}">
 
     {% hook_output 'insert_global_admin_css' %}
+    <link rel="stylesheet" href="{% static 'css/admin/workspace.css' %}">
 
     {% block extra_css %}{% endblock %}
 {% endblock %}

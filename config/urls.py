@@ -10,6 +10,7 @@ from wagtail import urls as wagtail_urls
 from wagtail.documents import urls as wagtaildocs_urls
 from django.views.generic import RedirectView
 from conteudo import views as conteudo_views
+from conteudo.account_security import PrimeiroAcessoView
 
 urlpatterns = [
     path("django-admin/", admin.site.urls),
@@ -59,6 +60,11 @@ urlpatterns = [
             template_name="registration/password_reset_done.html",
         ),
         name="password_reset_done",
+    ),
+    path(
+        "account/password-reset/primeiro-acesso/<uidb64>/<token>/",
+        PrimeiroAcessoView.as_view(),
+        name="primeiro_acesso",
     ),
     path(
         "account/password-reset/<uidb64>/<token>/",

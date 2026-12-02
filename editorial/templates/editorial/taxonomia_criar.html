@@ -1,0 +1,12 @@
+{% extends "editorial/base.html" %}
+{% block title %}Cadastrar termo{% endblock %}
+{% block content %}
+  <header class="page-head"><h1>Cadastrar termo</h1><a href="{% url 'editorial:taxonomias' tipo %}">{{ titulo }}</a></header>
+  <div class="card">
+    <form method="post" class="stack">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <div><button class="button primary" type="submit">Cadastrar</button></div>
+    </form>
+  </div>
+{% endblock %}

@@ -1,0 +1,24 @@
+{% extends "editorial/base.html" %}
+{% block title %}{{ campanha.titulo }}{% endblock %}
+{% block content %}
+  <header class="page-head"><div><h1>{{ campanha.titulo }}</h1><p>{{ campanha.assunto }}</p></div><a href="{% url 'editorial:newsletter_painel' %}">Voltar à newsletter</a></header>
+  <div class="stats">
+    <div class="stat"><span>Pendentes</span><strong>{{ contagem.pendente }}</strong></div>
+    <div class="stat"><span>Enviados</span><strong>{{ contagem.enviado }}</strong></div>
+    <div class="stat"><span>Falhas</span><strong>{{ contagem.falhou }}</strong></div>
+    <div class="stat"><span>Cancelados</span><strong>{{ contagem.cancelado }}</strong></div>
+  </div>
+  <div class="card flush">
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th scope="col">Destinatário</th><th scope="col">Situação</th></tr></thead>
+        <tbody>
+          {% for envio in pagina %}
+            <tr><td>{{ envio.destinatario }}</td><td>{{ envio.get_estado_display }}{% if envio.erro %}<br><small>{{ envio.erro }}</small>{% endif %}</td></tr>
+          {% empty %}<tr><td colspan="2">Nenhum destinatário elegível.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% include "editorial/paginacao.html" %}
+  </div>
+{% endblock %}

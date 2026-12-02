@@ -1,0 +1,15 @@
+{% extends "editorial/base_publica.html" %}
+{% block title %}{{ versao.seo_titulo|default:versao.titulo }} · {{ site_name }}{% endblock %}
+{% block meta %}
+  {% if versao.seo_descricao %}<meta name="description" content="{{ versao.seo_descricao }}">{% endif %}
+{% endblock %}
+{% block content %}
+  <article class="reading">
+    <h1>{{ versao.titulo }}</h1>
+    {% if versao.imagem_capa.situacao == 'aprovada' and not versao.imagem_capa.confidencial %}
+      <img class="capa" src="{% url 'editorial:midia_publica' versao.imagem_capa_id %}" alt="{{ versao.imagem_capa.titulo }}">
+    {% endif %}
+    {% if resumo %}<div class="richtext">{{ resumo|safe }}</div>{% endif %}
+    <div class="richtext">{{ corpo|safe }}</div>
+  </article>
+{% endblock %}

@@ -1,0 +1,22 @@
+{% extends "editorial/base.html" %}
+{% block title %}Saúde operacional{% endblock %}
+{% block content %}
+  <header class="page-head"><h1>Saúde operacional</h1></header>
+  <div class="stats">
+    <div class="stat"><span>E-mails na fila</span><strong>{{ emails_pendentes }}</strong></div>
+    <div class="stat"><span>E-mails com falha</span><strong>{{ emails_com_falha }}</strong></div>
+    <div class="stat"><span>Mídias pendentes</span><strong>{{ midias_pendentes }}</strong></div>
+    <div class="stat"><span>Submissões pendentes</span><strong>{{ submissoes_pendentes }}</strong></div>
+  </div>
+  <section class="card">
+    <h2>Serviços</h2>
+    <dl>
+      <dt>Espaço livre</dt><dd>{{ espaco_livre|filesizeformat }}</dd>
+      <dt>ClamAV</dt><dd>{{ clamav_ativo|yesno:"Configurado,Desativado" }}</dd>
+      <dt>Credencial SMTP</dt><dd>{{ smtp_configurado|yesno:"Configurada,Ausente" }}</dd>
+      <dt>Backup local recente</dt><dd>{% if ultimo_backup %}{{ ultimo_backup.concluido_em|date:"d/m/Y H:i" }}{% else %}Nenhum disponível{% endif %}</dd>
+      <dt>Backups pendentes</dt><dd>{{ backups_pendentes }}</dd>
+    </dl>
+    <div class="actions"><a class="button" href="{% url 'editorial:backups' %}">Ver backups</a><a class="button" href="{% url 'editorial:auditoria' %}?verificar=1">Verificar auditoria</a></div>
+  </section>
+{% endblock %}

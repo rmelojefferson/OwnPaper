@@ -1,0 +1,13 @@
+{% for item in menu_site %}
+  {% if item.filhos_ativos %}
+    <details class="menu-publico">
+      <summary>{{ item.rotulo }}</summary>
+      <ul>
+        {% if item.destino %}<li><a href="{{ item.destino }}">{{ item.rotulo }}</a></li>{% endif %}
+        {% for filho in item.filhos_ativos %}<li><a href="{{ filho.destino }}">{{ filho.rotulo }}</a></li>{% endfor %}
+      </ul>
+    </details>
+  {% elif item.destino %}
+    <a href="{{ item.destino }}">{{ item.rotulo }}</a>
+  {% endif %}
+{% endfor %}

@@ -1,0 +1,31 @@
+{% extends "editorial/base.html" %}
+{% block title %}Backups{% endblock %}
+{% block content %}
+  <header class="page-head"><h1>Backups</h1></header>
+  <section class="card">
+    <h2>Solicitar backup</h2>
+    <form class="stack" method="post">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <div><button class="button primary" type="submit">Solicitar backup</button></div>
+    </form>
+  </section>
+  <div class="card flush">
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th scope="col">Data</th><th scope="col">Conteúdo</th><th scope="col">Situação</th><th scope="col">Arquivo</th></tr></thead>
+        <tbody>
+          {% for item in pagina %}
+            <tr>
+              <td>{{ item.criado_em|date:"d/m/Y H:i" }}</td>
+              <td>{% if item.inclui_midia %}Dados e mídia{% else %}Dados{% endif %}</td>
+              <td>{{ item.get_situacao_display }}{% if item.copia_externa %}<br><small>Cópia externa disponível</small>{% endif %}{% if item.erro %}<br><small>{{ item.erro }}</small>{% endif %}</td>
+              <td>{% if item.tamanho %}<a href="{% url 'editorial:backup_baixar' item.pk %}">Baixar {{ item.tamanho|filesizeformat }}</a>{% endif %}</td>
+            </tr>
+          {% empty %}<tr><td colspan="4">Nenhum backup solicitado.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% include "editorial/paginacao.html" %}
+  </div>
+{% endblock %}

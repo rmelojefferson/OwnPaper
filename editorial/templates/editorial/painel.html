@@ -1,0 +1,22 @@
+{% extends "editorial/base.html" %}
+{% block title %}Visão geral{% endblock %}
+{% block content %}
+  <header class="page-head">
+    <div><h1>Visão geral</h1><p class="muted">Acompanhe as publicações às quais você tem acesso.</p></div>
+    {% if pode_criar %}<a class="button primary" href="{% url 'editorial:criar_publicacao' %}">Nova publicação</a>{% endif %}
+  </header>
+  <form action="{% url 'editorial:busca_painel' %}" method="get" class="filter" role="search">
+    <p><label for="busca-painel">Buscar no painel</label><input type="search" id="busca-painel" name="q"></p>
+    <button class="button" type="submit">Buscar</button>
+  </form>
+  <div class="stats">
+    <div class="stat"><span>Rascunhos</span><strong>{{ numeros.rascunhos }}</strong></div>
+    <div class="stat"><span>Em revisão</span><strong>{{ numeros.revisao }}</strong></div>
+    <div class="stat"><span>Agendadas</span><strong>{{ numeros.agendadas }}</strong></div>
+    <div class="stat"><span>No ar</span><strong>{{ numeros.no_ar }}</strong></div>
+  </div>
+  <section class="card flush">
+    <h2>Atualizações recentes</h2>
+    {% include "editorial/tabela_publicacoes.html" %}
+  </section>
+{% endblock %}

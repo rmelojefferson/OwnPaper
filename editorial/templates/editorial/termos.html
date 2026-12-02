@@ -1,0 +1,17 @@
+{% extends "two_factor/_base.html" %}
+{% block title %}Termos de uso do painel{% endblock %}
+{% block content %}
+  <h1>Termos de uso do painel</h1>
+  <p>Use o painel para as finalidades autorizadas pela sua publicação. Proteja suas credenciais, seus códigos de recuperação e os dados que estiverem sob sua responsabilidade.</p>
+  <p>Respeite as atribuições de autoria, revisão e aprovação. Comunique ao administrador problemas de segurança ou acessos indevidos.</p>
+  <p class="muted">Versão {{ versao }}</p>
+  <form method="post" class="stack">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <div><button class="button primary" type="submit">Aceitar e acessar o painel</button></div>
+  </form>
+  <form method="post" action="{% url 'editorial:sair' %}">
+    {% csrf_token %}
+    <button class="link" type="submit">Sair</button>
+  </form>
+{% endblock %}

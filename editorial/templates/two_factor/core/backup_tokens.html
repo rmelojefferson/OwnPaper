@@ -1,0 +1,21 @@
+{% extends "two_factor/_base.html" %}
+{% block content %}
+  <h1>Códigos de recuperação</h1>
+  <p>Guarde os códigos em lugar seguro. Cada código permite um acesso.</p>
+  {% if codigos %}
+    <ul>
+      {% for codigo in codigos %}<li><code>{{ codigo.token }}</code></li>{% endfor %}
+    </ul>
+    <p>Gerar novos códigos revoga os anteriores.</p>
+  {% else %}
+    <p>Você ainda não tem códigos de recuperação.</p>
+  {% endif %}
+  <form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <div class="actions">
+      <button type="submit" class="button primary">Gerar códigos</button>
+      <a class="button" href="{% url 'editorial:conta' %}">Voltar à minha conta</a>
+    </div>
+  </form>
+{% endblock %}

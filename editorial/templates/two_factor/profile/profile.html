@@ -1,0 +1,11 @@
+{% extends "two_factor/_base.html" %}
+{% block content %}
+  <h1>Segurança da conta</h1>
+  {% if default_device %}
+    <p>O autenticador está configurado.</p>
+    <a class="button" href="{% url 'two_factor:backup_tokens' %}">Códigos de recuperação</a>
+    <a class="button primary" href="{% url 'editorial:painel' %}">Voltar ao painel</a>
+  {% else %}
+    <a class="button primary" href="{% url 'two_factor:setup' %}">Configurar autenticador</a>
+  {% endif %}
+{% endblock %}

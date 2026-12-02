@@ -1,0 +1,17 @@
+{% extends "editorial/base_publica.html" %}
+{% block title %}Confirmação · {{ site_name }}{% endblock %}
+{% block meta %}<meta name="robots" content="noindex,nofollow">{% endblock %}
+{% block content %}
+  <section class="card reading">
+    <h1>{% if acao == 'cancelar' %}Cancelar solicitação{% else %}Confirmar solicitação{% endif %}</h1>
+    {% if pedido %}
+      <p>{{ pedido.get_tipo_display }}</p>
+      <form method="post">
+        {% csrf_token %}
+        <button type="submit" class="button primary">{% if acao == 'cancelar' %}Cancelar solicitação{% else %}Confirmar{% endif %}</button>
+      </form>
+    {% else %}
+      <p>O link expirou ou já foi utilizado.</p>
+    {% endif %}
+  </section>
+{% endblock %}

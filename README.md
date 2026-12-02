@@ -6,6 +6,8 @@
 
 OwnPaper é um CMS editorial auto-hospedado desenvolvido sobre [Django](https://www.djangoproject.com/) e [Wagtail](https://wagtail.org/).
 
+A [reconstrução em Django](#reconstrução-em-django) já está disponível para avaliação.
+
 O projeto foi criado para operar uma publicação independente com site público, painel administrativo baseado no Wagtail, fluxo editorial, revisão, perguntas reutilizáveis de quiz, quarentena de mídia, newsletter, comentários, caixa de entrada de contato, doações, controles de privacidade, estatísticas internas, backups, logs de auditoria e implantação via Docker.
 
 Este projeto foi desenvolvido em conjunto com OpenAI Codex. O código deve ser revisado, testado e operado por quem for instalar ou manter a aplicação.
@@ -63,6 +65,10 @@ conteudo/    Aplicação principal de conteúdo/editorial
 home/        Aplicação da página inicial Wagtail
 docs/        Documentação MkDocs
 ```
+
+## Reconstrução em Django
+
+A reconstrução do CMS e do painel usa um ambiente Docker próprio e inclui comandos para importar dados do Wagtail. O [guia da reconstrução](docs/reconstrucao.md) descreve a instalação, o ensaio de migração e a cobertura de recursos.
 
 ## Início Rápido com Docker
 

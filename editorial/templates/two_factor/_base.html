@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  {% include "editorial/recursos.html" %}
+  <meta name="robots" content="noindex,nofollow">
+  <title>{% block title %}Acesso ao painel{% endblock %} · {{ site_name }}</title>
+  {% block extra_media %}{% endblock %}
+</head>
+<body>
+  <header class="auth-topbar">
+    {% include "editorial/controles.html" %}
+  </header>
+  <main class="auth-shell">
+    <div class="auth-intro">
+      {% url 'editorial:home' as marca_url %}
+      {% include "editorial/marca.html" %}
+      <p class="auth-context">Painel editorial</p>
+    </div>
+    <section class="auth-area">
+      <div class="auth-card">
+        {% block content_wrapper %}{% block content %}{% endblock %}{% endblock %}
+      </div>
+    </section>
+  </main>
+</body>
+</html>

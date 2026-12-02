@@ -1,0 +1,37 @@
+{% extends "editorial/base.html" %}
+{% block title %}{{ titulo }}{% endblock %}
+{% block content %}
+  <header class="page-head">
+    <h1>{{ titulo }}</h1>
+    {% if pode_criar %}<a class="button primary" href="{% url 'editorial:taxonomia_nova' tipo %}">Cadastrar termo</a>{% endif %}
+  </header>
+  <div class="card flush">
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th scope="col">Nome</th><th scope="col">Situação</th>{% if pode_decidir %}<th scope="col">Ações</th>{% endif %}</tr></thead>
+        <tbody>
+          {% for termo in pagina %}
+            <tr>
+              <td>{{ termo.nome }}{% if termo.descricao %}<br><small>{{ termo.descricao }}</small>{% endif %}</td>
+              <td><span class="badge">{{ termo.get_situacao_display }}</span></td>
+              {% if pode_decidir %}
+                <td>
+                  {% if termo.situacao == 'pendente' %}
+                    {% if user.is_superuser or user.pk != termo.criada_por_id %}
+                      <form method="post" action="{% url 'editorial:taxonomia_decidir' tipo termo.pk %}" class="actions">
+                        {% csrf_token %}
+                        <button class="button" type="submit" name="acao" value="aprovar">Aprovar</button>
+                        <button class="button danger" type="submit" name="acao" value="rejeitar">Rejeitar</button>
+                      </form>
+                    {% endif %}
+                  {% endif %}
+                </td>
+              {% endif %}
+            </tr>
+          {% empty %}<tr><td colspan="{% if pode_decidir %}3{% else %}2{% endif %}">Nenhum termo cadastrado.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% include "editorial/paginacao.html" %}
+  </div>
+{% endblock %}

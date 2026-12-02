@@ -1,0 +1,10 @@
+{% extends "registration/password_reset_confirm.html" %}
+
+{% block page_title %}Primeiro acesso{% endblock %}
+{% block heading %}Primeiro acesso{% endblock %}
+{% block submit_label %}Cadastrar senha e ativar conta{% endblock %}
+
+{% block invalid_link %}
+  <p>Este link é inválido, expirou ou já foi utilizado.</p>
+  <p class="auth-note"><a href="{% url 'two_factor:login' %}">Ir para o login</a></p>
+{% endblock %}

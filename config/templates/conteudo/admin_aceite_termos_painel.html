@@ -36,7 +36,7 @@
         </p>
     </section>
 
-    <form method="post" class="op-admin-card op-admin-form-card">
+    <form method="post" action="{% url 'admin_aceite_termos_painel' %}" class="op-admin-card op-admin-form-card">
         {% csrf_token %}
         <input type="hidden" name="next" value="{{ next_url }}">
         <label class="op-admin-checkbox-line">

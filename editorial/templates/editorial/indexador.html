@@ -1,0 +1,27 @@
+{% extends "editorial/base_publica.html" %}
+{% block title %}Indexador · {{ site_name }}{% endblock %}
+{% block content %}
+  <header class="page-head"><h1>Indexador</h1></header>
+  <form class="card stack" method="get" role="search">
+    {{ form.as_p }}
+    <details>
+      <summary>Combinar termos</summary>
+      {% include "editorial/termos_busca.html" %}
+    </details>
+    <div><button class="button primary" type="submit">Pesquisar</button></div>
+  </form>
+  <div class="page-head">
+    <h2>Registros</h2>
+    <a class="button" href="{% url 'editorial:indexador_exportar' indexador_slug %}{% if querystring %}?{{ querystring }}{% endif %}">Exportar resultados em CSV</a>
+  </div>
+  <div class="publications">
+    {% for item in pagina %}
+      <article class="card">
+        <h3><a href="{{ item.get_absolute_url }}">{{ item.titulo }}</a></h3>
+        {% if item.ano_publicacao %}<p>{{ item.ano_publicacao }}</p>{% endif %}
+        {% for autor in item.autores.all %}<span>{{ autor.nome }}{% if not forloop.last %}; {% endif %}</span>{% endfor %}
+      </article>
+    {% empty %}<p class="muted">Nenhum registro encontrado.</p>{% endfor %}
+  </div>
+  {% include "editorial/paginacao.html" %}
+{% endblock %}

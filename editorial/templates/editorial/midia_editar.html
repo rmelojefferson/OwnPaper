@@ -1,0 +1,13 @@
+{% extends "editorial/base.html" %}
+{% block title %}Enviar arquivo{% endblock %}
+{% block content %}
+  <header class="page-head"><h1>Enviar arquivo</h1><a href="{% url 'editorial:midias' %}">Voltar à mídia</a></header>
+  <div class="card">
+    <p>Use JPG, PNG, WebP, PDF, MP4 ou WebM. O arquivo passa por validação e aprovação antes da publicação.</p>
+    <form method="post" enctype="multipart/form-data" class="stack">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <div><button type="submit" class="button primary">Enviar para aprovação</button></div>
+    </form>
+  </div>
+{% endblock %}

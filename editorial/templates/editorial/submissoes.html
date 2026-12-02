@@ -1,0 +1,32 @@
+{% extends "editorial/base.html" %}
+{% block title %}Submissões{% endblock %}
+{% block content %}
+  <header class="page-head"><h1>Submissões</h1></header>
+  <form class="filter" method="get">
+    <p><label for="estado">Situação</label>
+      <select id="estado" name="estado">
+        <option value="">Todas</option>
+        {% for valor, nome in estados %}<option value="{{ valor }}"{% if valor == estado %} selected{% endif %}>{{ nome }}</option>{% endfor %}
+      </select>
+    </p>
+    <button class="button" type="submit">Filtrar</button>
+  </form>
+  <div class="card flush">
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th scope="col">Proposta</th><th scope="col">Remetente</th><th scope="col">Situação</th><th scope="col">Recebida em</th></tr></thead>
+        <tbody>
+          {% for item in pagina %}
+            <tr>
+              <td><a href="{% url 'editorial:submissao_detalhe' item.pk %}">{{ item.titulo }}</a></td>
+              <td>{{ item.leitor.nome }}</td>
+              <td><span class="badge">{{ item.get_estado_display }}</span></td>
+              <td>{{ item.criada_em|date:"d/m/Y H:i" }}</td>
+            </tr>
+          {% empty %}<tr><td colspan="4">Nenhuma proposta encontrada.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% include "editorial/paginacao.html" %}
+  </div>
+{% endblock %}

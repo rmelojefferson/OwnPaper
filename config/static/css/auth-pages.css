@@ -189,6 +189,32 @@
     width: 100%;
 }
 
+.auth-card--setup {
+    width: min(440px, 100%);
+}
+
+.auth-setup-qr {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin: 16px auto;
+}
+
+.auth-setup-manual {
+    margin: 0 0 16px;
+    color: var(--auth-muted);
+}
+
+.auth-setup-manual summary {
+    cursor: pointer;
+}
+
+.auth-setup-manual code {
+    display: block;
+    padding: 8px 0;
+    overflow-wrap: anywhere;
+}
+
 .auth-note {
     margin-top: 12px;
     font-size: 0.92rem;

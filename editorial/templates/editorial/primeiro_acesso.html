@@ -1,0 +1,15 @@
+{% extends "two_factor/_base.html" %}
+{% block title %}Primeiro acesso{% endblock %}
+{% block content %}
+  <h1>Criar senha</h1>
+  {% if validlink %}
+    <form method="post" class="stack">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <div><button type="submit" class="button primary">Ativar conta</button></div>
+    </form>
+  {% else %}
+    <p>Este link expirou, já foi usado ou foi substituído.</p>
+    <a href="{% url 'two_factor:login' %}">Voltar para o login</a>
+  {% endif %}
+{% endblock %}

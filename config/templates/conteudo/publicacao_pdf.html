@@ -224,7 +224,7 @@
                     {% for autor in autores %}
                         <div class="meta">
                             <strong>Autor:</strong>
-                            <a href="{{ site_base_url }}/autores/{{ autor.username }}/" target="_blank" rel="noopener noreferrer">{{ autor.nome_completo|default:autor.nome_exibicao|default:autor.username }}</a>
+                            <a href="{{ site_base_url }}/autores/{{ autor.username }}/" target="_blank" rel="noopener noreferrer">{{ autor.assinatura_publica }}</a>
                             {% if autor.orcid %}
                                 | <strong>ORCID:</strong>
                                 {% if autor.orcid_url %}
@@ -383,7 +383,7 @@
             <h2>Autor da publicação</h2>
                 {% for autor in autores %}
                 <div>
-                    <strong><a href="{{ site_base_url }}/autores/{{ autor.username }}/" target="_blank" rel="noopener noreferrer">{{ autor.nome_completo|default:autor }}</a></strong>
+                    <strong><a href="{{ site_base_url }}/autores/{{ autor.username }}/" target="_blank" rel="noopener noreferrer">{{ autor.assinatura_publica }}</a></strong>
                     {% if autor.orcid %}
                         — ORCID:
                         {% if autor.orcid_url %}

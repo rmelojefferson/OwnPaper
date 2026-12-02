@@ -1,0 +1,25 @@
+{% extends "editorial/base.html" %}
+{% load static %}
+{% block scripts %}
+  {% if editor_disponivel %}<script type="module" src="{% static 'editorial/editor.js' %}"></script>{% endif %}
+{% endblock %}
+{% block title %}{% if pagina %}Editar página{% else %}Nova página{% endif %}{% endblock %}
+{% block content %}
+  <header class="page-head">
+    <h1>{% if pagina %}Editar página{% else %}Nova página{% endif %}</h1>
+    {% if pagina.versao_publica_id %}<a class="button" href="{{ pagina.get_absolute_url }}">Ver página no ar</a>{% endif %}
+  </header>
+  <div class="card">
+    <form class="stack" method="post">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <div class="actions">
+        <button class="button primary" name="acao" value="salvar" type="submit">Salvar rascunho</button>
+        <button class="button" name="acao" value="publicar" type="submit">Publicar</button>
+        {% if pagina.versao_publica_id %}
+          <button class="button danger" name="acao" value="despublicar" type="submit">Retirar do ar</button>
+        {% endif %}
+      </div>
+    </form>
+  </div>
+{% endblock %}

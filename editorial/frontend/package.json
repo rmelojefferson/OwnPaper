@@ -1,0 +1,16 @@
+{
+  "name": "ownpaper-editor",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild editor.js --bundle --minify --legal-comments=eof --format=esm --target=es2020 --outfile=../../static/native-bundle/editorial/editor.js"
+  },
+  "dependencies": {
+    "@tiptap/core": "3.31.3",
+    "@tiptap/pm": "3.31.3",
+    "@tiptap/starter-kit": "3.31.3"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12"
+  }
+}

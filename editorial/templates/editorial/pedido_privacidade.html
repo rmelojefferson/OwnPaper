@@ -1,0 +1,13 @@
+{% extends "editorial/base_publica.html" %}
+{% block title %}Solicitação de privacidade · {{ site_name }}{% endblock %}
+{% block content %}
+  <section class="card reading">
+    <h1>Solicitação de privacidade</h1>
+    <p>Confirme a solicitação pelo link enviado ao e-mail informado.</p>
+    <form method="post" class="stack">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <div><button type="submit" class="button primary">Enviar solicitação</button></div>
+    </form>
+  </section>
+{% endblock %}

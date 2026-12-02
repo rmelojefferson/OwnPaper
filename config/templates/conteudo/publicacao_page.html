@@ -59,9 +59,9 @@
                             {% if autor.foto %}
                                 {% image autor.foto fill-56x56 class="autor-miniatura" %}
                             {% else %}
-                                <span class="autor-miniatura-vazia" aria-hidden="true">{{ autor.nome_exibicao|default:autor.nome_completo|first }}</span>
+                                <span class="autor-miniatura-vazia" aria-hidden="true">{{ autor.assinatura_publica|first }}</span>
                             {% endif %}
-                            <span>{{ autor }}</span>
+                            <span>{{ autor.assinatura_publica }}</span>
                         </a>
                     {% endfor %}
                 </div>
@@ -464,20 +464,18 @@
                     {% for autor in page.autores_ordenados %}
                         <article class="autor-card">
                             <div class="autor-card-topo">
-                                <a href="/autores/{{ autor.username }}/" target="_blank" rel="noopener noreferrer" aria-label="Publicações de {{ autor }}">
+                                <a href="/autores/{{ autor.username }}/" target="_blank" rel="noopener noreferrer" aria-label="Publicações de {{ autor.assinatura_publica }}">
                                     {% if autor.foto %}
                                         {% image autor.foto fill-200x200 class="autor-card-foto" %}
                                     {% else %}
-                                        <span class="autor-card-foto-vazia" aria-hidden="true">{{ autor.nome_exibicao|default:autor.nome_completo|first }}</span>
+                                        <span class="autor-card-foto-vazia" aria-hidden="true">{{ autor.assinatura_publica|first }}</span>
                                     {% endif %}
                                 </a>
 
                                 <div class="autor-card-info">
                                     <h3>
-                                        <a href="/autores/{{ autor.username }}/" target="_blank" rel="noopener noreferrer">{{ autor }}</a>
+                                        <a href="/autores/{{ autor.username }}/" target="_blank" rel="noopener noreferrer">{{ autor.assinatura_publica }}</a>
                                     </h3>
-
-                                    <p class="autor-dado"><strong>Nome completo:</strong> {{ autor.nome_completo }}</p>
 
                                     {% if autor.orcid %}
                                         <p class="autor-dado">
@@ -748,7 +746,7 @@
                                     {% endif %}
                                     {% with autor=item.autores_ordenados|first %}
                                         {% if autor %}
-                                            <br>Por <a href="/autores/{{ autor.username }}/">{{ autor }}</a>
+                                            <br>Por <a href="/autores/{{ autor.username }}/">{{ autor.assinatura_publica }}</a>
                                         {% endif %}
                                     {% endwith %}
                                 </div>

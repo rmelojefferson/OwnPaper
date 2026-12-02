@@ -21,6 +21,9 @@ class PanelTwoFactorMiddleware:
         acessando_wagtail_admin = path.startswith("/admin/")
         acessando_django_admin = path.startswith("/django-admin/")
 
+        if acessando_wagtail_admin and path == reverse("wagtailadmin_sprite"):
+            return self.get_response(request)
+
         pode_acessar_wagtail_admin = (
             request.user.is_superuser
             or request.user.has_perm("wagtailadmin.access_admin")

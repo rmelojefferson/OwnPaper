@@ -1,0 +1,30 @@
+{% extends "editorial/base.html" %}
+{% block title %}Usuários{% endblock %}
+{% block content %}
+  <header class="page-head">
+    <h1>Usuários</h1>
+    <a class="button primary" href="{% url 'editorial:usuario_novo' %}">Novo usuário</a>
+  </header>
+  <form class="filter" method="get" role="search">
+    <p><label for="usuarios-q">Nome, nome de usuário ou e-mail</label><input type="search" id="usuarios-q" name="q" value="{{ termo }}"></p>
+    <button type="submit" class="button">Buscar</button>
+  </form>
+  <div class="card flush">
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th scope="col">Nome de usuário</th><th scope="col">Nome</th><th scope="col">Papéis</th><th scope="col">Estado</th></tr></thead>
+        <tbody>
+          {% for conta in pagina %}
+            <tr>
+              <td>{% if conta.is_superuser %}{{ conta.username }}{% else %}<a href="{% url 'editorial:usuario_editar' conta.pk %}">{{ conta.username }}</a>{% endif %}</td>
+              <td>{{ conta.get_full_name|default:"—" }}</td>
+              <td>{% if conta.is_superuser %}Administrador{% endif %}{% for grupo in conta.groups.all %}{{ grupo.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</td>
+              <td>{% if conta.is_active %}Ativa{% else %}Inativa{% endif %}</td>
+            </tr>
+          {% empty %}<tr><td colspan="4">Nenhum usuário encontrado.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% include "editorial/paginacao.html" %}
+  </div>
+{% endblock %}

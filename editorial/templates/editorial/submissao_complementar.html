@@ -1,0 +1,15 @@
+{% extends "editorial/base_publica.html" %}
+{% block title %}Completar proposta · {{ site_name }}{% endblock %}
+{% block meta %}<meta name="robots" content="noindex,nofollow">{% endblock %}
+{% block content %}
+  <section class="card reading">
+    <h1>{{ submissao.titulo }}</h1>
+    <p><span class="badge">{{ submissao.get_estado_display }}</span></p>
+    {% if submissao.observacao %}<p class="preserve">{{ submissao.observacao }}</p>{% endif %}
+    <form class="stack" method="post">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <div><button type="submit" class="button primary">Salvar ficha e texto</button></div>
+    </form>
+  </section>
+{% endblock %}

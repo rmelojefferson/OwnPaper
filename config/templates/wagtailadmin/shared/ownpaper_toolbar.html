@@ -1,0 +1,26 @@
+{% load wagtailadmin_tags %}
+<div class="op-admin-toolbar">
+    <a class="op-admin-toolbar__home" href="{% url 'wagtailadmin_home' %}">
+        {% icon name="home" %}<span>Painel</span>
+    </a>
+    <form class="op-admin-toolbar__search" action="{% url 'admin_busca_global' %}" method="get" role="search">
+        <label class="w-sr-only" for="op-admin-search">Buscar no painel</label>
+        <input id="op-admin-search" name="q" type="search" placeholder="Buscar no painel" autocomplete="off" aria-keyshortcuts="Control+k Meta+k">
+        <button type="submit" aria-label="Buscar no painel" title="Buscar no painel">{% icon name="search" %}</button>
+    </form>
+    <div class="op-admin-toolbar__tools">
+        <label class="op-admin-toolbar__theme" data-op-admin-preference hidden>
+            <span>Tema</span>
+            <select data-op-admin-theme>
+                <option value="account">Da conta</option>
+                <option value="system">Do sistema</option>
+                <option value="light">Claro</option>
+                <option value="dark">Escuro</option>
+            </select>
+        </label>
+        {% include "wagtailadmin/shared/ownpaper_zoom.html" %}
+    </div>
+    <a class="op-admin-toolbar__account" href="{% url 'wagtailadmin_account' %}" aria-label="Minha conta" title="{{ request.user.get_full_name|default:request.user.get_username }}">
+        {% icon name="user" %}<span>Minha conta</span>
+    </a>
+</div>

@@ -1,0 +1,38 @@
+{% extends "editorial/base.html" %}
+{% block title %}Mídia{% endblock %}
+{% block content %}
+  <header class="page-head">
+    <h1>Mídia</h1>
+    {% if pode_enviar %}<a class="button primary" href="{% url 'editorial:midia_enviar' %}">Enviar arquivo</a>{% endif %}
+  </header>
+  <form class="filter" method="get">
+    <p>
+      <label for="midia-situacao">Situação</label>
+      <select id="midia-situacao" name="situacao">
+        <option value="">Todas</option>
+        {% for valor, rotulo in situacoes %}
+          <option value="{{ valor }}" {% if valor == filtro %}selected{% endif %}>{{ rotulo }}</option>
+        {% endfor %}
+      </select>
+    </p>
+    <button type="submit" class="button">Filtrar</button>
+  </form>
+  <div class="card flush">
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th scope="col">Arquivo</th><th scope="col">Tipo</th><th scope="col">Situação</th><th scope="col">Envio</th></tr></thead>
+        <tbody>
+          {% for item in pagina %}
+            <tr>
+              <td><a href="{% url 'editorial:midia_detalhe' item.pk %}">{{ item.titulo }}</a></td>
+              <td>{{ item.get_tipo_display }}</td>
+              <td><span class="badge">{{ item.get_situacao_display }}</span></td>
+              <td>{{ item.enviada_em|date:"d/m/Y H:i" }}</td>
+            </tr>
+          {% empty %}<tr><td colspan="4">Nenhum arquivo encontrado.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% include "editorial/paginacao.html" %}
+  </div>
+{% endblock %}

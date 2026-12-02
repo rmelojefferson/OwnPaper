@@ -1,0 +1,12 @@
+{% extends "editorial/base_publica.html" %}
+{% block title %}Contato · {{ site_name }}{% endblock %}
+{% block content %}
+  <div class="reading">
+    <h1>Contato</h1>
+    <form method="post" class="card stack">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <div><button type="submit" class="button primary">Enviar mensagem</button></div>
+    </form>
+  </div>
+{% endblock %}

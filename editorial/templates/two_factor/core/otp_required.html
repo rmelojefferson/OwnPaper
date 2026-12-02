@@ -1,0 +1,6 @@
+{% extends "two_factor/_base.html" %}
+{% block content %}
+  <h1>Valide o autenticador</h1>
+  <p>Entre com sua senha e um código do autenticador para continuar.</p>
+  <a class="button primary" href="{% url 'two_factor:login' %}">Entrar no painel</a>
+{% endblock %}

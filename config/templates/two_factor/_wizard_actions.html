@@ -1,19 +1,19 @@
-{% load i18n %}
-
-<div class="auth-actions">
-  {% if wizard.steps.prev %}
-    <button
-      name="wizard_goto_step"
-      type="submit"
-      value="{{ wizard.steps.prev }}"
-      class="btn btn-secondary"
-    >
-      {% trans "Voltar" %}
-    </button>
-  {% else %}
-    <button disabled name="" type="button" class="btn btn-secondary">{% trans "Voltar" %}</button>
-  {% endif %}
-
-  <button type="submit" class="btn btn-primary">{% trans "Próximo" %}</button>
-  <a href="{% url 'two_factor:login' %}" class="btn btn-secondary">Início</a>
+<div class="auth-actions auth-actions--single">
+  <button type="submit" class="btn btn-primary btn-block">
+    {% if wizard.steps.current == 'welcome' %}
+      Configurar autenticador
+    {% elif wizard.steps.current == 'generator' or wizard.steps.current == 'validation' or wizard.steps.current == 'yubikey' %}
+      Confirmar e ativar
+    {% else %}
+      Continuar
+    {% endif %}
+  </button>
 </div>
+
+{% if wizard.steps.prev and wizard.steps.prev != 'welcome' %}
+  <div class="auth-note">
+    <button name="wizard_goto_step" type="submit" value="{{ wizard.steps.prev }}" class="btn btn-link" formnovalidate>
+      Voltar à etapa anterior
+    </button>
+  </div>
+{% endif %}

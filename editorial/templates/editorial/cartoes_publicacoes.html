@@ -1,0 +1,19 @@
+<div class="publications">
+  {% for item in publicacoes %}
+    {% with versao=item.versao_publica %}
+      <article class="card">
+        {% if versao.categoria %}<a href="{{ versao.categoria.get_absolute_url }}">{{ versao.categoria.nome }}</a>{% endif %}
+        <h2><a href="{{ item.get_absolute_url }}">{{ versao.titulo }}</a></h2>
+        {% if versao.subtitulo %}<p>{{ versao.subtitulo }}</p>{% endif %}
+        {% with autores=versao.assinaturas %}
+{% if autores %}
+  <p>{% for autor in autores %}<a href="{{ autor.get_absolute_url }}">{{ autor.assinatura_publica }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+{% endif %}
+{% endwith %}
+        <time datetime="{{ item.data_exibida|date:'c' }}">{{ item.data_exibida|date:"d/m/Y" }}</time>
+      </article>
+    {% endwith %}
+  {% empty %}
+    <p class="muted">Nenhuma publicação encontrada.</p>
+  {% endfor %}
+</div>

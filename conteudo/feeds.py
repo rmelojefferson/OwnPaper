@@ -35,5 +35,5 @@ class PublicacoesRSSFeed(Feed):
         return item.first_published_at
 
     def item_author_name(self, item):
-        nomes = [str(autor) for autor in item.autores_ordenados]
+        nomes = [autor.assinatura_publica for autor in item.autores_ordenados]
         return "; ".join(nomes)[:255] if nomes else ""

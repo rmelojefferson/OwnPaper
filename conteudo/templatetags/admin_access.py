@@ -35,7 +35,7 @@ def admin_dashboard_context(user):
     from django.contrib.auth import get_user_model
     from django.db.models import Avg, Sum
 
-    from conteudo.access import is_admin, is_operator
+    from conteudo.access import is_admin, is_author, is_operator, is_reviewer
     from wagtail.documents import get_document_model
     from wagtail.images import get_image_model
     from wagtail.models import Page
@@ -47,6 +47,7 @@ def admin_dashboard_context(user):
         MensagemContato,
         PublicacaoComentarioRevisao,
         PublicacaoPage,
+        PublicacoesIndexPage,
     )
 
     dashboard = {
@@ -54,6 +55,7 @@ def admin_dashboard_context(user):
         "mensagens_pendentes": 0,
         "comentarios_pendentes": 0,
         "publicacoes_ajustes_autor": 0,
+        "publicacoes_em_revisao": None,
         "comentarios_revisao_abertos": 0,
         "pode_ver_comentarios": False,
         "estatisticas": None,
@@ -61,6 +63,7 @@ def admin_dashboard_context(user):
 
     autor = Autor.objects.filter(usuario_admin=user).first()
     if autor:
+        dashboard["autor_id"] = autor.pk
         publicacoes_autor = PublicacaoPage.objects.filter(autores_publicacao__autor=autor).distinct()
         dashboard["publicacoes_ajustes_autor"] = publicacoes_autor.filter(
             status_editorial=PublicacaoPage.STATUS_EDITORIAL_AJUSTES
@@ -69,6 +72,16 @@ def admin_dashboard_context(user):
             publicacao__in=publicacoes_autor,
             resolvido=False,
         ).count()
+
+    if is_admin(user) or is_reviewer(user):
+        dashboard["publicacoes_em_revisao"] = PublicacaoPage.objects.filter(
+            status_editorial=PublicacaoPage.STATUS_EDITORIAL_EM_REVISAO,
+        ).count()
+
+    if is_author(user):
+        pasta = PublicacoesIndexPage.objects.first()
+        if pasta and pasta.permissions_for_user(user).can_add_subpage():
+            dashboard["nova_publicacao_url"] = reverse("wagtailadmin_pages:add_subpage", args=[pasta.id])
 
     if is_admin(user) or is_operator(user):
         mensagens = MensagemContato.objects.filter(

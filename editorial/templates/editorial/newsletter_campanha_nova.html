@@ -1,0 +1,16 @@
+{% extends "editorial/base.html" %}
+{% load static %}
+{% block title %}Nova campanha{% endblock %}
+{% block scripts %}
+  {% if editor_disponivel %}<script type="module" src="{% static 'editorial/editor.js' %}"></script>{% endif %}
+{% endblock %}
+{% block content %}
+  <header class="page-head"><h1>Nova campanha</h1><a href="{% url 'editorial:newsletter_painel' %}">Voltar à newsletter</a></header>
+  <div class="card">
+    <form class="stack" method="post">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <div><button class="button primary" type="submit">Colocar campanha na fila</button></div>
+    </form>
+  </div>
+{% endblock %}

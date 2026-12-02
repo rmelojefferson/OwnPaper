@@ -1,0 +1,29 @@
+{% extends "editorial/base.html" %}
+{% block title %}Comentários{% endblock %}
+{% block content %}
+  <header class="page-head"><h1>Comentários</h1></header>
+  <form class="filter" method="get">
+    <p><label for="estado">Situação</label>
+      <select id="estado" name="estado">
+        <option value="">Todas</option>
+        {% for valor, nome in estados %}<option value="{{ valor }}"{% if valor == estado %} selected{% endif %}>{{ nome }}</option>{% endfor %}
+      </select>
+    </p>
+    <button type="submit" class="button">Filtrar</button>
+  </form>
+  {% for item in pagina %}
+    <section class="card">
+      <h2>{{ item.autor.nome|default:"Leitor" }}</h2>
+      <p class="muted"><a href="{% url 'editorial:detalhe_painel' item.publicacao_id %}">{{ item.publicacao.slug }}</a> · {{ item.get_estado_display }} · {{ item.criado_em|date:"d/m/Y H:i" }}</p>
+      <p class="preserve">{{ item.texto }}</p>
+      <form method="post" action="{% url 'editorial:comentario_moderar' item.pk %}" class="actions">
+        {% csrf_token %}
+        {% if item.estado != "aprovado" %}<button class="button" type="submit" name="decisao" value="aprovado">Aprovar</button>{% endif %}
+        {% if item.estado != "recusado" %}<button class="button danger" type="submit" name="decisao" value="recusado">Recusar</button>{% endif %}
+      </form>
+    </section>
+  {% empty %}
+    <p class="muted">Nenhum comentário encontrado.</p>
+  {% endfor %}
+  {% include "editorial/paginacao.html" %}
+{% endblock %}

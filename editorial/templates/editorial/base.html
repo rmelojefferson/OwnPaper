@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="pt-BR" data-reading-enabled>
+<head>
+  {% include "editorial/recursos.html" %}
+  <meta name="robots" content="noindex,nofollow">
+  {% block scripts %}{% endblock %}
+  <title>{% block title %}Painel{% endblock %} · {{ site_name }}</title>
+</head>
+<body>
+  <a class="skip" href="#main">Pular para o conteúdo</a>
+  <div class="shell">
+    <aside class="side" data-sidebar>
+      <div class="side-header">
+        {% url 'editorial:painel' as marca_url %}
+        {% include "editorial/marca.html" %}
+        <button type="button" class="side-menu-toggle" data-sidebar-toggle aria-expanded="false" aria-controls="navegacao" hidden="hidden">Menu</button>
+      </div>
+      {% with atual=request.resolver_match.url_name %}
+        <nav id="navegacao" aria-label="Menu principal">
+          <a href="{% url 'editorial:painel' %}" {% if atual == 'painel' %}aria-current="page"{% endif %}>Visão geral</a>
+          <a href="{% url 'editorial:busca_painel' %}" {% if atual == 'busca_painel' %}aria-current="page"{% endif %}>Busca no painel</a>
+          <span class="nav-group">EDITORIAL</span>
+          <a href="{% url 'editorial:lista_painel' %}" {% if atual == 'lista_painel' or atual == 'criar_publicacao' or atual == 'editar_publicacao' or atual == 'detalhe_painel' %}aria-current="page"{% endif %}>Publicações</a>
+          {% if user.is_superuser %}
+            <a href="{% url 'editorial:comentarios_painel' %}" {% if atual == 'comentarios_painel' %}aria-current="page"{% endif %}>Comentários</a>
+            <a href="{% url 'editorial:paginas' %}" {% if atual == 'paginas' or atual == 'pagina_nova' or atual == 'pagina_editar' %}aria-current="page"{% endif %}>Páginas</a>
+            <a href="{% url 'editorial:indexador_painel' %}" {% if atual == 'indexador_painel' %}aria-current="page"{% endif %}>Indexador</a>
+          {% endif %}
+          {% if user.is_superuser %}
+            <span class="nav-group">OPERAÇÃO</span>
+            <a href="{% url 'editorial:configuracao' %}" {% if atual == 'configuracao' or atual == 'config_lista' or atual == 'config_novo' or atual == 'config_item' %}aria-current="page"{% endif %}>Configurações do site</a>
+            <a href="{% url 'editorial:pedidos_privacidade' %}" {% if atual == 'pedidos_privacidade' %}aria-current="page"{% endif %}>Privacidade</a>
+            <a href="{% url 'editorial:metricas' %}" {% if atual == 'metricas' %}aria-current="page"{% endif %}>Estatísticas</a>
+            <a href="{% url 'editorial:saude' %}" {% if atual == 'saude' %}aria-current="page"{% endif %}>Saúde operacional</a>
+            <a href="{% url 'editorial:backups' %}" {% if atual == 'backups' %}aria-current="page"{% endif %}>Backups</a>
+          {% endif %}
+          {% if user.is_superuser %}<a href="{% url 'editorial:auditoria' %}" {% if atual == 'auditoria' %}aria-current="page"{% endif %}>Auditoria</a>{% endif %}
+          {% if nav_submissoes %}<a href="{% url 'editorial:submissoes_painel' %}" {% if atual == 'submissoes_painel' or atual == 'submissao_detalhe' %}aria-current="page"{% endif %}>Submissões</a>{% endif %}
+          {% if nav_taxonomias %}
+            <a href="{% url 'editorial:taxonomias' 'categoria' %}" {% if tipo == 'categoria' %}aria-current="page"{% endif %}>Categorias</a>
+            <a href="{% url 'editorial:quiz_catalogo' %}" {% if atual == 'quiz_catalogo' or atual == 'quiz_pergunta' or atual == 'quiz_pergunta_nova' %}aria-current="page"{% endif %}>Perguntas do quiz</a>
+            <a href="{% url 'editorial:midias' %}" {% if atual == 'midias' or atual == 'midia_enviar' or atual == 'midia_detalhe' %}aria-current="page"{% endif %}>Mídia</a>
+            <a href="{% url 'editorial:taxonomias' 'tag' %}" {% if tipo == 'tag' %}aria-current="page"{% endif %}>Tags</a>
+          {% endif %}
+          {% if nav_contato %}
+            <span class="nav-group">COMUNICAÇÃO</span>
+            <a href="{% url 'editorial:contatos' %}" {% if atual == 'contatos' or atual == 'contato_detalhe' %}aria-current="page"{% endif %}>Contato</a>
+            {% if user.is_superuser %}<a href="{% url 'editorial:newsletter_painel' %}" {% if atual == 'newsletter_painel' or atual == 'newsletter_campanha_nova' or atual == 'newsletter_campanha' %}aria-current="page"{% endif %}>Newsletter</a>{% endif %}
+          {% endif %}
+          <span class="nav-group">PREFERÊNCIAS</span>
+          {% if user.is_superuser %}
+            <a href="{% url 'editorial:usuarios' %}" {% if atual == 'usuarios' or atual == 'usuario_novo' or atual == 'usuario_editar' %}aria-current="page"{% endif %}>Usuários</a>
+          {% endif %}
+          <a href="{% url 'editorial:conta' %}" {% if atual == 'conta' %}aria-current="page"{% endif %}>Minha conta</a>
+          <a href="{% url 'editorial:home' %}">Visitar site</a>
+        </nav>
+      {% endwith %}
+    </aside>
+    <main class="main" id="main">
+      <header class="topline">
+        <strong>Gestão editorial</strong>
+        <div class="topline-tools">
+          {% include "editorial/controles.html" with zoom=True %}
+          <div class="account">
+            <span class="avatar" aria-hidden="true">{{ user.username|slice:":1"|upper }}</span>
+            {% if user.is_superuser %}
+            <a href="{% url 'editorial:usuarios' %}" {% if atual == 'usuarios' or atual == 'usuario_novo' or atual == 'usuario_editar' %}aria-current="page"{% endif %}>Usuários</a>
+          {% endif %}
+          <a href="{% url 'editorial:conta' %}">{{ user.get_short_name|default:user.username }}</a>
+            <form method="post" action="{% url 'editorial:sair' %}">
+              {% csrf_token %}
+              <button type="submit" class="link">Sair</button>
+            </form>
+          </div>
+        </div>
+      </header>
+      {% for message in messages %}
+        <div class="notice {{ message.tags }}" role="status">{{ message }}</div>
+      {% endfor %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</body>
+</html>

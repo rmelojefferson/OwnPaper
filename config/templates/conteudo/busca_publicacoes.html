@@ -91,7 +91,7 @@
                 <option value="">Todos os autores</option>
                 {% for autor in autores %}
                     <option value="{{ autor.username }}"{% if autor.username == autor_username %} selected{% endif %}>
-                        {{ autor }}
+                        {{ autor.assinatura_publica }}
                     </option>
                 {% endfor %}
                     </select>

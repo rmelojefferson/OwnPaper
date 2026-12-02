@@ -93,7 +93,7 @@
 
                                 {% with autor=publicacao.autores_ordenados|first %}
                                     {% if autor %}
-                                        <br>Por <a class="home-autor-link" href="/autores/{{ autor.username }}/" style="color: var(--op-link) !important; font-weight: 400;">{{ autor }}</a>
+                                        <br>Por <a class="home-autor-link" href="/autores/{{ autor.username }}/" style="color: var(--op-link) !important; font-weight: 400;">{{ autor.assinatura_publica }}</a>
                                     {% elif publicacao.autoria_publica_fallback_nome %}
                                         <br>Por <span class="home-autor-link" style="color: var(--op-link) !important; font-weight: 400;">{{ publicacao.autoria_publica_fallback_nome }}</span>
                                     {% endif %}
@@ -178,7 +178,7 @@
 
                                 {% with autor=publicacao.autores_ordenados|first %}
                                     {% if autor %}
-                                        <br>Por <a class="home-autor-link" href="/autores/{{ autor.username }}/" style="color: var(--op-link) !important; font-weight: 400;">{{ autor }}</a>
+                                        <br>Por <a class="home-autor-link" href="/autores/{{ autor.username }}/" style="color: var(--op-link) !important; font-weight: 400;">{{ autor.assinatura_publica }}</a>
                                     {% elif publicacao.autoria_publica_fallback_nome %}
                                         <br>Por <span class="home-autor-link" style="color: var(--op-link) !important; font-weight: 400;">{{ publicacao.autoria_publica_fallback_nome }}</span>
                                     {% endif %}

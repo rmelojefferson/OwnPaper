@@ -3,7 +3,7 @@
 <html lang="pt-br">
 <head>
     <meta charset="utf-8">
-    <title>{{ autor }}</title>
+    <title>{{ autor.assinatura_publica }}</title>
     <meta name="viewport" content="width=device-width, initial-scale=1">
 
     {% if config_site.favicon %}
@@ -24,7 +24,7 @@
 
         <header class="op-page-header autor-detalhe-cabecalho">
             <p class="autor-detalhe-rotulo">{{ autor.papel_publico_legivel }}</p>
-            <h1 class="title is-2">{{ autor }}</h1>
+            <h1 class="title is-2">{{ autor.assinatura_publica }}</h1>
             <p class="autor-detalhe-subtitulo">
                 {{ publicacoes|length }}
                 {% if publicacoes|length == 1 %}
@@ -43,18 +43,13 @@
                             {% image autor.foto fill-360x360 %}
                         </div>
                     {% else %}
-                        <div class="autor-foto-vazia" aria-hidden="true">{{ autor.nome_exibicao|default:autor.nome_completo|first }}</div>
+                        <div class="autor-foto-vazia" aria-hidden="true">{{ autor.assinatura_publica|first }}</div>
                     {% endif %}
                 </div>
 
                 <div class="autor-info-card">
                     <div class="autor-info">
                         <div class="autor-fatos">
-                            <div class="autor-fato">
-                                <span class="autor-fato-rotulo">Nome completo</span>
-                                <span class="autor-fato-valor">{{ autor.nome_completo }}</span>
-                            </div>
-
                             {% if autor.orcid %}
                                 <div class="autor-fato">
                                     <span class="autor-fato-rotulo">ORCID</span>

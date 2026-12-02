@@ -1,0 +1,39 @@
+{% extends "editorial/base.html" %}
+{% block title %}{{ midia.titulo }}{% endblock %}
+{% block content %}
+  <header class="page-head">
+    <div><h1>{{ midia.titulo }}</h1><span class="badge">{{ midia.get_situacao_display }}</span></div>
+    <a href="{% url 'editorial:midias' %}">Voltar à mídia</a>
+  </header>
+  <div class="grid">
+    <section class="card">
+      <h2>Prévia do arquivo</h2>
+      {% url 'editorial:midia_visualizar' midia.pk as arquivo %}
+      {% if midia.tipo == 'imagem' %}
+        <img src="{{ arquivo }}" class="media-preview" alt="{{ midia.titulo }}">
+      {% elif midia.tipo == 'video' %}
+        <video src="{{ arquivo }}" class="media-preview" controls preload="metadata"></video>
+      {% endif %}
+      <div class="actions">
+        <a class="button" href="{{ arquivo }}" target="_blank" rel="noopener noreferrer">Abrir arquivo</a>
+      </div>
+      <p>{{ midia.get_tipo_display }} · {{ midia.tamanho|filesizeformat }}</p>
+    </section>
+    <section class="card">
+      <h2>Avaliação</h2>
+      {% if midia.autor %}<p>Enviado por {{ midia.autor.get_full_name|default:midia.autor.username }}</p>{% endif %}
+      {% if midia.decidida_por %}<p>Avaliado por {{ midia.decidida_por.get_full_name|default:midia.decidida_por.username }}</p>{% endif %}
+      {% if midia.observacao %}<p class="preserve">{{ midia.observacao }}</p>{% endif %}
+      {% if pode_decidir %}
+        <form class="stack" method="post">
+          {% csrf_token %}
+          {{ form.as_p }}
+          <div class="actions">
+            <button class="button primary" type="submit" name="acao" value="aprovar">Aprovar</button>
+            <button class="button danger" type="submit" name="acao" value="rejeitar">Rejeitar</button>
+          </div>
+        </form>
+      {% endif %}
+    </section>
+  </div>
+{% endblock %}

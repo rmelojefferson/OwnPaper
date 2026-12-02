@@ -88,7 +88,7 @@ from conteudo.email_ops import (
     executar_disparo,
 )
 from conteudo.html_safety import sanitize_email_html
-from conteudo.user_roles import aplicar_papeis_usuario
+from conteudo.user_roles import aplicar_papeis_usuario, validar_username_painel
 from conteudo.views import _normalizar_data_busca
 from home.models import HomePage
 from conteudo.models import (
@@ -4742,12 +4742,10 @@ def usuario_admin_editar_view(request, usuario_id):
         }
 
         erros = []
-        if not username:
-            erros.append("Informe um nome de usuário.")
-        if username.lower() == "admin" and usuario.username.lower() != "admin":
-            erros.append("O nome de usuário 'admin' é reservado.")
-        if User.objects.exclude(pk=usuario.pk).filter(username__iexact=username).exists():
-            erros.append("Este nome de usuário já está em uso.")
+        try:
+            username = payload["username"] = validar_username_painel(username, usuario)
+        except ValidationError as erro:
+            erros.extend(erro.messages)
         if email and User.objects.exclude(pk=usuario.pk).filter(email__iexact=email).exists():
             erros.append("Este e-mail já está em uso.")
         if not any(
@@ -4845,9 +4843,15 @@ def usuario_admin_confirmar_mudanca_view(request, solicitacao_id):
 
     payload = solicitacao.payload or {}
     usuario = solicitacao.usuario_alvo
+    try:
+        username = validar_username_painel(payload.get("username") or "", usuario)
+    except ValidationError as erro:
+        for mensagem in erro.messages:
+            messages.error(request, mensagem)
+        return redirect("admin_usuarios_lista")
     usuario.first_name = (payload.get("nome") or "").strip()
     usuario.email = (payload.get("email") or "").strip().lower()
-    usuario.username = (payload.get("username") or "").strip()
+    usuario.username = username
     usuario.is_active = bool(payload.get("is_active"))
     usuario.save()
     aplicar_papeis_usuario(

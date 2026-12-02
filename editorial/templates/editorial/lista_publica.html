@@ -1,0 +1,20 @@
+{% extends "editorial/base_publica.html" %}
+{% block title %}{{ titulo }} · {{ site_name }}{% endblock %}
+{% block content %}
+  <h1>{{ titulo }}</h1>
+  {% if descricao %}<p class="preserve">{{ descricao }}</p>{% endif %}
+  {% if busca %}
+    <form method="get" class="card stack" role="search">
+      {{ form.as_p }}
+      <details{% if avancada %} open{% endif %}>
+        <summary>Combinar termos</summary>
+        {% include "editorial/termos_busca.html" %}
+      </details>
+      <div><button type="submit" class="button primary">Buscar</button></div>
+    </form>
+  {% endif %}
+  {% if not busca or executada %}
+    {% include "editorial/cartoes_publicacoes.html" with publicacoes=pagina.object_list %}
+    {% include "editorial/paginacao.html" %}
+  {% endif %}
+{% endblock %}

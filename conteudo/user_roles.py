@@ -1,4 +1,6 @@
+from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
+from django.core.exceptions import ValidationError
 from wagtail.models import GroupPagePermission
 
 from .models import Autor, ConviteUsuario, PublicacoesIndexPage, UsuarioPainelPerfil
@@ -11,13 +13,30 @@ from .roles import (
 )
 
 
+def validar_username_painel(username, usuario=None):
+    User = get_user_model()
+    username = User.normalize_username(username.strip())
+    if not username:
+        raise ValidationError("Informe um nome de usuário.")
+    if username.lower() == "admin" and (not usuario or usuario.username.lower() != "admin"):
+        raise ValidationError("O nome de usuário 'admin' é reservado.")
+    User._meta.get_field("username").run_validators(username)
+
+    usuarios = User.objects.filter(username__iexact=username)
+    if usuario and usuario.pk:
+        usuarios = usuarios.exclude(pk=usuario.pk)
+    if usuarios.exists():
+        raise ValidationError("Este nome de usuário já está em uso.", code="username_em_uso")
+    return username
+
+
 def gerar_slug_autor_unico(base_texto):
     from django.utils.text import slugify
 
     base_slug = slugify(base_texto)[:70] or "autor"
     slug = base_slug
     contador = 2
-    while Autor.objects.filter(username=slug).exists():
+    while Autor.objects.filter(username__iexact=slug).exists():
         sufixo = f"-{contador}"
         slug = f"{base_slug[:80 - len(sufixo)]}{sufixo}"
         contador += 1
@@ -25,10 +44,12 @@ def gerar_slug_autor_unico(base_texto):
 
 
 def vincular_autor_para_usuario(usuario, email="", username_sugerido="", nome=""):
-    autor = Autor.objects.filter(
-        email__iexact=email,
-        usuario_admin__isnull=True,
-    ).first()
+    autor = None
+    if email:
+        autor = Autor.objects.filter(
+            email__iexact=email,
+            usuario_admin__isnull=True,
+        ).first()
 
     if autor:
         autor.usuario_admin = usuario

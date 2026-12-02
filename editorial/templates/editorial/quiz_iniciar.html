@@ -1,0 +1,13 @@
+{% extends "editorial/base_publica.html" %}
+{% block title %}{{ titulo }} · {{ site_name }}{% endblock %}
+{% block content %}
+  <section class="card reading">
+    <h1>{{ titulo }}</h1>
+    <form method="post" class="stack">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <div><button class="button primary" type="submit">Começar quiz</button></div>
+    </form>
+    {% if artigo %}<p><a href="{{ artigo.get_absolute_url }}">Voltar à publicação</a></p>{% endif %}
+  </section>
+{% endblock %}

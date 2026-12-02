@@ -1,0 +1,68 @@
+name: ownpaper-native
+
+x-ownpaper: &ownpaper
+  image: ownpaper-native:local
+  build:
+    context: .
+    dockerfile: Dockerfile.native
+  env_file: ${OWNPAPER_NATIVE_ENV_FILE:-.env.native}
+  environment:
+    OWNPAPER_NATIVE_DB_HOST: db
+    OWNPAPER_NATIVE_DB_USER: ownpaper_native
+    OWNPAPER_NATIVE_DB_NAME: ownpaper_native
+  volumes:
+    - media:/app/private_media/native
+    - backups:/app/backups/native
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ownpaper_native
+      POSTGRES_USER: ownpaper_native
+      POSTGRES_PASSWORD: ${OWNPAPER_NATIVE_DB_PASSWORD:?Configure a senha do banco em .env.native}
+    volumes:
+      - database:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ownpaper_native -d ownpaper_native"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+  migrations:
+    <<: *ownpaper
+    command: ["python", "manage.py", "migrate", "--noinput"]
+    depends_on:
+      db:
+        condition: service_healthy
+  web:
+    <<: *ownpaper
+    depends_on:
+      migrations:
+        condition: service_completed_successfully
+    ports:
+      - "127.0.0.1:${OWNPAPER_NATIVE_HTTP_PORT:-8000}:8000"
+    restart: unless-stopped
+  tarefas:
+    <<: *ownpaper
+    depends_on:
+      migrations:
+        condition: service_completed_successfully
+    command:
+      - sh
+      - -euc
+      - |
+        while true; do
+          python manage.py publicar_agendadas
+          python manage.py processar_emails
+          python manage.py processar_backups
+          python manage.py limpar_metricas_nativas
+          python manage.py processar_privacidade_nativa
+          sleep 60
+        done
+    restart: unless-stopped
+
+volumes:
+  database:
+  media:
+  backups:

@@ -1,0 +1,40 @@
+{% extends "editorial/base.html" %}
+{% load static %}
+{% block scripts %}
+  <script defer src="{% static 'editorial/complementos.js' %}"></script>
+  {% if editor_disponivel %}<script type="module" src="{% static 'editorial/editor.js' %}"></script>{% endif %}
+{% endblock %}
+{% block title %}{% if publicacao %}Editar publicação{% else %}Nova publicação{% endif %}{% endblock %}
+{% block content %}
+  <header class="page-head">
+    <h1>{% if publicacao %}Editar publicação{% else %}Nova publicação{% endif %}</h1>
+    {% if publicacao %}<a class="button" href="{% url 'editorial:detalhe_painel' publicacao.pk %}">Cancelar</a>{% endif %}
+  </header>
+  <div class="card">
+    <form method="post" class="stack">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <fieldset class="stack" data-formset="complementos">
+        <legend>Notas, referências e créditos</legend>
+        {{ complemento_forms.management_form }}
+        {{ complemento_forms.non_form_errors }}
+        <div data-formset-itens>
+          {% for item in complemento_forms %}<section class="card stack">{{ item.as_p }}</section>{% endfor %}
+        </div>
+        <template data-formset-modelo><section class="card stack">{{ complemento_forms.empty_form.as_p }}</section></template>
+        <div><button class="button" type="button" data-formset-adicionar hidden="hidden">Adicionar complemento</button></div>
+      </fieldset>
+      <fieldset class="stack" data-formset="idiomas">
+        <legend>Versões em outros idiomas</legend>
+        {{ idioma_forms.management_form }}
+        {{ idioma_forms.non_form_errors }}
+        <div data-formset-itens>
+          {% for item in idioma_forms %}<section class="card stack">{{ item.as_p }}</section>{% endfor %}
+        </div>
+        <template data-formset-modelo><section class="card stack">{{ idioma_forms.empty_form.as_p }}</section></template>
+        <div><button class="button" type="button" data-formset-adicionar hidden="hidden">Adicionar idioma</button></div>
+      </fieldset>
+      <div><button class="button primary" type="submit">Salvar rascunho</button></div>
+    </form>
+  </div>
+{% endblock %}

@@ -65,6 +65,7 @@ from .user_roles import (
     aplicar_papeis_por_convite,
     garantir_permissoes_editoriais_grupo_autor as _garantir_permissoes_editoriais_grupo_autor,
     gerar_slug_autor_unico as _gerar_slug_autor_unico,
+    validar_username_painel,
     vincular_autor_para_usuario as _vincular_autor_para_usuario,
 )
 from home.models import HomePage
@@ -149,13 +150,17 @@ def admin_aceite_termos_painel_view(request):
 
     perfil, _ = UsuarioPainelPerfil.objects.get_or_create(usuario=request.user)
     versao_atual = getattr(settings, "OWNPAPER_PANEL_TERMS_VERSION", "2026-06-02")
-    next_url = request.POST.get("next") or request.GET.get("next") or "/admin/"
-    if not url_has_allowed_host_and_scheme(
+    painel_url = reverse("wagtailadmin_home")
+    next_url = (request.POST.get("next") or request.GET.get("next") or painel_url).strip()
+    destino_seguro = url_has_allowed_host_and_scheme(
         next_url,
         allowed_hosts={request.get_host()},
         require_https=request.is_secure(),
-    ):
-        next_url = "/admin/"
+    )
+    if not destino_seguro or urllib.parse.urlsplit(next_url).path in {
+        reverse("wagtailadmin_sprite"), reverse("admin_aceite_termos_painel"),
+    }:
+        next_url = painel_url
 
     if perfil.aceitou_termos_painel_atuais():
         return redirect(next_url)
@@ -1113,7 +1118,7 @@ def tags_index(request):
 
 
 def autores_index(request):
-    autores = Autor.objects.all().order_by("nome_completo")
+    autores = Autor.objects.select_related("usuario_admin").order_by("nome_completo")
 
     return render(
         request,
@@ -1141,7 +1146,7 @@ def busca_publicacoes(request):
     termos_avancados = _extrair_termos_busca_avancada(request)
 
     categorias = Categoria.objects.all().order_by("nome")
-    autores = Autor.objects.all().order_by("nome_completo")
+    autores = Autor.objects.select_related("usuario_admin").order_by("nome_completo")
     tags = TagPublicacao.objects.order_by("name")
 
     ordenacoes_disponiveis = {
@@ -1215,7 +1220,7 @@ def busca_publicacoes(request):
             "Data de publicação",
             "Data de atualização",
             "Categoria",
-            "Autores (nome completo)",
+            "Autores",
             "Autores (ORCID)",
             "Tags",
             "Palavras-chave",
@@ -1226,7 +1231,7 @@ def busca_publicacoes(request):
 
         for item in export_qs:
             autores_ordenados = list(item.autores_ordenados)
-            autores_item = "; ".join([(autor.nome_completo or str(autor)) for autor in autores_ordenados])
+            autores_item = "; ".join(autor.assinatura_publica for autor in autores_ordenados)
             autores_orcid = "; ".join([autor.orcid for autor in autores_ordenados if (autor.orcid or "").strip()])
             tags = "; ".join([tag.name for tag in item.tags.all()])
             categoria = item.categoria_principal.nome if item.categoria_principal else ""
@@ -1394,7 +1399,7 @@ def publicacoes_por_tag(request, slug):
     )
 
 def autor_detalhe(request, username):
-    autor = get_object_or_404(Autor, username=username)
+    autor = get_object_or_404(Autor.objects.select_related("usuario_admin"), username=username)
     publicacoes = PublicacaoPage.objects.live().filter(
         autores_publicacao__autor=autor
     ).distinct()
@@ -1660,12 +1665,10 @@ def convite_aceitar(request, token):
         erros = []
         if not nome:
             erros.append("Informe seu nome.")
-        if not username:
-            erros.append("Informe um nome de usuário.")
-        if username == "admin":
-            erros.append("O nome de usuário 'admin' não é permitido. Escolha outro.")
-        if User.objects.filter(username=username).exists():
-            erros.append("Este nome de usuário já está em uso.")
+        try:
+            username = validar_username_painel(username)
+        except ValidationError as erro:
+            erros.extend(erro.messages)
         if User.objects.filter(email__iexact=convite.email).exists():
             erros.append("Já existe um usuário ativo com este e-mail.")
         if password != password_confirmacao:
