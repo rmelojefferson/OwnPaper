@@ -14,7 +14,9 @@ from django.db import transaction
 from django.db.models import Q
 from django.http import FileResponse, Http404, HttpResponse, StreamingHttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
+from django.utils.html import format_html
 from django.views.decorators.http import require_http_methods, require_safe
 
 from .antivirus import verificar_fluxo
@@ -27,6 +29,26 @@ from .paginacao import pagina_de
 
 Tipo = ArquivoMidia.Tipo
 Situacao = ArquivoMidia.Situacao
+
+
+def midias_no_texto(arquivos, *, publica=True, arquivos_pdf=None):
+    resultado = {}
+    for arquivo in arquivos:
+        if arquivo.confidencial or (publica and arquivo.situacao != Situacao.APROVADA):
+            continue
+        pk = str(arquivo.pk)
+        url = reverse("editorial:midia_publica" if publica else "editorial:midia_visualizar", args=[arquivo.pk])
+        if arquivo.tipo == Tipo.IMAGEM:
+            if arquivos_pdf is not None:
+                url = "ownpaper:midia:" + pk
+                arquivos_pdf[url] = _storage().path(arquivo.nome_arquivo)
+            html = format_html('<img src="{}" alt="{}">', url, arquivo.titulo)
+        elif arquivo.tipo == Tipo.VIDEO and arquivos_pdf is None:
+            html = format_html('<video controls preload="metadata" src="{}" aria-label="{}"></video>', url, arquivo.titulo)
+        else:
+            html = format_html('<a href="{}">{}</a>', url, arquivo.titulo)
+        resultado[pk] = html
+    return resultado
 
 
 class EnviarMidiaForm(forms.Form):

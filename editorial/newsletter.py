@@ -26,7 +26,7 @@ from .paginacao import pagina_de
 from .widgets import EditorTexto
 
 SAL = "ownpaper.newsletter"
-from .siteconfig import nome_site
+from .siteconfig import nome_site, pagina_funcional
 
 
 class SolicitarForm(forms.Form):
@@ -114,7 +114,9 @@ def publica(request):
         _solicitar(request, acao, formas[acao].cleaned_data["email"])
         messages.success(request, "Se o endereço puder receber esta operação, você receberá um link por e-mail.")
         return redirect("editorial:newsletter")
-    return render(request, "editorial/newsletter.html", {"formas": formas})
+    return render(request, "editorial/newsletter.html", {
+        "formas": formas, "titulo": "Newsletter", "pagina_funcional": pagina_funcional(request, "newsletter"),
+    })
 
 
 def _validar_token(acao, token):
@@ -156,7 +158,8 @@ def confirmar(request, acao, token):
         pk=dados["pk"], revisao=dados["rev"], ativo=dados["ativo"],
     ).exists())
     if request.method == "POST" and valido and _confirmar(dados):
-        messages.success(request, "Inscrição confirmada." if acao == "inscrever" else "Inscrição cancelada.")
+        texto = pagina_funcional(request, "newsletter").get("mensagem_sucesso") if acao == "inscrever" else None
+        messages.success(request, texto or ("Inscrição confirmada." if acao == "inscrever" else "Inscrição cancelada."))
         resposta = redirect("editorial:newsletter")
     else:
         resposta = render(request, "editorial/newsletter_confirmar.html", {"valido": valido, "acao": acao})

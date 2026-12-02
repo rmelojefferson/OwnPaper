@@ -1,7 +1,8 @@
 {% extends "editorial/base_publica.html" %}
-{% block title %}Indexador · {{ site_name }}{% endblock %}
+{% block title %}{% firstof pagina_funcional.seo_titulo pagina_funcional.titulo titulo %} · {{ site_name }}{% endblock %}
 {% block content %}
-  <header class="page-head"><h1>Indexador</h1></header>
+  <header class="page-head"><h1>{{ pagina_funcional.titulo|default:titulo }}</h1></header>
+  {% include "editorial/introducao_pagina.html" %}
   <form class="card stack" method="get" role="search">
     {{ form.as_p }}
     <details>
@@ -21,7 +22,7 @@
         {% if item.ano_publicacao %}<p>{{ item.ano_publicacao }}</p>{% endif %}
         {% for autor in item.autores.all %}<span>{{ autor.nome }}{% if not forloop.last %}; {% endif %}</span>{% endfor %}
       </article>
-    {% empty %}<p class="muted">Nenhum registro encontrado.</p>{% endfor %}
+    {% empty %}<p class="muted">{{ pagina_funcional.mensagem_sem_resultados|default:"Nenhum registro encontrado." }}</p>{% endfor %}
   </div>
   {% include "editorial/paginacao.html" %}
 {% endblock %}

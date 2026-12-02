@@ -16,6 +16,7 @@ from .auditoria import registrar
 from .contas import painel_required
 from .leitores import exigencia, leitor_atual
 from .models import Categoria, OpcaoQuiz, PerguntaQuiz, Publicacao, RespostaQuiz, SessaoQuiz, Tag
+from .siteconfig import pagina_funcional
 from .permissoes import GRUPO_AUTOR, GRUPO_REVISOR, tem_papel
 from .paginacao import pagina_de
 
@@ -64,8 +65,11 @@ class EstudoForm(forms.Form):
     categoria = forms.ModelChoiceField(label="Categoria", queryset=Categoria.objects.none(), required=False)
     quantidade = forms.TypedChoiceField(choices=[(5, "5"), (10, "10"), (20, "20")], coerce=int, initial=10)
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, quantidade_padrao=10, **kwargs):
         super().__init__(*args, **kwargs)
+        campo = self.fields["quantidade"]
+        campo.choices = [(numero, str(numero)) for numero in sorted({5, 10, 20, quantidade_padrao})]
+        campo.initial = quantidade_padrao
         self.fields["categoria"].queryset = Categoria.objects.filter(
             pk__in=PerguntaQuiz.objects.filter(estado=Estado.APROVADA, ativa=True).values("categoria"),
         )
@@ -217,7 +221,8 @@ def estudo(request):
     leitor = leitor_atual(request)
     if request.method == "POST" and leitor is None and settings.OWNPAPER_QUIZ_REQUER_LOGIN:
         return exigencia(request)
-    form = EstudoForm(request.POST or None)
+    pagina = pagina_funcional(request, "quiz")
+    form = EstudoForm(request.POST or None, quantidade_padrao=pagina.get("itens_por_sessao", 10))
     if request.method == "POST" and form.is_valid():
         perguntas = _disponiveis()
         categoria = form.cleaned_data["categoria"]
@@ -227,7 +232,7 @@ def estudo(request):
         if sessao:
             return redirect("editorial:quiz_sessao", pk=sessao.pk)
         form.add_error(None, "Ainda não há perguntas disponíveis para esta seleção.")
-    return render(request, "editorial/quiz_iniciar.html", {"form": form, "titulo": "Quiz de estudo"})
+    return render(request, "editorial/quiz_iniciar.html", {"form": form, "titulo": "Quiz de estudo", "pagina_funcional": pagina})
 
 
 @never_cache

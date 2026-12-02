@@ -27,4 +27,4 @@ RUN OWNPAPER_NATIVE_SECRET_KEY=ownpaper-asset-collection-key python manage.py co
     && install -d -m 0700 -o ownpaper -g ownpaper /app/private_media/native /app/backups/native
 USER ownpaper
 EXPOSE 8000
-CMD ["gunicorn", "config.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "2", "--access-logfile", "-"]
+CMD ["gunicorn", "config.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "2", "--access-logfile", "-", "--access-logformat", "%(h)s %(m)s %(s)s %(b)s %(D)s"]

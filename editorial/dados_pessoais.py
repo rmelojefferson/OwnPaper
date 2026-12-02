@@ -17,7 +17,7 @@ from django.views.decorators.http import require_http_methods, require_safe
 from .auditoria import registrar
 from .contas import painel_required
 from .limites import consumir
-from .models import AcessoLeitor, Avaliacao, Comentario, EmailFila, InscritoNewsletter, Leitor, MensagemContato, PedidoPrivacidade, SessaoQuiz, Submissao
+from .models import AcessoLeitor, Avaliacao, Comentario, EmailFila, HistoricoQuiz, InscritoNewsletter, Leitor, MensagemContato, PedidoPrivacidade, SessaoQuiz, Submissao
 from .paginacao import pagina_de
 from .rede import ip_da_requisicao
 
@@ -70,6 +70,10 @@ def _dados(email):
         "comentarios": list(Comentario.objects.filter(autor__in=leitores).values("publicacao_id", "texto", "estado", "criado_em")),
         "avaliacoes": list(Avaliacao.objects.filter(autor__in=leitores).values("publicacao_id", "nota", "criada_em")),
         "quizzes": list(SessaoQuiz.objects.filter(leitor__in=leitores).values("titulo", "criada_em", "finalizada_em")),
+        "historico_quiz": [
+            {**item, "dados": {chave: valor for chave, valor in item["dados"].items() if not chave.endswith("_id")}}
+            for item in HistoricoQuiz.objects.filter(leitor__in=leitores).values("tipo", "publicacao_id", "registrado_em", "dados")
+        ],
         "submissoes": list(Submissao.objects.filter(leitor__in=leitores).values(
             "titulo", "resumo", "mensagem", "orcid", "estado", "criada_em", "texto_final",
         )),
@@ -150,7 +154,8 @@ def _executar_exclusao(pk):
     Comentario.objects.filter(autor__in=leitores).update(autor=None)
     Avaliacao.objects.filter(autor__in=leitores).delete()
     SessaoQuiz.objects.filter(leitor__in=leitores).delete()
-    leitores.update(email=anonimo, nome="Leitor", orcid="", ativo=False)
+    HistoricoQuiz.objects.filter(leitor__in=leitores).delete()
+    leitores.update(email=anonimo, nome="Leitor", username_legado="", orcid="", ativo=False)
     InscritoNewsletter.objects.filter(email=email).delete()
     AcessoLeitor.objects.filter(email=email).delete()
     MensagemContato.objects.filter(email__iexact=email).delete()

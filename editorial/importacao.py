@@ -191,12 +191,14 @@ def _salvar_versao_publicacao(publicacao, dado):
     tags = campos.pop("tags")
     perguntas = campos.pop("perguntas")
     autorias = campos.pop("autorias")
+    anexos = campos.pop("anexos", [])
     criada_em = campos.pop("criada_em")
     campos["corpo"] = sanitizar_html(campos["corpo"])
     campos["resumo"] = sanitizar_html(campos["resumo"])
     versao = VersaoPublicacao.objects.create(publicacao=publicacao, **campos)
     versao.tags.set(tags)
     versao.perguntas.set(perguntas)
+    versao.anexos.set(anexos)
     Coautoria.objects.bulk_create([Coautoria(versao=versao, **item) for item in autorias])
     if criada_em:
         VersaoPublicacao.objects.filter(pk=versao.pk).update(criada_em=parse_datetime(criada_em))
@@ -247,12 +249,12 @@ def _salvar_interacoes(publicacao, comentarios, avaliacoes, comentarios_revisao,
 
 @transaction.atomic
 def importar_publicacoes(dados):
-    from .models import Avaliacao, Categoria, Comentario, ComentarioRevisao, Leitor, OpcaoQuiz, PerguntaQuiz
+    from .models import Avaliacao, Categoria, Comentario, ComentarioRevisao, HistoricoQuiz, Leitor, OpcaoQuiz, PerguntaQuiz
     from .models import Publicacao, Revisao, Tag
 
     if dados.get("formato") != "ownpaper-publicacoes-v1":
         raise ValidationError("Formato de publicações desconhecido.")
-    modelos = [Categoria, Tag, PerguntaQuiz, OpcaoQuiz, Publicacao, Revisao, Leitor, Comentario, Avaliacao, ComentarioRevisao]
+    modelos = [Categoria, Tag, PerguntaQuiz, OpcaoQuiz, Publicacao, Revisao, Leitor, Comentario, Avaliacao, ComentarioRevisao, HistoricoQuiz]
     if connection.vendor == "postgresql":
         with connection.cursor() as cursor:
             for modelo in modelos:
@@ -298,6 +300,11 @@ def importar_publicacoes(dados):
         _salvar_interacoes(publicacao, comentarios, avaliacoes, comentarios_revisao, revisoes)
         if atualizada_em:
             Publicacao.objects.filter(pk=publicacao.pk).update(atualizada_em=parse_datetime(atualizada_em))
+
+    historico_quiz = dados.get("quiz_historico", [])
+    if any(item["tipo"] not in HistoricoQuiz.Tipo.values for item in historico_quiz):
+        raise ValidationError("Tipo de registro do histórico de quiz desconhecido.")
+    HistoricoQuiz.objects.bulk_create([HistoricoQuiz(**item) for item in historico_quiz], batch_size=500)
 
     with connection.cursor() as cursor:
         for sql in connection.ops.sequence_reset_sql(no_style(), modelos):

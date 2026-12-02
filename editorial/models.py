@@ -676,6 +676,25 @@ class RespostaQuiz(models.Model):
         ordering = ["indice"]
 
 
+class HistoricoQuiz(models.Model):
+    class Tipo(models.TextChoices):
+        SESSAO = "sessao", "Sessão de estudo"
+        RESPOSTA = "resposta", "Resposta a uma pergunta"
+        DUVIDA = "duvida", "Dúvida do leitor"
+
+    tipo = models.CharField(max_length=8, choices=Tipo.choices)
+    id_legado = models.PositiveBigIntegerField()
+    leitor = models.ForeignKey(Leitor, on_delete=models.CASCADE, related_name="historico_quiz")
+    publicacao = models.ForeignKey(Publicacao, on_delete=models.SET_NULL, null=True)
+    pergunta = models.ForeignKey(PerguntaQuiz, on_delete=models.SET_NULL, null=True)
+    registrado_em = models.DateTimeField()
+    dados = models.JSONField(default=dict)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["tipo", "id_legado"], name="editorial_historico_quiz_legado")]
+        ordering = ["-registrado_em", "pk"]
+
+
 class Backup(models.Model):
     class Situacao(models.TextChoices):
         PENDENTE = "pendente", "Pendente"
@@ -713,6 +732,7 @@ class ConfiguracaoSite(models.Model):
     descricao_seo = models.CharField(max_length=300, blank=True)
     rodape = models.TextField(blank=True)
     home_quantidade = models.PositiveSmallIntegerField(default=12)
+    paginas_funcionais = models.JSONField(default=dict, blank=True)
     modo_manutencao = models.BooleanField(default=False)
     mensagem_manutencao = models.CharField(max_length=250, blank=True)
     apoio_ativo = models.BooleanField(default=False)

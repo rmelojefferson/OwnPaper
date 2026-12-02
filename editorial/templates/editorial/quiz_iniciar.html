@@ -1,8 +1,9 @@
 {% extends "editorial/base_publica.html" %}
-{% block title %}{{ titulo }} · {{ site_name }}{% endblock %}
+{% block title %}{% firstof pagina_funcional.seo_titulo pagina_funcional.titulo titulo %} · {{ site_name }}{% endblock %}
 {% block content %}
   <section class="card reading">
-    <h1>{{ titulo }}</h1>
+    <h1>{{ pagina_funcional.titulo|default:titulo }}</h1>
+    {% include "editorial/introducao_pagina.html" %}
     <form method="post" class="stack">
       {% csrf_token %}
       {{ form.as_p }}

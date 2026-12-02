@@ -23,11 +23,12 @@ from .forms import (
     PublicacaoForm,
     ResolverComentarioForm,
 )
+from .midias import midias_no_texto
 from .html import sanitizar_html
 from .idiomas import IdiomasFormSet, selecionar_idioma
 from .paginacao import pagina_de
 from .models import Autor, Categoria, Coautoria, ComentarioRevisao, Publicacao, Revisao, Tag
-from .siteconfig import site_do_request
+from .siteconfig import pagina_funcional, site_do_request
 from .permissoes import GRUPO_AUTOR, GRUPO_REVISOR, pode_editar, pode_publicar, publicacoes_visiveis, tem_papel
 
 Estado = Publicacao.Estado
@@ -199,7 +200,7 @@ def detalhe_painel(request, pk):
     return render(request, "editorial/detalhe_painel.html", {
         "publicacao": publicacao,
         "versao": versao,
-        **renderizar(versao.corpo, versao.complementos),
+        **renderizar(versao.corpo, versao.complementos, midias=midias_no_texto(versao.anexos.all(), publica=False)),
         "resumo": sanitizar_html(versao.resumo),
         "pode_editar": pode_editar(request.user, publicacao),
         "acoes": formularios,
@@ -235,6 +236,7 @@ def home(request):
 def lista_publica(request):
     return render(request, "editorial/lista_publica.html", {
         "titulo": "Publicações",
+        "pagina_funcional": pagina_funcional(request, "publicacoes"),
         "pagina": pagina_de(request, publicacoes_publicas()),
     })
 
@@ -250,7 +252,7 @@ def publicacao_publica(request, slug):
         "publicacao": publicacao,
         "versao": versao,
         **interacoes.contexto(request, publicacao),
-        **renderizar(versao.corpo, versao.complementos),
+        **renderizar(versao.corpo, versao.complementos, midias=midias_no_texto(versao.anexos.all())),
         "resumo": sanitizar_html(versao.resumo),
     })
 

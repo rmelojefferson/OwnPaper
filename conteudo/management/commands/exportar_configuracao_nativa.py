@@ -8,7 +8,36 @@ from wagtail.models import Site
 from wagtail.rich_text import expand_db_html
 
 from config.arquivo_migracao import gravar_privado
-from conteudo.models import ConfiguracaoSite
+from conteudo.models import ConfiguracaoSite, ContatoPage, IndexadorPage, NewsletterPage, PublicacoesIndexPage, QuizEstudoPage
+
+
+def _paginas_funcionais(site):
+    tipos = {
+        "publicacoes": (PublicacoesIndexPage, ()),
+        "contato": (ContatoPage, ("mensagem_sucesso", "email_destino")),
+        "newsletter": (NewsletterPage, ("mensagem_sucesso",)),
+        "indexador": (IndexadorPage, ("mensagem_sem_resultados", "itens_por_pagina")),
+        "quiz": (QuizEstudoPage, ("itens_por_sessao",)),
+    }
+    resultado = {}
+    for tipo, (modelo, campos) in tipos.items():
+        paginas = list(modelo.objects.descendant_of(site.root_page).live()[:2])
+        if not paginas:
+            continue
+        if len(paginas) > 1 or paginas[0].get_view_restrictions().exists():
+            raise CommandError(f"Revise as páginas ou restrições de acesso de {tipo} antes de importar.")
+        pagina = paginas[0]
+        caminho = pagina.url_path[len(site.root_page.url_path):].strip("/")
+        if caminho != tipo:
+            raise CommandError(f"A página de {tipo} usa um caminho personalizado que requer migração adicional.")
+        origem = pagina.introducao
+        resultado[tipo] = {
+            "id_legado": pagina.pk, "titulo": pagina.title,
+            "seo_titulo": pagina.seo_title, "seo_descricao": pagina.search_description,
+            "introducao": expand_db_html(getattr(origem, "source", origem) or ""),
+            **{campo: getattr(pagina, campo) for campo in campos},
+        }
+    return resultado
 
 
 def _configuracao(site):
@@ -73,6 +102,7 @@ class Command(BaseCommand):
             dados = {
                 "formato": "ownpaper-configuracao-v1", "site": _configuracao(site),
                 "redirecionamentos": _redirecionamentos(site),
+                "paginas_funcionais": _paginas_funcionais(site),
             }
         gravar_privado(options["arquivo"], dados)
         self.stdout.write(f"Configuração exportada. Redirecionamentos: {len(dados['redirecionamentos'])}.")

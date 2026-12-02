@@ -3,6 +3,7 @@ from functools import cached_property
 from django.conf import settings
 from django.db.models import Prefetch
 
+from .html import sanitizar_html
 from .models import ConfiguracaoSite, ItemMenu
 
 
@@ -31,3 +32,9 @@ def site_do_request(request):
     if not hasattr(request, "ownpaper_site"):
         request.ownpaper_site = SiteAtual()
     return request.ownpaper_site
+
+
+def pagina_funcional(request, tipo):
+    config = site_do_request(request).configuracao
+    pagina = config.paginas_funcionais.get(tipo, {}) if config else {}
+    return {**pagina, "introducao": sanitizar_html(pagina.get("introducao", ""))}

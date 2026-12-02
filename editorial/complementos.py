@@ -9,7 +9,7 @@ from .html import sanitizar_html
 from .widgets import EditorTexto
 
 TIPOS = {"n": "Nota", "r": "Referência", "c": "Crédito"}
-MARCADOR = re.compile(r"\[\[\s*([anrc]):\s*([\w-]{1,30})\s*\]\]", re.IGNORECASE)
+MARCADOR = re.compile(r"\[\[\s*(?:([anrc]):\s*([\w-]{1,30})|m:\s*([0-9a-f-]{36}))\s*\]\]", re.IGNORECASE)
 URL_HTTP = URLValidator(schemes=["http", "https"])
 
 
@@ -63,9 +63,10 @@ ComplementoFormSet = forms.formset_factory(
 
 
 class _MarcadoresTexto(HTMLParser):
-    def __init__(self, chaves):
+    def __init__(self, chaves, midias):
         super().__init__(convert_charrefs=False)
         self.chaves = chaves
+        self.midias = midias
         self.partes = []
         self.aparicoes = {}
         self.ancoras = set()
@@ -91,7 +92,10 @@ class _MarcadoresTexto(HTMLParser):
         self.partes.append(data if self.ignorar else MARCADOR.sub(self._substituir, data))
 
     def _substituir(self, match):
-        tipo, chave = (x.casefold() for x in match.groups())
+        tipo, chave, midia = match.groups()
+        if midia:
+            return self.midias.get(midia.lower(), "")
+        tipo, chave = tipo.casefold(), chave.casefold()
         if tipo == "a":
             if chave in self.ancoras:
                 return ""
@@ -109,7 +113,7 @@ class _MarcadoresTexto(HTMLParser):
         )
 
 
-def renderizar(corpo, complementos):
+def renderizar(corpo, complementos, *, midias=None):
     itens = []
     chaves = {}
     for numero, original in enumerate(complementos, start=1):
@@ -118,7 +122,7 @@ def renderizar(corpo, complementos):
         for chave in item["marcadores"]:
             chaves[(item["tipo"], chave)] = item
 
-    parser = _MarcadoresTexto(chaves)
+    parser = _MarcadoresTexto(chaves, midias or {})
     parser.feed(sanitizar_html(corpo))
     parser.close()
     posicoes = {chave: posicao for posicao, chave in enumerate(parser.aparicoes)}

@@ -1,12 +1,40 @@
 from pathlib import Path
 
 from django.core.management.base import BaseCommand, CommandError
+from django.core.exceptions import ValidationError
+from django.core.validators import validate_email
 from django.db import IntegrityError, transaction
 from django.forms.models import model_to_dict
 
 from config.arquivo_migracao import ler_privado
 from editorial.configuracao import ConfiguracaoForm, RedirectForm
+from editorial.html import sanitizar_html
 from editorial.models import ConfiguracaoSite, Redirecionamento
+
+
+def _paginas_funcionais(registros):
+    comuns = {"titulo", "seo_titulo", "seo_descricao", "introducao"}
+    extras = {
+        "publicacoes": set(), "contato": {"mensagem_sucesso", "email_destino"},
+        "newsletter": {"mensagem_sucesso"}, "indexador": {"mensagem_sem_resultados", "itens_por_pagina"},
+        "quiz": {"itens_por_sessao"},
+    }
+    paginas = {}
+    for tipo, dados in registros.items():
+        campos = comuns | extras[tipo]
+        pagina = {campo: dados[campo] for campo in campos if campo in dados}
+        pagina["id_legado"] = int(dados["id_legado"])
+        for campo, valor in pagina.items():
+            if campo.startswith("itens_por_") or campo == "id_legado":
+                if type(valor) is not int or valor < 1 or (campo != "id_legado" and valor > 100):
+                    raise ValidationError("Quantidade inválida na configuração de uma página.")
+            elif not isinstance(valor, str):
+                raise ValidationError("Texto inválido na configuração de uma página.")
+        if pagina.get("email_destino"):
+            validate_email(pagina["email_destino"])
+        pagina["introducao"] = sanitizar_html(pagina.get("introducao", ""))
+        paginas[tipo] = pagina
+    return paginas
 
 
 class Command(BaseCommand):
@@ -27,12 +55,14 @@ class Command(BaseCommand):
                 form = ConfiguracaoForm({**model_to_dict(config), **dados["site"]}, instance=config)
                 if not form.is_valid():
                     raise CommandError("Revise os campos da configuração: " + ", ".join(form.errors))
-                form.save(commit=False).save(force_insert=True)
+                config = form.save(commit=False)
+                config.paginas_funcionais = _paginas_funcionais(dados.get("paginas_funcionais", {}))
+                config.save(force_insert=True)
                 for registro in dados["redirecionamentos"]:
                     regra = RedirectForm(registro)
                     if not regra.is_valid():
                         raise CommandError("Revise os campos do redirecionamento: " + ", ".join(regra.errors))
                     regra.save()
-        except (OSError, ValueError, TypeError, KeyError, IntegrityError):
+        except (OSError, ValueError, TypeError, KeyError, AttributeError, IntegrityError, ValidationError):
             raise CommandError("Confira a integridade do arquivo privado da configuração.") from None
         self.stdout.write(f"Configuração importada. Redirecionamentos: {len(dados['redirecionamentos'])}.")

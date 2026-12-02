@@ -5,7 +5,13 @@
   <title>{% block title %}{{ site_name }}{% endblock %}</title>
   <link rel="alternate" type="application/rss+xml" title="{{ site_name }}" href="{% url 'editorial:rss' %}">
   {% block scripts %}{% endblock %}
-  {% block meta %}{% if site_config.descricao_seo %}<meta name="description" content="{{ site_config.descricao_seo }}">{% endif %}{% endblock %}
+  {% block meta %}
+    {% if pagina_funcional.seo_descricao %}
+      <meta name="description" content="{{ pagina_funcional.seo_descricao }}">
+    {% elif site_config.descricao_seo %}
+      <meta name="description" content="{{ site_config.descricao_seo }}">
+    {% endif %}
+  {% endblock %}
 </head>
 <body>
   <a class="skip" href="#main">Pular para o conteúdo</a>

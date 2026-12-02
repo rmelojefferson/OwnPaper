@@ -981,6 +981,35 @@ class ComplementoTests(TestCase):
 
 @override_settings(OWNPAPER_PANEL_TERMS_REQUIRED=False)
 class PublicacaoPdfTests(TestCase):
+    def test_pdf_incorpora_imagens_aprovadas_do_volume_privado(self):
+        from io import BytesIO
+        from tempfile import TemporaryDirectory
+
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from PIL import Image
+        from pypdf import PdfReader
+
+        from .midias import receber
+
+        pasta = TemporaryDirectory()
+        self.addCleanup(pasta.cleanup)
+        self.enterContext(override_settings(OWNPAPER_NATIVE_MEDIA_ROOT=pasta.name))
+        admin = User.objects.create_superuser("editora-imagens", "imagens@example.test", password=SENHA)
+        entrar_verificado(self.client, admin)
+        png = BytesIO()
+        Image.new("RGB", (32, 20), "blue").save(png, format="PNG")
+        anexo = receber(admin, SimpleUploadedFile("figura.png", png.getvalue()), "Figura", "imagem")
+        anexo.situacao = "aprovada"
+        anexo.save(update_fields=["situacao"])
+        rascunho = self.client.post(reverse("editorial:criar_publicacao"), {
+            "slug": "figura", "titulo": "Artigo com figura", "corpo": f"<p>[[m:{anexo.pk}]]</p>", "anexos": [anexo.pk],
+        })
+        pub = Publicacao.objects.get()
+        self.assertEqual(self.client.post(rascunho.url, {"acao": "publicar", "versao": pub.versao_atual_id}).status_code, 302)
+        resposta = Client().get(reverse("editorial:publicacao_pdf", args=[pub.pk]))
+        self.assertEqual(resposta.status_code, 200)
+        self.assertEqual(sum(len(pagina.images) for pagina in PdfReader(BytesIO(resposta.content)).pages), 2)
+
     def test_pdf_usa_so_a_versao_publicada(self):
         from io import BytesIO
 

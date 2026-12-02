@@ -9,8 +9,9 @@ from wagtail.models import Site
 from wagtail.rich_text import expand_db_html
 
 from config.arquivo_migracao import gravar_privado, id_midia_legada
+from conteudo.midia_migracao import migrar_html
 from conteudo.models import (
-    Categoria, PerguntaQuizCatalogo, PublicacaoPage, QuizEstudoPage, QuizRespostaUsuario, QuizSessaoUsuario,
+    Categoria, DuvidaQuizPublicacao, PerguntaQuizCatalogo, PublicacaoPage, QuizEstudoPage, QuizRespostaUsuario, QuizSessaoUsuario,
     TagPublicacao, UsuarioComentario,
 )
 from conteudo.views import formatar_referencia_pdf
@@ -60,6 +61,7 @@ def _versao(pagina, autor_id, criada_em):
     if pagina.traducoes:
         _erro(pagina, "traduções legadas fora das versões manuais")
     autorias = list(pagina.autores_publicacao.all())
+    anexos = set()
     complementos = _complementos(pagina)
     notas_outros_idiomas = {
         (nota.idioma_codigo_normalizado, nota.marcador_normalizado.casefold()): _html(nota.conteudo, pagina)
@@ -80,12 +82,12 @@ def _versao(pagina, autor_id, criada_em):
             notas.append(traduzida)
         idiomas.append({
             "codigo": codigo, "rotulo": item.idioma_rotulo_exibicao,
-            "titulo": item.title, "resumo": _html(item.resumo, pagina), "corpo": _html(item.corpo, pagina),
+            "titulo": item.title, "resumo": _html(item.resumo, pagina), "corpo": migrar_html(item.corpo, anexos, pagina.pk),
             "seo_titulo": item.seo_title, "seo_descricao": item.search_description,
             "palavras_chave": item.palavras_chave, "complementos": notas,
         })
     return {
-        "titulo": pagina.title, "resumo": _html(pagina.resumo, pagina), "corpo": _html(pagina.corpo, pagina),
+        "titulo": pagina.title, "resumo": _html(pagina.resumo, pagina), "corpo": migrar_html(pagina.corpo, anexos, pagina.pk),
         "seo_titulo": pagina.seo_title, "seo_descricao": pagina.search_description,
         "data_editorial": pagina.data_publicacao, "palavras_chave": pagina.palavras_chave,
         "criada_por_id": autor_id, "criada_em": criada_em,
@@ -93,6 +95,7 @@ def _versao(pagina, autor_id, criada_em):
         "categoria_id": pagina.categoria_principal_id,
         "imagem_capa_id": id_midia_legada("imagem", pagina.imagem_capa_id)
         or id_midia_legada("pendente", pagina.imagem_capa_pendente_id),
+        "anexos": sorted(anexos),
         "autor_id": next((a.autor_id for a in autorias if a.confirmacao_status == "confirmado"), None),
         "autorias": [
             {
@@ -145,8 +148,6 @@ def _registro(pagina, raiz):
         _erro(pagina, "restrições de acesso")
     if pagina.url_path[len(raiz.url_path):].strip("/") != f"publicacoes/{pagina.slug}":
         _erro(pagina, "um caminho fora de /publicacoes/")
-    if pagina.quiz_respostas_usuario.exists() or pagina.duvidas_quiz.exists():
-        _erro(pagina, "histórico ou dúvidas de quiz")
     ultimo = pagina.get_latest_revision()
     atual = ultimo.as_object() if ultimo and pagina.has_unpublished_changes else pagina
     publicada = pagina.publicado_em or pagina.first_published_at if pagina.live else None
@@ -176,6 +177,35 @@ def _registro(pagina, raiz):
     }
 
 
+def _historico_quiz(publicacoes, estudos):
+    sessoes = QuizSessaoUsuario.objects.filter(Q(pagina_id__in=estudos) | Q(pagina=None))
+    respostas = QuizRespostaUsuario.objects.filter(Q(publicacao_id__in=publicacoes) | Q(publicacao=None))
+    duvidas = DuvidaQuizPublicacao.objects.filter(publicacao_id__in=publicacoes)
+    grupos = (
+        ("sessao", sessoes, "criado_em", (
+            "pagina_id", "respondidas", "corretas", "erradas", "puladas", "consideradas",
+            "media_percentual", "detalhes", "finalizado_em",
+        )),
+        ("resposta", respostas, "ultima_respondida_em", (
+            "publicacao_id", "pergunta_catalogo_id", "ultima_correta", "selecionadas",
+        )),
+        ("duvida", duvidas, "criado_em", (
+            "publicacao_id", "pergunta_catalogo_id", "mensagem", "permitir_publicacao_comentarios",
+            "status", "resposta", "respondido_por_id", "respondido_em", "comentario_pergunta_publicado_id",
+            "comentario_resposta_publicado_id", "publicado_como_comentario_em", "atualizado_em",
+        )),
+    )
+    historico = []
+    for tipo, queryset, campo_data, campos in grupos:
+        for item in queryset.order_by("pk").values("pk", "usuario_id", campo_data, *campos).iterator():
+            historico.append({
+                "tipo": tipo, "id_legado": item.pop("pk"), "leitor_id": item.pop("usuario_id"),
+                "registrado_em": item.pop(campo_data), "publicacao_id": item.pop("publicacao_id", None),
+                "pergunta_id": item.pop("pergunta_catalogo_id", None), "dados": item,
+            })
+    return historico
+
+
 class Command(BaseCommand):
     help = "Exporta publicações compatíveis, categorias, tags e catálogo de quiz."
 
@@ -195,22 +225,19 @@ class Command(BaseCommand):
             except Site.DoesNotExist:
                 raise CommandError("Indique um site válido com --site-id.") from None
             estudos = QuizEstudoPage.objects.descendant_of(site.root_page)
-            if (
-                QuizSessaoUsuario.objects.filter(Q(pagina_id__in=estudos) | Q(pagina=None)).exists()
-                or QuizRespostaUsuario.objects.filter(publicacao=None).exists()
-            ):
-                raise CommandError("O histórico do quiz de estudo requer migração adicional.")
             paginas = PublicacaoPage.objects.descendant_of(site.root_page).order_by("path")
             publicacoes = [_registro(pagina, site.root_page) for pagina in paginas]
+            historico_quiz = _historico_quiz([pagina["id"] for pagina in publicacoes], estudos)
             autores_comentarios = {item["usuario_id"] for artigo in publicacoes for item in artigo["comentarios"]}
             leitores = UsuarioComentario.objects.order_by("pk")
             if sites.count() > 1:
-                leitores = leitores.filter(pk__in=autores_comentarios)
+                leitores = leitores.filter(pk__in=autores_comentarios | {item["leitor_id"] for item in historico_quiz})
             dados = {
                 "formato": "ownpaper-publicacoes-v1",
                 "categorias": _taxonomias(Categoria, "nome"),
                 "tags": _taxonomias(TagPublicacao, "name"),
                 "quiz": _catalogo(),
+                "quiz_historico": historico_quiz,
                 "leitores": list(leitores.values("id", "nome", "username", "email", "orcid", "verificado_em", "criado_em")),
                 "publicacoes": publicacoes,
             }

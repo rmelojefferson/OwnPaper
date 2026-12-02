@@ -1,7 +1,8 @@
 {% extends "editorial/base_publica.html" %}
-{% block title %}Newsletter · {{ site_name }}{% endblock %}
+{% block title %}{% firstof pagina_funcional.seo_titulo pagina_funcional.titulo titulo %} · {{ site_name }}{% endblock %}
 {% block content %}
-  <h1>Newsletter</h1>
+  <h1>{{ pagina_funcional.titulo|default:titulo }}</h1>
+  {% include "editorial/introducao_pagina.html" %}
   <div class="grid">
     <section class="card">
       <h2>Receber por e-mail</h2>

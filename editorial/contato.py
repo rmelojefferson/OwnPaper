@@ -24,7 +24,7 @@ from .widgets import EditorTexto
 
 Status = MensagemContato.Status
 Tipo = InteracaoContato.Tipo
-from .siteconfig import nome_site
+from .siteconfig import nome_site, pagina_funcional
 
 
 class ContatoForm(forms.Form):
@@ -78,13 +78,18 @@ class EmailForm(AcaoForm):
 
 
 @transaction.atomic
-def _receber(form, ip):
+def _receber(form, ip, destinatario=""):
     dados = form.cleaned_data
     if dados["sitio"]:
         return True
     if not consumir("contato", ip, dados["email"]):
         return False
-    MensagemContato.objects.create(**{campo: dados[campo] for campo in ("nome", "email", "assunto", "mensagem")})
+    mensagem = MensagemContato.objects.create(**{campo: dados[campo] for campo in ("nome", "email", "assunto", "mensagem")})
+    if destinatario:
+        EmailFila.objects.create(
+            destinatario=destinatario, assunto="Nova mensagem de contato",
+            texto=f"{mensagem.nome} <{mensagem.email}>\n{mensagem.assunto}\n\n{mensagem.mensagem}",
+        )
     return True
 
 
@@ -93,14 +98,15 @@ def publica(request):
     if not settings.OWNPAPER_CONTATO_ATIVO:
         raise Http404
     form = ContatoForm(request.POST or None)
+    pagina = pagina_funcional(request, "contato")
     codigo = 200
     if request.method == "POST" and form.is_valid():
-        if _receber(form, ip_da_requisicao(request)):
-            messages.success(request, "Mensagem recebida.")
+        if _receber(form, ip_da_requisicao(request), pagina.get("email_destino", "")):
+            messages.success(request, pagina.get("mensagem_sucesso") or "Mensagem recebida.")
             return redirect("editorial:contato")
         form.add_error(None, "Você enviou várias mensagens. Aguarde alguns minutos para tentar novamente.")
         codigo = 429
-    return render(request, "editorial/contato.html", {"form": form}, status=codigo)
+    return render(request, "editorial/contato.html", {"form": form, "titulo": "Contato", "pagina_funcional": pagina}, status=codigo)
 
 
 def _mensagens(usuario):

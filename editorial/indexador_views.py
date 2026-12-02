@@ -10,6 +10,7 @@ from . import indexador
 from .contas import painel_required
 from .models import ImportacaoIndexador, RegistroIndexador
 from .paginacao import pagina_de
+from .siteconfig import pagina_funcional
 
 
 def _form_registros(request):
@@ -21,9 +22,11 @@ def _form_registros(request):
 @require_safe
 def busca(request):
     form, registros = _form_registros(request)
+    pagina = pagina_funcional(request, "indexador")
     return render(request, "editorial/indexador.html", {
         "form": form,
-        "pagina": pagina_de(request, registros),
+        "pagina": pagina_de(request, registros, tamanho=pagina.get("itens_por_pagina", 25)),
+        "titulo": "Indexador", "pagina_funcional": pagina,
         "indexador_slug": settings.OWNPAPER_INDEXADOR_SLUG,
         "querystring": request.GET.urlencode(),
         "termos": busca_publica.termos_avancados(request.GET),
