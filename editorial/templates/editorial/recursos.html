@@ -1,7 +1,7 @@
 {% load static %}
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#423b80">
+<meta name="theme-color" content="{% if painel %}#1f3b5c{% else %}#423b80{% endif %}" data-tema-escuro="{% if painel %}#16283f{% else %}#161b27{% endif %}">
 <link rel="icon" href="{% static 'img/ownpaper-admin-favicon.svg' %}">
 <link rel="stylesheet" href="{% static 'editorial/interface.css' %}">
 <script src="{% static 'editorial/interface.js' %}"></script>

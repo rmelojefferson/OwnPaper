@@ -41,7 +41,7 @@ O serviço `tarefas` processa publicações agendadas, a fila de e-mail, backups
 
 | Variável | Uso |
 | --- | --- |
-| `OWNPAPER_SITE_NAME` | Nome mostrado no site, no painel, no RSS, em e-mails e no autenticador |
+| `OWNPAPER_SITE_NAME` | Nome do painel e do autenticador. Também define a identidade pública inicial |
 | `OWNPAPER_NATIVE_PUBLIC_BASE_URL` | Origem HTTP ou HTTPS para links emitidos pela aplicação |
 | `OWNPAPER_NATIVE_ALLOWED_HOSTS` | Lista de hosts separados por vírgulas |
 | `OWNPAPER_NATIVE_CSRF_TRUSTED_ORIGINS` | Origens confiáveis separadas por vírgulas |
@@ -58,7 +58,7 @@ O serviço `tarefas` processa publicações agendadas, a fila de e-mail, backups
 | `OWNPAPER_VIDEO_MAX_MB` | Limite de upload de vídeo. Padrão de 500 MB |
 | `OWNPAPER_CLAMAV_ENABLED`, `OWNPAPER_CLAMAV_HOST`, `OWNPAPER_CLAMAV_PORT` | Varredura do CSV quando configurada |
 
-O nome padrão é OwnPaper. Cada instalação fornece seu domínio, banco e chaves por ambiente. O nome configurado no painel tem prioridade sobre a variável inicial. A base usa as variáveis `DJANGO_EMAIL_*` para o SMTP. Em desenvolvimento local, a saída do e-mail usa o console por padrão.
+O nome padrão é OwnPaper. Cada instalação fornece seu domínio, banco e chaves por ambiente. O nome configurado em Configurações do site tem prioridade na identidade pública. A base usa as variáveis `DJANGO_EMAIL_*` para o SMTP. Em desenvolvimento local, a saída do e-mail usa o console por padrão.
 
 ## Ensaio de migração de contas
 

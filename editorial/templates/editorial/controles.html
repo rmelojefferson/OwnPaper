@@ -1,11 +1,23 @@
 <div class="interface-controls" data-interface-controls hidden="hidden">
-  <button type="button" class="appearance" data-theme-toggle hidden="hidden" aria-pressed="false">Tema escuro</button>
+  <button type="button" class="appearance{% if painel %} appearance-icon{% endif %}" data-theme-toggle hidden="hidden" aria-label="Tema escuro" aria-pressed="false" title="Ativar tema escuro">
+    {% if painel %}
+    <svg class="appearance-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true" focusable="false">
+      <circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>
+    </svg>
+    <svg class="appearance-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true" focusable="false">
+      <path d="M20.5 14A8.5 8.5 0 0 1 10 3.5 8.5 8.5 0 1 0 20.5 14Z"/>
+    </svg>
+    {% else %}
+      <span data-theme-label>Tema escuro</span>
+    {% endif %}
+  </button>
   {% if zoom %}
-    <div class="reading-controls" role="group" aria-label="Tamanho do texto">
-      <button type="button" data-zoom="decrease" aria-label="Diminuir texto">−</button>
-      <output data-zoom-value aria-live="polite">100%</output>
-      <button type="button" data-zoom="increase" aria-label="Aumentar texto">+</button>
-      <button type="button" data-zoom="reset" aria-label="Restaurar tamanho padrão">A</button>
+    <div class="reading-controls" role="group" aria-label="Zoom de leitura">
+      <span class="reading-label" aria-hidden="true">Texto</span>
+      <button type="button" data-zoom="decrease" aria-label="Diminuir texto" title="Diminuir texto">A−</button>
+      <output data-zoom-value aria-live="polite" aria-label="Tamanho do texto">100%</output>
+      <button type="button" data-zoom="increase" aria-label="Aumentar texto" title="Aumentar texto">A+</button>
+      <button type="button" data-zoom="reset" aria-label="Restaurar tamanho padrão" title="Restaurar zoom para 100%">Restaurar</button>
     </div>
   {% endif %}
 </div>

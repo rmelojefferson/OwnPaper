@@ -2,6 +2,8 @@
   "use strict";
 
   const root = document.documentElement;
+  const themeColor = document.querySelector('meta[name="theme-color"]');
+  const lightColor = themeColor?.content;
   const themeKey = "ownpaper.appearance.v1";
   const zoomKey = "ownpaper.painel.readingZoom";
   const system = window.matchMedia("(prefers-color-scheme: dark)");
@@ -22,11 +24,14 @@
     const theme = preference === "system" ? (system.matches ? "dark" : "light") : preference;
     root.dataset.theme = theme;
     if (root.hasAttribute("data-reading-enabled")) root.dataset.readingZoom = String(zoom);
-    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#161b27" : "#423b80");
+    if (themeColor) themeColor.content = theme === "dark" ? themeColor.dataset.temaEscuro : lightColor;
     document.querySelectorAll("[data-theme-toggle]").forEach(button => {
       button.setAttribute("aria-pressed", String(theme === "dark"));
       button.title = theme === "dark" ? "Ativar tema claro" : "Ativar tema escuro";
-      button.textContent = theme === "dark" ? "Tema claro" : "Tema escuro";
+      const label = theme === "dark" ? "Tema claro" : "Tema escuro";
+      button.setAttribute("aria-label", label);
+      const text = button.querySelector("[data-theme-label]");
+      if (text) text.textContent = label;
     });
     document.querySelectorAll("[data-zoom-value]").forEach(element => { element.value = zoom + "%"; });
     document.querySelectorAll("[data-zoom=decrease]").forEach(element => { element.disabled = zoom === levels[0]; });

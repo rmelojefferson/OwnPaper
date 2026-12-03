@@ -1,19 +1,19 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-painel="acesso">
 <head>
-  {% include "editorial/recursos.html" %}
+  {% include "editorial/recursos.html" with painel=True %}
   <meta name="robots" content="noindex,nofollow">
-  <title>{% block title %}Acesso ao painel{% endblock %} · {{ site_name }}</title>
+  <title>{% block title %}Acesso ao painel{% endblock %} · {{ painel_nome }}</title>
   {% block extra_media %}{% endblock %}
 </head>
 <body>
   <header class="auth-topbar">
-    {% include "editorial/controles.html" %}
+    {% include "editorial/controles.html" with painel=True %}
   </header>
   <main class="auth-shell">
     <div class="auth-intro">
       {% url 'editorial:home' as marca_url %}
-      {% include "editorial/marca.html" %}
+      {% include "editorial/marca_painel.html" %}
       <p class="auth-context">Painel editorial</p>
     </div>
     <section class="auth-area">

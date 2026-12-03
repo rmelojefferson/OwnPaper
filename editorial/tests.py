@@ -844,6 +844,33 @@ class BackupTests(TestCase):
 
 
 @override_settings(OWNPAPER_PANEL_TERMS_REQUIRED=False)
+class NavegacaoPainelTests(TestCase):
+    @override_settings(OWNPAPER_SITE_NAME="OwnPaper")
+    def test_marca_padrao_e_abertura_do_grupo_da_pagina_atual(self):
+        from .models import ConfiguracaoSite
+
+        ConfiguracaoSite.objects.create(pk=1, nome_site="Novo projeto")
+        admin = User.objects.create_superuser("gestora-menu", password=SENHA)
+        entrar_verificado(self.client, admin)
+        painel = self.client.get(reverse("editorial:backups"))
+        self.assertContains(painel, "<strong>OwnPaper</strong>", html=True)
+        self.assertNotContains(painel, "Novo projeto")
+        self.assertContains(painel, 'name="grupos-painel" open="open"', count=1)
+        self.assertEqual([grupo["rotulo"] for grupo in painel.context["grupos_painel"] if grupo["atual"]], ["Operação"])
+        self.assertContains(Client().get(reverse("editorial:home")), "Novo projeto")
+
+    def test_menu_do_autor_preserva_acessos_por_papel(self):
+        autor = User.objects.create_user("autora-menu", password=SENHA, is_staff=True)
+        autor.groups.add(Group.objects.get_or_create(name=GRUPO_AUTOR)[0])
+        entrar_verificado(self.client, autor)
+        resposta = self.client.get(reverse("editorial:taxonomias", args=["tag"]))
+        grupos = resposta.context["grupos_painel"]
+        self.assertEqual([grupo["rotulo"] for grupo in grupos], ["Editorial", "Acervo", "Preferências"])
+        self.assertEqual([item["rotulo"] for grupo in grupos for item in grupo["links"] if item["atual"]], ["Tags"])
+        self.assertNotContains(resposta, reverse("editorial:usuarios"))
+
+
+@override_settings(OWNPAPER_PANEL_TERMS_REQUIRED=False)
 class SiteConfigurationTests(TestCase):
     @override_settings(PUBLIC_BASE_URL="https://revista.example.test")
     def test_urls_legadas_de_login_apoio_e_robots(self):
