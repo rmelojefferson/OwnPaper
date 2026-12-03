@@ -4,7 +4,7 @@ from django.db.models.functions import Coalesce, TruncDate
 from .models import Autor, Coautoria, VersaoPublicacao
 
 
-def _autores_com_termo(termo):
+def autores_com_termo(termo):
     termo = termo.lstrip("@")
     por_nome = Q(identificacao_publica__in=[Autor.Identificacao.NOME, Autor.Identificacao.AMBOS]) & (
         Q(nome_exibicao__icontains=termo)
@@ -18,14 +18,14 @@ def _autores_com_termo(termo):
 
 
 def _em_autores(termo):
-    autores = _autores_com_termo(termo)
+    autores = autores_com_termo(termo)
     coautoria = Coautoria.objects.filter(
         versao_id=OuterRef("versao_publica_id"), autor__in=autores, estado=Coautoria.Estado.CONFIRMADA,
     )
     return Q(versao_publica__autor__in=autores) | Q(Exists(coautoria))
 
 
-def _nas_publicacoes(termo):
+def publicacoes_com_termo(termo):
     tags = VersaoPublicacao.tags.through.objects.filter(
         versaopublicacao_id=OuterRef("versao_publica_id"), tag__nome__icontains=termo,
     )
@@ -35,6 +35,8 @@ def _nas_publicacoes(termo):
         | Q(versao_publica__palavras_chave__icontains=termo)
         | Q(versao_publica__resumo__icontains=termo)
         | Q(versao_publica__corpo__icontains=termo)
+        | Q(versao_publica__idiomas__icontains=termo)
+        | Q(versao_publica__complementos__icontains=termo)
         | Q(versao_publica__categoria__nome__icontains=termo)
         | Q(Exists(tags))
         | _em_autores(termo)
@@ -57,7 +59,7 @@ def filtrar(publicacoes, dados, termos):
     for _, termo, operador in termos:
         if not termo:
             continue
-        condicao = _nas_publicacoes(termo)
+        condicao = publicacoes_com_termo(termo)
         if filtro is None:
             filtro = condicao
         elif operador == "or":
@@ -65,7 +67,7 @@ def filtrar(publicacoes, dados, termos):
         else:
             filtro &= condicao
     if filtro is None and dados.get("q"):
-        filtro = _nas_publicacoes(dados["q"])
+        filtro = publicacoes_com_termo(dados["q"])
 
     if filtro is not None:
         publicacoes = publicacoes.filter(filtro)

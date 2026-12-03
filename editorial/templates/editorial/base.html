@@ -29,7 +29,14 @@
               </ul>
             </details>
           {% endfor %}
-          <a href="{% url 'editorial:home' %}">Visitar site</a>
+          <a href="{% url 'editorial:home' %}" target="_blank" rel="noopener noreferrer" aria-label="Visitar site (abre em nova aba)">Visitar site</a>
+          <div class="side-footer" role="group" aria-labelledby="preferencias-painel">
+            <span id="preferencias-painel">Preferências</span>
+            {% if user.is_superuser %}
+              <a href="{% url 'editorial:usuarios' %}"{% if atual == 'usuarios' or atual == 'usuario_novo' or atual == 'usuario_editar' %} aria-current="page"{% endif %}>Usuários</a>
+            {% endif %}
+            <a href="{% url 'editorial:conta' %}"{% if atual == 'conta' %} aria-current="page"{% endif %}>Minha conta</a>
+          </div>
         </nav>
       {% endwith %}
     </aside>

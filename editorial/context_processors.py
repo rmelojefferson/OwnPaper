@@ -43,7 +43,6 @@ def _grupos_painel(request):
             comunicacao.append(link("Newsletter", "newsletter_painel", "newsletter_campanha_nova", "newsletter_campanha", "newsletter_importar"))
         grupos.append(("Comunicação", comunicacao))
 
-    preferencias = [link("Minha conta", "conta")]
     if admin:
         grupos.append(("Operação", [
             link("Configurações do site", "configuracao", "config_lista", "config_novo", "config_item"),
@@ -53,8 +52,6 @@ def _grupos_painel(request):
             link("Backups", "backups"),
             link("Auditoria", "auditoria"),
         ]))
-        preferencias.insert(0, link("Usuários", "usuarios", "usuario_novo", "usuario_editar"))
-    grupos.append(("Preferências", preferencias))
     return [
         {"rotulo": rotulo, "links": links, "atual": any(item["atual"] for item in links)}
         for rotulo, links in grupos

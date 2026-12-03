@@ -865,8 +865,10 @@ class NavegacaoPainelTests(TestCase):
         entrar_verificado(self.client, autor)
         resposta = self.client.get(reverse("editorial:taxonomias", args=["tag"]))
         grupos = resposta.context["grupos_painel"]
-        self.assertEqual([grupo["rotulo"] for grupo in grupos], ["Editorial", "Acervo", "Preferências"])
+        self.assertEqual([grupo["rotulo"] for grupo in grupos], ["Editorial", "Acervo"])
         self.assertEqual([item["rotulo"] for grupo in grupos for item in grupo["links"] if item["atual"]], ["Tags"])
+        self.assertContains(resposta, 'aria-labelledby="preferencias-painel"')
+        self.assertContains(resposta, reverse("editorial:conta"))
         self.assertNotContains(resposta, reverse("editorial:usuarios"))
 
 
@@ -945,6 +947,39 @@ class BuscaPainelTests(TestCase):
         res = cliente_autora.get(busca, {"q": "Rascunho"})
         self.assertContains(res, "Rascunho próprio")
         self.assertNotContains(res, "Rascunho de outra pessoa")
+
+    def test_busca_cobre_o_site_e_preserva_rascunhos_e_registros_inativos(self):
+        from .models import AutorRegistro, ConfiguracaoSite, PaginaInstitucional, RegistroIndexador, VersaoInstitucional, VersaoPublicacao
+
+        autora = User.objects.create_user("autora-site", is_staff=True)
+        outra = User.objects.create_user("outra-editora", is_staff=True)
+        autora.groups.add(Group.objects.create(name=GRUPO_AUTOR))
+        entrar_verificado(self.client, autora)
+
+        materia = Publicacao.objects.create(slug="materia", responsavel=outra, publicada_em=timezone.now())
+        materia.versao_publica = VersaoPublicacao.objects.create(publicacao=materia, titulo="Matéria publicada", corpo="<p>Cartografia</p>")
+        materia.versao_atual = VersaoPublicacao.objects.create(publicacao=materia, titulo="Título privado", corpo="<p>Traço reservado</p>")
+        materia.save()
+
+        pagina = PaginaInstitucional.objects.create(caminho="colecao")
+        pagina.versao_publica = VersaoInstitucional.objects.create(pagina=pagina, titulo="Coleção", corpo="<p>Cartografia</p>")
+        pagina.versao_atual = VersaoInstitucional.objects.create(pagina=pagina, titulo="Versão privada", corpo="<p>Traço reservado</p>")
+        pagina.save()
+
+        registro = RegistroIndexador.objects.create(slug="registro-aberto", titulo="Livro indexado")
+        AutorRegistro.objects.create(registro=registro, nome="Instituto de Cartografia")
+        RegistroIndexador.objects.create(slug="oculto", titulo="Livro inativo", resumo="Cartografia", ativo=False)
+        ConfiguracaoSite.objects.create(pk=1, paginas_funcionais={
+            "indexador": {"titulo": "Biblioteca", "introducao": "<p>Cartografia</p>"},
+        })
+
+        rota = reverse("editorial:busca_painel")
+        res = self.client.get(rota, {"q": "cartografia"})
+        for caminho in (materia.get_absolute_url(), pagina.get_absolute_url(), registro.get_absolute_url(), "/indexador/"):
+            self.assertContains(res, f'href="{caminho}"')
+        self.assertNotContains(res, reverse("editorial:detalhe_painel", args=[materia.pk]))
+        self.assertNotContains(res, "Livro inativo")
+        self.assertContains(self.client.get(rota, {"q": "Traço reservado"}), "Nenhum resultado encontrado.")
 
 
 class ConsentimentoTests(TestCase):
