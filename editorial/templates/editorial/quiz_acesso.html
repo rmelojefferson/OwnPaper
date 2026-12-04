@@ -1,0 +1,5 @@
+{% if leitor %}
+  <p><a href="{% url 'editorial:quiz_historico' %}">Meu desempenho e posição no ranking</a></p>
+{% else %}
+  <p><a href="{% url 'editorial:entrar_leitor' %}?next={{ request.path|urlencode }}{% if publicacao %}%23quiz-publicacao{% endif %}"{% if publicacao %} data-acesso-leitor-abre{% endif %}>Entrar para salvar o histórico e acompanhar o ranking</a></p>
+{% endif %}

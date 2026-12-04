@@ -1,4 +1,4 @@
-"""Settings for the standalone OwnPaper implementation under development."""
+"""Settings for the standalone OwnPaper Django application."""
 
 import os
 from ipaddress import ip_network
@@ -180,7 +180,16 @@ OWNPAPER_COMENTARIOS_ATIVOS = flag("OWNPAPER_COMENTARIOS_ATIVOS", True)
 OWNPAPER_SUBMISSOES_ATIVAS = flag("OWNPAPER_SUBMISSOES_ATIVAS")
 OWNPAPER_SUBMISSOES_ORCID_OBRIGATORIO = flag("OWNPAPER_SUBMISSOES_ORCID_OBRIGATORIO")
 OWNPAPER_QUIZ_ATIVO = flag("OWNPAPER_QUIZ_ATIVO", True)
-OWNPAPER_QUIZ_REQUER_LOGIN = flag("OWNPAPER_QUIZ_REQUER_LOGIN", True)
+OWNPAPER_QUIZ_REQUER_LOGIN = flag("OWNPAPER_QUIZ_REQUER_LOGIN")
+OWNPAPER_TURNSTILE_SITE_KEY = os.getenv("OWNPAPER_TURNSTILE_SITE_KEY", "").strip()
+OWNPAPER_TURNSTILE_SECRET_KEY = os.getenv("OWNPAPER_TURNSTILE_SECRET_KEY", "").strip()
+if bool(OWNPAPER_TURNSTILE_SITE_KEY) != bool(OWNPAPER_TURNSTILE_SECRET_KEY):
+    raise ImproperlyConfigured("Configure a chave do site e a chave secreta do Turnstile juntas.")
+OWNPAPER_OAUTH_LEITOR = {
+    provedor.lower(): (os.getenv(f"OWNPAPER_OAUTH_{provedor}_CLIENT_ID", "").strip(),
+                      os.getenv(f"OWNPAPER_OAUTH_{provedor}_CLIENT_SECRET", "").strip())
+    for provedor in ("GOOGLE", "ORCID")
+}
 
 OWNPAPER_NATIVE_BACKUP_ROOT = Path(os.getenv("OWNPAPER_NATIVE_BACKUP_ROOT", str(BASE_DIR / "backups" / "native")))
 OWNPAPER_BACKUP_AGENDADO = flag("OWNPAPER_BACKUP_AGENDADO")

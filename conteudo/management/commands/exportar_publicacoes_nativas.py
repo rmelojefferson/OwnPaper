@@ -28,6 +28,23 @@ def _erro(pagina, recurso):
     raise CommandError(f"A publicação {pagina.pk} usa {recurso}, que requer migração adicional.")
 
 
+def _selecao_home(home, ids_publicacoes):
+    itens = []
+    for tipo, atributo in (("carrossel", "itens_carrossel_home"), ("destaque", "itens_destaque_home")):
+        selecao = getattr(home, atributo, None)
+        if selecao is None:
+            continue
+        vistos = set()
+        for ordem, item in enumerate(selecao.all()):
+            if item.publicacao_id in ids_publicacoes and item.publicacao_id not in vistos:
+                vistos.add(item.publicacao_id)
+                itens.append({
+                    "tipo": tipo, "publicacao_id": item.publicacao_id, "ordem": ordem,
+                    "imagem_id": id_midia_legada("imagem", getattr(item, "imagem_id", None)),
+                })
+    return itens
+
+
 def _html(campo, pagina):
     bruto = campo.source if hasattr(campo, "source") else str(campo or "")
     if re.search(r"<(?:img|embed|iframe|picture|video|audio)\b|\blinktype=[\"']document[\"']", bruto, re.I):
@@ -240,6 +257,7 @@ class Command(BaseCommand):
                 "quiz_historico": historico_quiz,
                 "leitores": list(leitores.values("id", "nome", "username", "email", "orcid", "verificado_em", "criado_em")),
                 "publicacoes": publicacoes,
+                "itens_home": _selecao_home(site.root_page.specific, {pagina["id"] for pagina in publicacoes}),
             }
         gravar_privado(options["arquivo"], dados)
         self.stdout.write(f"Publicações exportadas: {len(dados['publicacoes'])}.")

@@ -1,0 +1,8 @@
+DESCRICAO_OWNPAPER = "OwnPaper é uma plataforma de publicação de código aberto para blogs, revistas e sites editoriais."
+INSTAGRAM = "https://www.instagram.com/"
+FACEBOOK = "https://www.facebook.com/"
+PAGBANK = "https://pagbank.com.br/"
+PAYPAL = "https://www.paypal.com/br/home"
+BUY_ME_A_COFFEE = "https://buymeacoffee.com/"
+APOIA_SE = "https://apoia.se/"
+KO_FI = "https://ko-fi.com/"

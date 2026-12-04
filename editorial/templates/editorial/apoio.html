@@ -1,19 +1,42 @@
 {% extends "editorial/base_publica.html" %}
+{% load static %}
 {% block title %}Apoio · {{ site_name }}{% endblock %}
+{% block scripts %}{% if pix.chave %}<script defer src="{% static 'editorial/apoio.js' %}"></script>{% endif %}{% endblock %}
 {% block content %}
-  <section class="card reading">
+  <section class="card reading apoio-publico">
     <h1>Apoie {{ site_name }}</h1>
     {% if texto %}<div class="richtext">{{ texto|safe }}</div>{% else %}<p>As contribuições ajudam a manter a publicação.</p>{% endif %}
-    {% if site_config.apoio_pix or site_config.apoio_bitcoin or site_config.apoio_ethereum %}
+    {% if site_config.apoio_bitcoin_ativo and site_config.apoio_bitcoin or site_config.apoio_ethereum_ativo and site_config.apoio_ethereum %}
       <dl>
-        {% if site_config.apoio_pix %}<dt>Pix</dt><dd class="preserve">{{ site_config.apoio_pix }}</dd>{% endif %}
-        {% if site_config.apoio_bitcoin %}<dt>Bitcoin</dt><dd class="preserve">{{ site_config.apoio_bitcoin }}</dd>{% endif %}
-        {% if site_config.apoio_ethereum %}<dt>Ethereum</dt><dd class="preserve">{{ site_config.apoio_ethereum }}</dd>{% endif %}
+        {% if site_config.apoio_bitcoin_ativo and site_config.apoio_bitcoin %}<dt>Bitcoin</dt><dd class="preserve">{{ site_config.apoio_bitcoin }}</dd>{% endif %}
+        {% if site_config.apoio_ethereum_ativo and site_config.apoio_ethereum %}<dt>Ethereum</dt><dd class="preserve">{{ site_config.apoio_ethereum }}</dd>{% endif %}
       </dl>
     {% endif %}
-    <div class="actions">
-      {% if site_config.apoio_pagseguro %}<a class="button" href="{{ site_config.apoio_pagseguro }}">Contribuir com PagSeguro</a>{% endif %}
-      {% if site_config.apoio_link %}<a class="button" href="{{ site_config.apoio_link }}">Outra forma de apoio</a>{% endif %}
-    </div>
+    {% if pix.chave or pix.imagem or pix.codigo_legado %}
+      <section class="apoio-pix" aria-labelledby="apoio-pix-titulo">
+        {% if pix.imagem or pix.codigo_legado %}
+          <img src="{% url 'editorial:apoio_pix_qr' %}" width="180" height="180" alt="QR Code Pix para apoiar a publicação">
+        {% endif %}
+        <div class="stack" data-pix>
+          <h2 id="apoio-pix-titulo">Pix</h2>
+          {% if pix.imagem or pix.codigo_legado %}<p>Escaneie o QR Code no app do banco.</p>{% endif %}
+          {% if pix.chave %}
+            <label for="pix-chave">Chave Pix</label>
+            <input type="text" id="pix-chave" value="{{ pix.chave }}" readonly="readonly">
+            <div class="actions"><button type="button" class="button" data-pix-copiar hidden="hidden">Copiar chave Pix</button><span role="status"></span></div>
+          {% endif %}
+        </div>
+      </section>
+    {% endif %}
+    {% if servicos %}
+      <div class="apoio-servicos">
+        {% for servico in servicos %}
+          <div class="apoio-servico">
+            <a class="button" href="{{ servico.url }}" target="_blank" rel="noopener noreferrer">{% if servico.exemplo %}Conhecer {% endif %}{{ servico.nome }}</a>
+            {% if servico.exemplo %}<small>Página oficial do serviço</small>{% endif %}
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
   </section>
 {% endblock %}

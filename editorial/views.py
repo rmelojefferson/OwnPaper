@@ -2,12 +2,15 @@ from django.conf import settings
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError
-from django.db.models import Count, Q
-from django.http import Http404
+from django.db.models import CharField, Count, OuterRef, Q, Subquery, Value
+from django.db.models.functions import Concat
+from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_safe
 
-from . import busca, interacoes
+from . import apoio as doacoes
+from . import busca, home as pagina_inicial, interacoes
 from . import publicacao as fluxo
 from .complementos import ComplementoFormSet, renderizar
 from .contas import painel_required
@@ -23,11 +26,12 @@ from .forms import (
     PublicacaoForm,
     ResolverComentarioForm,
 )
-from .midias import midias_no_texto
+from .midias import _responder_arquivo, midias_no_texto
 from .html import sanitizar_html
 from .idiomas import IdiomasFormSet, selecionar_idioma
 from .paginacao import pagina_de
-from .models import Autor, Categoria, Coautoria, ComentarioRevisao, Publicacao, Revisao, Tag
+from .privacidade import registrar_visita
+from .models import Autor, Categoria, Coautoria, ComentarioRevisao, Publicacao, RegistroIndexador, Revisao, Tag, VisitaPublica
 from .siteconfig import pagina_funcional, site_do_request
 from .permissoes import GRUPO_AUTOR, GRUPO_REVISOR, pode_editar, pode_publicar, publicacoes_visiveis, tem_papel
 
@@ -200,8 +204,8 @@ def detalhe_painel(request, pk):
     return render(request, "editorial/detalhe_painel.html", {
         "publicacao": publicacao,
         "versao": versao,
-        **renderizar(versao.corpo, versao.complementos, midias=midias_no_texto(versao.anexos.all(), publica=False)),
-        "resumo": sanitizar_html(versao.resumo),
+        **renderizar(versao.corpo, versao.complementos, resumo=versao.resumo,
+                     midias=midias_no_texto(versao.anexos.all(), publica=False)),
         "pode_editar": pode_editar(request.user, publicacao),
         "acoes": formularios,
         "revisoes": versao.revisoes.select_related("revisor"),
@@ -213,22 +217,30 @@ def detalhe_painel(request, pk):
     })
 
 
-def publicacoes_publicas():
-    return Publicacao.objects.filter(versao_publica__isnull=False).select_related(
+def publicacoes_publicas(*, com_metricas=False):
+    publicacoes = Publicacao.objects.filter(versao_publica__isnull=False).select_related(
         "versao_publica", "versao_publica__autor", "versao_publica__autor__usuario",
-        "versao_publica__categoria", "versao_publica__imagem_capa",
+        "versao_publica__autor__foto", "versao_publica__categoria", "versao_publica__imagem_capa",
     ).prefetch_related(
-        "versao_publica__coautorias__autor__usuario", "versao_publica__anexos",
+        "versao_publica__coautorias__autor__usuario", "versao_publica__coautorias__autor__foto", "versao_publica__anexos",
     ).order_by("-publicada_em", "-pk")
+    if com_metricas and settings.OWNPAPER_ANALYTICS_ATIVO:
+        endereco = Concat(Value("/publicacoes/"), OuterRef("slug"), Value("/"), output_field=CharField())
+        visitas = VisitaPublica.objects.filter(caminho=endereco).order_by().values("caminho").annotate(total=Count("pk"))
+        publicacoes = publicacoes.annotate(total_visualizacoes=Subquery(visitas.values("total")))
+    return publicacoes
 
 
 @require_safe
 def home(request):
     config = site_do_request(request).configuracao
-    quantidade = config.home_quantidade if config else 12
+    publicadas = publicacoes_publicas(com_metricas=True)
+    secoes = pagina_inicial.contexto(request, config, publicadas)
+    tem_publicacoes = bool(secoes["publicacoes"] or secoes["carrossel"] or secoes["destaques"]) or publicadas.exists()
     return render(request, "editorial/home.html", {
-        "publicacoes": publicacoes_publicas()[:quantidade],
-        "introducao_home": sanitizar_html(config.introducao_home) if config else "",
+        **secoes,
+        "tem_publicacoes": tem_publicacoes,
+        "total_indexador": RegistroIndexador.objects.filter(ativo=True).count() if not tem_publicacoes else 0,
     })
 
 
@@ -237,23 +249,31 @@ def lista_publica(request):
     return render(request, "editorial/lista_publica.html", {
         "titulo": "Publicações",
         "pagina_funcional": pagina_funcional(request, "publicacoes"),
-        "pagina": pagina_de(request, publicacoes_publicas()),
+        "pagina": pagina_de(request, publicacoes_publicas(com_metricas=True), tamanho=10),
     })
 
 
+@never_cache
 @require_safe
 def publicacao_publica(request, slug):
-    publicacao = get_object_or_404(publicacoes_publicas(), slug=slug)
+    publicacao = get_object_or_404(publicacoes_publicas(com_metricas=True), slug=slug)
+    if registrar_visita(request, request.path_info):
+        publicacao.total_visualizacoes = VisitaPublica.objects.filter(caminho=request.path_info).count()
     versao, opcoes_idioma = selecionar_idioma(publicacao.versao_publica, request.GET.get("idioma"))
     base = settings.PUBLIC_BASE_URL + publicacao.get_absolute_url()
     canonical = base if opcoes_idioma["idioma_atual"] == "pt-br" else f'{base}?idioma={opcoes_idioma["idioma_atual"]}'
+    criterios = Q(versao_publica__tags__in=versao.tags.all())
+    if versao.categoria_id:
+        criterios |= Q(versao_publica__categoria_id=versao.categoria_id)
+    relacionadas = publicacoes_publicas(com_metricas=True).filter(criterios).exclude(pk=publicacao.pk).distinct()[:3]
     return render(request, "editorial/publicacao.html", {
         **opcoes_idioma, "canonical": canonical, "url_base_publicacao": base,
         "publicacao": publicacao,
         "versao": versao,
+        "relacionadas": relacionadas,
         **interacoes.contexto(request, publicacao),
-        **renderizar(versao.corpo, versao.complementos, midias=midias_no_texto(versao.anexos.all())),
-        "resumo": sanitizar_html(versao.resumo),
+        **renderizar(versao.corpo, versao.complementos, resumo=versao.resumo,
+                     midias=midias_no_texto(versao.anexos.all())),
     })
 
 
@@ -262,17 +282,27 @@ def busca_publica(request):
     form = BuscaPublicaForm(request.GET)
     termos = busca.termos_avancados(request.GET)
     avancada = any(termo for _, termo, _ in termos)
-    validos = form.is_valid()
-    executada = validos and (avancada or any(form.cleaned_data.values()))
     publicacoes = publicacoes_publicas()
-    resultados = busca.filtrar(publicacoes, form.cleaned_data, termos) if executada else publicacoes.none()
-    return render(request, "editorial/lista_publica.html", {
-        "titulo": "Busca",
+    exportacao = request.GET.get("export")
+    if exportacao == "csv_all":
+        return busca.exportar_publicacoes(busca.filtrar(publicacoes, {}, ()).prefetch_related("versao_publica__tags"))
+    if exportacao == "csv" and form.is_valid():
+        resultados = busca.filtrar(publicacoes, form.cleaned_data, termos).prefetch_related("versao_publica__tags")
+        return busca.exportar_publicacoes(resultados)
+    form.preparar_filtros(
+        categorias=busca.itens_publicados(publicacoes, "categoria"),
+        autores=busca.itens_publicados(publicacoes, "autor"),
+        tags=busca.itens_publicados(publicacoes, "tag"),
+    )
+    valida = form.is_valid()
+    executada = valida and (avancada or any(form.cleaned_data.values()))
+    resultados = busca.filtrar(publicacoes, form.cleaned_data, termos) if valida else publicacoes.none()
+    return render(request, "editorial/busca_publica.html", {
         "pagina": pagina_de(request, resultados),
-        "busca": True,
         "form": form,
         "termos": termos,
-        "avancada": avancada,
+        "avancada": avancada or request.GET.get("avancada") == "1",
+        "consulta_publica": form.cleaned_data.get("q", ""),
         "executada": executada,
     })
 
@@ -282,7 +312,7 @@ def autor_publico(request, slug):
     autor = get_object_or_404(Autor.objects.select_related("usuario", "foto"), slug=slug)
     return render(request, "editorial/autor_publico.html", {
         "autor": autor,
-        "pagina": pagina_de(request, publicacoes_publicas().filter(
+        "pagina": pagina_de(request, publicacoes_publicas(com_metricas=True).filter(
             Q(versao_publica__autor=autor)
             | Q(versao_publica__coautorias__autor=autor, versao_publica__coautorias__estado=Coautoria.Estado.CONFIRMADA),
         ).distinct()),
@@ -298,16 +328,11 @@ _TAXONOMIAS = {
 
 @require_safe
 def lista_pessoas_taxonomias(request, tipo):
-    modelo, titulo, relacao = _TAXONOMIAS[tipo]
-    ids = publicacoes_publicas().order_by().values_list(f"versao_publica__{relacao}__pk", flat=True)
-    itens = modelo.objects.filter(pk__in=ids)
-    if modelo is Autor:
-        coautores = Coautoria.objects.filter(
-            versao__in=publicacoes_publicas().order_by().values("versao_publica"),
-            estado=Coautoria.Estado.CONFIRMADA,
-        ).values("autor")
-        itens = modelo.objects.filter(Q(pk__in=ids) | Q(pk__in=coautores)).select_related("usuario")
-    return render(request, "editorial/lista_itens.html", {"titulo": titulo, "pagina": pagina_de(request, itens)})
+    _, titulo, _ = _TAXONOMIAS[tipo]
+    itens = busca.itens_publicados(publicacoes_publicas(), tipo)
+    return render(request, "editorial/lista_itens.html", {
+        "titulo": titulo, "tipo": tipo, "pagina": pagina_de(request, itens),
+    })
 
 
 @require_safe
@@ -319,7 +344,7 @@ def taxonomia_publica(request, slug, tipo):
     return render(request, "editorial/lista_publica.html", {
         "titulo": objeto.nome,
         "descricao": objeto.descricao,
-        "pagina": pagina_de(request, publicacoes_publicas().filter(**{f"versao_publica__{campo}": objeto})),
+        "pagina": pagina_de(request, publicacoes_publicas(com_metricas=True).filter(**{f"versao_publica__{campo}": objeto})),
     })
 
 
@@ -328,4 +353,22 @@ def apoio(request):
     config = site_do_request(request).configuracao
     if not config or not config.apoio_ativo:
         return redirect("editorial:home")
-    return render(request, "editorial/apoio.html", {"texto": sanitizar_html(config.apoio_texto)})
+    return render(request, "editorial/apoio.html", {
+        "texto": sanitizar_html(config.apoio_texto), "servicos": doacoes.servicos(config), "pix": doacoes.pix(config),
+    })
+
+
+@require_safe
+def apoio_pix_qr(request):
+    config = site_do_request(request).configuracao
+    if not config or not config.apoio_ativo:
+        raise Http404
+    pix = doacoes.pix(config)
+    if pix.get("imagem"):
+        resposta = _responder_arquivo(request, pix["imagem"])
+    elif pix.get("codigo_legado"):
+        resposta = HttpResponse(doacoes.imagem_pix(pix["codigo_legado"]), content_type="image/png")
+    else:
+        raise Http404
+    resposta.headers["Cache-Control"] = "no-store"
+    return resposta

@@ -16,6 +16,7 @@ from django.views.decorators.http import require_http_methods, require_safe
 
 from .auditoria import registrar
 from .contas import painel_required
+from . import turnstile
 from .html import sanitizar_html
 from .leitores import exigencia, leitor_atual
 from .limites import consumir
@@ -99,7 +100,7 @@ def enviar(request):
     if leitor is None:
         return exigencia(request)
     form = EnvioForm(request.POST or None, request.FILES or None)
-    if request.method == "POST" and form.is_valid():
+    if request.method == "POST" and form.is_valid() and turnstile.verificar(form, request, "submissao"):
         if not consumir("submissao", ip_da_requisicao(request), leitor.email, limite_ip=3, limite_email=2):
             form.add_error(None, "Aguarde antes de enviar outra proposta.")
         else:

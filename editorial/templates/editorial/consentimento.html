@@ -1,10 +1,9 @@
 <aside class="consentimento card" aria-labelledby="consentimento-titulo">
-  <h2 id="consentimento-titulo">Preferências de cookies</h2>
-  <p>Os cookies essenciais mantêm o acesso e os formulários. As estatísticas internas dependem de sua escolha.</p>
+  <p id="consentimento-titulo">Usamos cookies essenciais para o acesso e os formulários. Você pode permitir cookies opcionais para estatísticas. <a href="{{ pagina_cookies_url }}">Saiba mais sobre cookies</a>.</p>
   <form class="actions" method="post" action="{% url 'editorial:preferencias_privacidade' %}">
     {% csrf_token %}
-    <input type="hidden" name="next" value="{{ request.path }}">
-    <button class="button" type="submit" name="escolha" value="essencial">Apenas essenciais</button>
-    <button class="button primary" type="submit" name="escolha" value="todos">Aceitar opcionais</button>
+    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+    <button class="button" type="submit" name="escolha" value="essencial">Recusar opcionais</button>
+    <button class="button" type="submit" name="escolha" value="todos">Aceitar tudo</button>
   </form>
 </aside>

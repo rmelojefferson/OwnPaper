@@ -9,6 +9,7 @@ from django.forms.models import model_to_dict
 from config.arquivo_migracao import ler_privado
 from editorial.configuracao import ConfiguracaoForm, RedirectForm
 from editorial.html import sanitizar_html
+from editorial.home import HomeForm
 from editorial.models import ConfiguracaoSite, Redirecionamento
 
 
@@ -49,15 +50,28 @@ class Command(BaseCommand):
             if dados.get("formato") != "ownpaper-configuracao-v1":
                 raise CommandError("Formato de configuração desconhecido.")
             with transaction.atomic():
-                if ConfiguracaoSite.objects.exists() or Redirecionamento.objects.exists():
+                padrao = ConfiguracaoSite(pk=1)
+                existente = ConfiguracaoSite.objects.select_for_update().filter(pk=1).first()
+                if Redirecionamento.objects.exists() or (
+                    existente and (model_to_dict(existente) != model_to_dict(padrao) or existente.itens_home.exists())
+                ):
                     raise CommandError("O destino já contém configurações ou redirecionamentos.")
-                config = ConfiguracaoSite(pk=1)
-                form = ConfiguracaoForm({**model_to_dict(config), **dados["site"]}, instance=config)
+                config = existente or padrao
+                preferencias = {**model_to_dict(config), **dados["site"]}
+                for meio in ("pix", "bitcoin", "ethereum", "link"):
+                    campo = f"apoio_{meio}"
+                    if f"{campo}_ativo" not in dados["site"]:
+                        preferencias[f"{campo}_ativo"] = bool(preferencias[campo])
+                form = ConfiguracaoForm(preferencias, instance=config)
                 if not form.is_valid():
                     raise CommandError("Revise os campos da configuração: " + ", ".join(form.errors))
                 config = form.save(commit=False)
+                home = HomeForm({**model_to_dict(config), **dados["site"]}, instance=config)
+                if not home.is_valid():
+                    raise CommandError("Revise os campos da página inicial: " + ", ".join(home.errors))
+                config = home.save(commit=False)
                 config.paginas_funcionais = _paginas_funcionais(dados.get("paginas_funcionais", {}))
-                config.save(force_insert=True)
+                config.save(force_insert=existente is None)
                 for registro in dados["redirecionamentos"]:
                     regra = RedirectForm(registro)
                     if not regra.is_valid():

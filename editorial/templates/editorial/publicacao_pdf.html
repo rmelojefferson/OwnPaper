@@ -1,17 +1,21 @@
-<!doctype html>
+{% load l10n %}<!doctype html>
 <html lang="{{ idioma_atual|default:"pt-BR" }}">
 <head>
   <meta charset="utf-8">
   <title>{{ versao.titulo }}</title>
   <style>
-    @page { size: A4; margin: 2cm; }
-    body { font-family: Times-Roman; font-size: 11pt; line-height: 1.5; color: #1f2329; }
+    @page { size: {{ layout.pdf_papel }} {{ layout.pdf_orientacao }}; margin: {{ layout.pdf_margem_vertical|unlocalize }}mm {{ layout.pdf_margem_horizontal|unlocalize }}mm; }
+    body { font-family: {{ layout.pdf_fonte }}; font-size: {{ layout.pdf_tamanho_fonte|unlocalize }}pt; line-height: 1.5; color: #1f2329; }
     h1 { font-size: 21pt; }
     h2 { font-size: 15pt; }
     h3 { font-size: 12pt; }
     p { margin-bottom: 8pt; }
     .dados { background-color: #f5f5f9; padding: 11pt; }
     .meta { font-size: 9pt; color: #535960; }
+    table { width: 100%; margin-top: 8pt; margin-bottom: 10pt; }
+    th, td { border: 0.65pt solid #788597; padding: 5pt 7pt; vertical-align: top; text-align: left; }
+    th { background-color: #e7edf5; color: #1f3b5c; font-weight: bold; }
+    td p, th p { margin-top: 0; margin-bottom: 2pt; }
   </style>
 </head>
 <body>
@@ -25,15 +29,20 @@
     <p class="meta"><a href="{{ url_publica }}">Versão online</a></p>
     <img src="{{ qr }}" width="64" height="64" alt="QR Code da publicação">
   </div>
-  {% if capa %}<p><img src="ownpaper:capa" width="510" alt=""></p>{% endif %}
+  {% if capa %}<p><img src="ownpaper:capa" width="{{ largura_capa|unlocalize }}" alt=""></p>{% endif %}
   {% if resumo %}<h2>Resumo</h2>{{ resumo|safe }}{% endif %}
   {{ corpo|safe }}
   {% if complementos %}
-    <h2>Notas, referências e créditos</h2>
-    {% for item in complementos %}
-      <a name="{{ item.id }}"></a><h3>{{ item.titulo|default:item.rotulo }}</h3>
-      {{ item.texto_html|safe }}
-      {% if item.url %}<p><a href="{{ item.url }}">Consultar fonte</a></p>{% endif %}
+    {% for grupo in grupos_complementos %}
+      {% if grupo.itens %}
+        <h2>{{ grupo.titulo }}</h2>
+        {% for item in grupo.itens %}
+          <a name="{{ item.id }}"></a>{% for alias in item.aliases %}<a name="{{ alias }}"></a>{% endfor %}
+          <h3>{{ item.titulo|default:item.rotulo }}</h3>
+          {{ item.texto_html|safe }}
+          {% if item.url %}<p><a href="{{ item.url }}">Consultar fonte</a></p>{% endif %}
+        {% endfor %}
+      {% endif %}
     {% endfor %}
   {% endif %}
 </body>

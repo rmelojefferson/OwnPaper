@@ -1,6 +1,35 @@
 {% extends "editorial/base_publica.html" %}
+{% load static %}
+{% block classe_main %} public-main-home{% endblock %}
+{% block scripts %}{% if carrossel %}<script defer src="{% static 'editorial/carrossel.js' %}"></script>{% endif %}{% endblock %}
 {% block content %}
-  <h1>{{ site_config.titulo_home|default:"Publicações recentes" }}</h1>
-  {% if introducao_home %}<div class="richtext">{{ introducao_home|safe }}</div>{% endif %}
-  {% include "editorial/cartoes_publicacoes.html" %}
+  {% if tem_publicacoes %}
+    <h1 class="public-visualmente-oculto">{{ site_config.titulo_home|default:"Publicações recentes" }}</h1>
+    {% if not pagina_home or pagina_home.number == 1 %}
+      {% if carrossel %}{% include "editorial/carrossel.html" %}{% endif %}
+      {% if destaques %}
+        <section class="home-secao" id="destaques">
+          <h2>{{ site_config.home_destaques_titulo|default:"Destaques" }}</h2>
+          {% include "editorial/cartoes_publicacoes.html" with publicacoes=destaques %}
+        </section>
+      {% endif %}
+    {% endif %}
+    {% if publicacoes %}
+      <section class="home-secao" id="ultimas-publicacoes">
+        <h2>{{ site_config.home_recentes_titulo|default:"Últimas publicações" }}</h2>
+        {% include "editorial/cartoes_publicacoes.html" %}
+        {% include "editorial/paginacao.html" with pagina=pagina_home %}
+      </section>
+    {% endif %}
+  {% else %}
+    <section class="home-indexador" id="ultimas-publicacoes" aria-labelledby="home-titulo">
+      <h1 id="home-titulo">{{ site_config.titulo_home|default:site_name }}</h1>
+      {% if total_indexador %}
+        <p>O indexador reúne {{ total_indexador }} {{ total_indexador|pluralize:"referência,referências" }} e links para as fontes originais.</p>
+      {% else %}
+        <p>Consulte o catálogo de referências do site.</p>
+      {% endif %}
+      <a class="button primary" href="{% url 'editorial:indexador' %}">Pesquisar no indexador</a>
+    </section>
+  {% endif %}
 {% endblock %}

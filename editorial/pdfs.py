@@ -3,6 +3,7 @@ from io import BytesIO
 from pathlib import Path
 
 import qrcode
+from html5lib import parseFragment, serialize
 from django.conf import settings
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
@@ -12,10 +13,10 @@ from qrcode.image.pil import PilImage
 from xhtml2pdf import pisa
 
 from .complementos import renderizar
-from .html import sanitizar_html
 from .idiomas import selecionar_idioma
 from .midias import _storage, midias_no_texto
-from .models import ArquivoMidia
+from .models import ArquivoMidia, ConfiguracaoSite
+from .siteconfig import site_do_request
 from .views import publicacoes_publicas
 
 
@@ -23,6 +24,23 @@ def _qr(url):
     arquivo = BytesIO()
     qrcode.make(url, image_factory=PilImage).save(arquivo)
     return "data:image/png;base64," + b64encode(arquivo.getvalue()).decode("ascii")
+
+
+def _tabelas_pdf(html):
+    if "<table" not in html:
+        return html
+    documento = parseFragment(html, namespaceHTMLElements=False)
+    for tabela in documento.iter("table"):
+        tabela.set("width", "100%")
+        cabecalho = tabela.findall("thead/tr")
+        if not cabecalho:
+            for linha in tabela.findall("tbody/tr"):
+                if not len(linha) or any(celula.tag != "th" for celula in linha):
+                    break
+                cabecalho.append(linha)
+        if cabecalho:
+            tabela.set("repeat", str(len(cabecalho)))
+    return serialize(documento, omit_optional_tags=False, quote_attr_values="always")
 
 
 @require_safe
@@ -38,6 +56,11 @@ def publicacao_pdf(request, pk):
     capa_arquivo = _storage().path(capa.nome_arquivo) if capa_aprovada else None
     arquivos_pdf = {}
     midias = midias_no_texto(versao.anexos.all(), arquivos_pdf=arquivos_pdf)
+    layout = site_do_request(request).configuracao or ConfiguracaoSite()
+    largura_mm, altura_mm = (215.9, 279.4) if layout.pdf_papel == ConfiguracaoSite.PapelPDF.CARTA else (210, 297)
+    if layout.pdf_orientacao == ConfiguracaoSite.OrientacaoPDF.PAISAGEM:
+        largura_mm = altura_mm
+    largura_capa = int((largura_mm - 2 * layout.pdf_margem_horizontal) * 96 / 25.4)
 
     def resolver(midia, _):
         if midia == qr:
@@ -48,10 +71,14 @@ def publicacao_pdf(request, pk):
             return arquivos_pdf[midia]
         raise ValueError("Mídia de PDF não permitida.")
 
+    conteudo = renderizar(versao.corpo, versao.complementos, resumo=versao.resumo, midias=midias)
+    for parte in ("resumo", "corpo"):
+        conteudo[parte] = _tabelas_pdf(conteudo[parte])
+    for complemento in conteudo["complementos"]:
+        complemento["texto_html"] = _tabelas_pdf(complemento["texto_html"])
     html = render_to_string("editorial/publicacao_pdf.html", {
-        **idioma, "publicacao": item, "versao": versao, "url_publica": url, "qr": qr, "capa": capa_aprovada,
-        **renderizar(versao.corpo, versao.complementos, midias=midias),
-        "resumo": sanitizar_html(versao.resumo),
+        **idioma, **conteudo, "publicacao": item, "versao": versao, "url_publica": url, "qr": qr,
+        "capa": capa_aprovada, "layout": layout, "largura_capa": min(510, largura_capa),
     }, request=request)
     resultado = BytesIO()
     caminho_base = Path(settings.OWNPAPER_NATIVE_MEDIA_ROOT).resolve() / "publicacao.html"

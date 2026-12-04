@@ -1,42 +1,14 @@
-# Security Policy
+# Política de segurança
 
-OwnPaper is a self-hosted Django/Wagtail application. Security depends on both the application code and the operator's infrastructure.
+Reporte uma vulnerabilidade pelo [canal privado de segurança do GitHub](https://github.com/rmelojefferson/OwnPaper/security/advisories/new), se habilitado. Se o canal estiver indisponível, peça um meio privado de contato em uma issue, sem incluir dados pessoais, segredos ou instruções de exploração.
 
-## Supported Version
+## Operação
 
-There is no formal long-term support program. Security fixes are expected to target the current main branch used by the maintainer's active installations.
+- Use HTTPS, origem CSRF e hosts restritos. Configure o proxy de confiança e os cookies seguros de acordo com o domínio.
+- Guarde a chave do Django, credenciais PostgreSQL, SMTP, Turnstile e OAuth em ambiente privado.
+- Use contas individuais com TOTP no painel e revise os papéis.
+- Configure o ClamAV quando precisar da varredura adicional de uploads. O backend também aplica validação, sanitização e controle de acesso à mídia.
+- Valide o backup, a restauração e a atualização das dependências em uma instalação isolada.
+- A cadeia de auditoria fornece evidência de alteração na aplicação. Infraestrutura e retenção são responsabilidades do operador.
 
-Fork maintainers are responsible for their own supported versions.
-
-## Reporting A Vulnerability
-
-Do not publish sensitive exploit details in a public issue.
-
-Preferred disclosure flow:
-
-1. Use GitHub private vulnerability reporting if it is enabled for the repository.
-2. If it is not enabled, open a minimal public issue stating that you found a security concern and request a private contact path.
-3. Do not include credentials, personal data, database dumps, backup files or exploit payloads in public channels.
-
-## Operational Requirements
-
-Before production use, operators should configure:
-
-- HTTPS and a trusted reverse proxy;
-- strong `DJANGO_SECRET_KEY`;
-- restricted `DJANGO_ALLOWED_HOSTS` and CSRF origins;
-- PostgreSQL credentials stored outside Git;
-- SMTP credentials stored outside Git;
-- two-factor authentication for admin users;
-- ClamAV enabled for upload scanning;
-- backup storage outside the application container when possible;
-- retention policies for logs, raw statistics and exports;
-- OS/container image updates;
-- server-level firewall and monitoring.
-
-## Known Security Boundaries
-
-- Hash-chained audit logs are tamper-evident at application level, not a replacement for append-only external logging or immutable infrastructure.
-- Malware scanning reduces risk but does not guarantee that every malicious file will be detected.
-- Internal statistics are intended as a lightweight preview, not a full analytics/security-monitoring platform.
-- External analytics scripts should only be configured by trusted operators and should be reviewed against the site's privacy policy.
+Consulte [HTTPS](docs/deployment/https-reverse-proxy.md), [configuração](docs/deployment/configuration.md) e [validação](docs/deployment/homologacao-checklist.md). A manutenção acompanha as instalações do mantenedor. Forks definem suas próprias versões suportadas.

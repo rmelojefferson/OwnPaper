@@ -1,4 +1,5 @@
 import { Editor, Extension } from "@tiptap/core";
+import { Table, TableKit } from "@tiptap/extension-table";
 import StarterKit from "@tiptap/starter-kit";
 
 const AtributosEditoriais = Extension.create({
@@ -6,12 +7,13 @@ const AtributosEditoriais = Extension.create({
   addGlobalAttributes() {
     return [
       {
-        types: ["paragraph", "heading", "blockquote", "listItem", "codeBlock"],
+        types: ["paragraph", "heading", "blockquote", "listItem", "codeBlock", "table", "tableRow", "tableHeader", "tableCell"],
         attributes: {
           id: { default: null },
           lang: { default: null },
         },
       },
+      { types: ["tableHeader"], attributes: { scope: { default: null } } },
     ];
   },
 });
@@ -25,6 +27,27 @@ const formato = [
   ["Citação", "blockquote", "toggleBlockquote"],
 ];
 
+const TabelaEditorial = Table.extend({
+  parseHTML() {
+    return [
+      ...this.parent(),
+      { tag: "table > thead", skip: true },
+      { tag: "table > tbody", skip: true },
+      { tag: "table > colgroup", ignore: true },
+    ];
+  },
+});
+
+const tabela = [
+  ["Inserir tabela 3 × 3", "insertTable", { rows: 3, cols: 3, withHeaderRow: true }],
+  ["Adicionar linha abaixo", "addRowAfter"],
+  ["Adicionar coluna à direita", "addColumnAfter"],
+  ["Alternar cabeçalho da linha", "toggleHeaderRow"],
+  ["Excluir linha", "deleteRow"],
+  ["Excluir coluna", "deleteColumn"],
+  ["Excluir tabela", "deleteTable"],
+];
+
 function ativar(wrapper) {
   const campo = wrapper.querySelector("textarea");
   const bar = wrapper.querySelector("[data-editor-toolbar]");
@@ -33,6 +56,7 @@ function ativar(wrapper) {
   const erro = wrapper.querySelector("[data-editor-error]");
   const linkForm = wrapper.querySelector("[data-editor-link]");
   const linkInput = linkForm.querySelector("input");
+  const menuTabela = bar.querySelector("[data-editor-tabela]");
   const required = campo.required;
   let visual = false;
   let pronto = false;
@@ -44,6 +68,14 @@ function ativar(wrapper) {
     bar.insertBefore(button, bar.querySelector("[data-editor-link-open]"));
     return button;
   });
+  const botoesTabela = tabela.map(([label]) => {
+    const botao = document.createElement("button");
+    botao.type = "button";
+    botao.className = "button";
+    botao.textContent = label;
+    menuTabela.querySelector("[data-editor-tabela-acoes]").append(botao);
+    return botao;
+  });
 
   const editor = new Editor({
     element: area,
@@ -54,6 +86,8 @@ function ativar(wrapper) {
         heading: { levels: [2, 3, 4, 5] },
         link: { openOnClick: false, autolink: false, linkOnPaste: false, HTMLAttributes: { target: null } },
       }),
+      TableKit.configure({ table: false }),
+      TabelaEditorial,
       AtributosEditoriais,
     ],
     editorProps: {
@@ -77,6 +111,11 @@ function ativar(wrapper) {
       const [, nome, , attrs] = formato[index];
       button.setAttribute("aria-pressed", String(editor.isActive(nome, attrs)));
     });
+    const emTabela = editor.isActive("table");
+    botoesTabela.forEach((botao, index) => {
+      const [, comando, attrs] = tabela[index];
+      botao.disabled = (comando === "insertTable" ? emTabela : !emTabela) || !editor.can()[comando](attrs);
+    });
   }
 
   function alternar(ativarVisual) {
@@ -87,6 +126,7 @@ function ativar(wrapper) {
     bar.hidden = !visual;
     fonte.textContent = visual ? "Editar HTML" : "Editor visual";
     linkForm.hidden = true;
+    menuTabela.open = false;
     erro.hidden = true;
   }
 
@@ -109,6 +149,13 @@ function ativar(wrapper) {
   botoes.forEach((button, index) => {
     button.addEventListener("click", () => {
       const [, , comando, attrs] = formato[index];
+      editor.chain().focus()[comando](attrs).run();
+    });
+  });
+  botoesTabela.forEach((botao, index) => {
+    botao.addEventListener("click", () => {
+      const [, comando, attrs] = tabela[index];
+      menuTabela.open = false;
       editor.chain().focus()[comando](attrs).run();
     });
   });

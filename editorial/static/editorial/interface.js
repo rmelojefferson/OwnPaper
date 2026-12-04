@@ -4,7 +4,7 @@
   const root = document.documentElement;
   const themeColor = document.querySelector('meta[name="theme-color"]');
   const lightColor = themeColor?.content;
-  const themeKey = "ownpaper.appearance.v1";
+  const themeKey = root.hasAttribute("data-site-publico") ? "ownpaper.site.appearance.v1" : "ownpaper.appearance.v1";
   const zoomKey = "ownpaper.painel.readingZoom";
   const system = window.matchMedia("(prefers-color-scheme: dark)");
   const defaultZoom = 100;
@@ -15,7 +15,8 @@
   const set = (key, value) => {
     try { localStorage.setItem(key, value); } catch { /* Keep the preference in this page. */ }
   };
-  const validTheme = value => ["light", "dark"].includes(value) ? value : "system";
+  const defaultTheme = { claro: "light", escuro: "dark" }[root.dataset.temaPadrao] || "system";
+  const validTheme = value => ["light", "dark"].includes(value) ? value : defaultTheme;
   const validZoom = value => levels.includes(Number(value)) ? Number(value) : defaultZoom;
   let preference = validTheme(get(themeKey));
   let zoom = validZoom(get(zoomKey));
@@ -30,8 +31,6 @@
       button.title = theme === "dark" ? "Ativar tema claro" : "Ativar tema escuro";
       const label = theme === "dark" ? "Tema claro" : "Tema escuro";
       button.setAttribute("aria-label", label);
-      const text = button.querySelector("[data-theme-label]");
-      if (text) text.textContent = label;
     });
     document.querySelectorAll("[data-zoom-value]").forEach(element => { element.value = zoom + "%"; });
     document.querySelectorAll("[data-zoom=decrease]").forEach(element => { element.disabled = zoom === levels[0]; });

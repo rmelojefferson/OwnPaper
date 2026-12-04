@@ -2,9 +2,16 @@ from uuid import uuid4
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
+from django.core.validators import MaxValueValidator, MinValueValidator, RegexValidator, URLValidator
 from django.db import models
 from django.db.models.functions import Lower
 from django.urls import reverse
+
+from config.color_palette import COR_PRIMARIA_PADRAO, COR_SECUNDARIA_PADRAO
+
+from . import padroes_site
+
+validar_cor_hex = RegexValidator(r"\A#[0-9a-fA-F]{6}\Z", "Informe uma cor no formato #RRGGBB.")
 
 
 class PerfilPainel(models.Model):
@@ -535,6 +542,17 @@ class Leitor(models.Model):
         constraints = [models.UniqueConstraint(Lower("email"), name="editorial_leitor_email_ci")]
 
 
+class IdentidadeLeitor(models.Model):
+    leitor = models.ForeignKey(Leitor, on_delete=models.CASCADE, related_name="identidades_externas")
+    provedor = models.CharField(max_length=16)
+    sujeito = models.CharField(max_length=255)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["provedor", "sujeito"], name="editorial_identidade_leitor_unica"),
+        ]
+
+
 class AcessoLeitor(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid4, editable=False)
     email = models.EmailField()
@@ -665,6 +683,7 @@ class SessaoQuiz(models.Model):
 
 class RespostaQuiz(models.Model):
     sessao = models.ForeignKey(SessaoQuiz, on_delete=models.CASCADE, related_name="respostas")
+    pergunta = models.ForeignKey(PerguntaQuiz, on_delete=models.SET_NULL, null=True, blank=True)
     indice = models.PositiveIntegerField()
     marcadas = models.JSONField(default=list)
     correta = models.BooleanField(null=True)
@@ -726,28 +745,123 @@ class Backup(models.Model):
 
 
 class ConfiguracaoSite(models.Model):
+    class Tema(models.TextChoices):
+        CLARO = "claro", "Claro"
+        ESCURO = "escuro", "Escuro"
+        SISTEMA = "sistema", "Preferência do dispositivo"
+
+    class PapelPDF(models.TextChoices):
+        A4 = "a4", "A4"
+        CARTA = "letter", "Carta"
+
+    class OrientacaoPDF(models.TextChoices):
+        RETRATO = "portrait", "Retrato"
+        PAISAGEM = "landscape", "Paisagem"
+
+    class FontePDF(models.TextChoices):
+        SERIFADA = "Times-Roman", "Serifada"
+        SEM_SERIFA = "Helvetica", "Sem serifa"
+
     nome_site = models.CharField(max_length=150, blank=True)
     titulo_home = models.CharField(max_length=255, blank=True)
     introducao_home = models.TextField(blank=True)
-    descricao_seo = models.CharField(max_length=300, blank=True)
+    descricao_seo = models.CharField(max_length=300, blank=True, default=padroes_site.DESCRICAO_OWNPAPER)
     rodape = models.TextField(blank=True)
     home_quantidade = models.PositiveSmallIntegerField(default=12)
+    home_recentes = models.BooleanField("Mostrar últimas publicações", default=True)
+    home_recentes_titulo = models.CharField("Título de últimas publicações", max_length=255, default="Últimas publicações", blank=True)
+    home_itens_por_pagina = models.PositiveSmallIntegerField("Últimas publicações por página", default=10)
+    home_carrossel = models.BooleanField("Mostrar carrossel", default=True)
+    home_carrossel_titulo = models.CharField("Título do carrossel", max_length=255, default="Publicações em destaque", blank=True)
+    home_carrossel_quantidade = models.PositiveSmallIntegerField("Itens no carrossel", default=3)
+    home_carrossel_intervalo = models.PositiveSmallIntegerField("Segundos entre slides", default=5)
+    home_destaques = models.BooleanField("Mostrar destaques", default=True)
+    home_destaques_titulo = models.CharField("Título dos destaques", max_length=255, default="Destaques", blank=True)
+    home_destaques_quantidade = models.PositiveSmallIntegerField("Itens nos destaques", default=2)
+    paleta_cor_1 = models.CharField("Cor primária", max_length=7, default=COR_PRIMARIA_PADRAO, validators=[validar_cor_hex])
+    paleta_cor_2 = models.CharField("Cor secundária", max_length=7, default=COR_SECUNDARIA_PADRAO, validators=[validar_cor_hex])
+    tema_padrao_site = models.CharField("Tema padrão", max_length=7, choices=Tema.choices, default=Tema.CLARO)
+    pdf_papel = models.CharField("Papel", max_length=6, choices=PapelPDF.choices, default=PapelPDF.A4)
+    pdf_orientacao = models.CharField("Orientação", max_length=9, choices=OrientacaoPDF.choices, default=OrientacaoPDF.RETRATO)
+    pdf_fonte = models.CharField("Fonte", max_length=11, choices=FontePDF.choices, default=FontePDF.SERIFADA)
+    pdf_tamanho_fonte = models.PositiveSmallIntegerField("Tamanho do texto (pt)", default=11,
+                                                        validators=[MinValueValidator(9), MaxValueValidator(16)])
+    pdf_margem_vertical = models.PositiveSmallIntegerField("Margens superior e inferior (mm)", default=20,
+                                                           validators=[MinValueValidator(5), MaxValueValidator(45)])
+    pdf_margem_horizontal = models.PositiveSmallIntegerField("Margens laterais (mm)", default=20,
+                                                             validators=[MinValueValidator(5), MaxValueValidator(45)])
+    logo_publico_claro = models.ForeignKey(
+        ArquivoMidia, verbose_name="Logo público no tema claro", related_name="+", blank=True, null=True,
+        on_delete=models.SET_NULL, limit_choices_to={"tipo": "imagem", "situacao": "aprovada", "confidencial": False},
+    )
+    logo_publico_escuro = models.ForeignKey(
+        ArquivoMidia, verbose_name="Logo público no tema escuro", related_name="+", blank=True, null=True,
+        on_delete=models.SET_NULL, limit_choices_to={"tipo": "imagem", "situacao": "aprovada", "confidencial": False},
+    )
+    logo_publico_adaptavel = models.ForeignKey(
+        ArquivoMidia, verbose_name="Logo com cor automática", related_name="+", blank=True, null=True,
+        on_delete=models.SET_NULL, limit_choices_to={"tipo": "imagem", "situacao": "aprovada", "confidencial": False,
+                                                    "content_type": "image/png"},
+    )
+    instagram_publico = models.URLField("URL do Instagram", blank=True, default=padroes_site.INSTAGRAM,
+                                      validators=[URLValidator(schemes=["https"])])
+    facebook_publico = models.URLField("URL do Facebook", blank=True, default=padroes_site.FACEBOOK,
+                                     validators=[URLValidator(schemes=["https"])])
+    acao_publica_rotulo = models.CharField("Texto do botão no cabeçalho", max_length=48, blank=True)
+    acao_publica_url = models.URLField("URL do botão no cabeçalho", blank=True, validators=[URLValidator(schemes=["https"])])
+    acao_publica_no_logo = models.BooleanField("Usar esta URL no logo", default=False)
     paginas_funcionais = models.JSONField(default=dict, blank=True)
     modo_manutencao = models.BooleanField(default=False)
     mensagem_manutencao = models.CharField(max_length=250, blank=True)
-    apoio_ativo = models.BooleanField(default=False)
+    apoio_ativo = models.BooleanField(default=True)
     apoio_texto = models.TextField(blank=True)
+    apoio_pix_ativo = models.BooleanField("Mostrar Pix no site", default=False)
     apoio_pix = models.CharField(max_length=250, blank=True)
-    apoio_pagseguro = models.URLField(blank=True)
+    apoio_pix_codigo = models.CharField("Pix Copia e Cola", max_length=512, blank=True)
+    apoio_pix_qr = models.ForeignKey(ArquivoMidia, blank=True, null=True, on_delete=models.SET_NULL, related_name="+")
+    apoio_pagseguro = models.URLField(blank=True, default=padroes_site.PAGBANK)
+    apoio_pagseguro_ativo = models.BooleanField("Mostrar PagBank no site", default=True)
+    apoio_paypal = models.URLField("Link do PayPal", blank=True, default=padroes_site.PAYPAL)
+    apoio_paypal_ativo = models.BooleanField("Mostrar PayPal no site", default=True)
+    apoio_buymeacoffee = models.URLField("Link do Buy Me a Coffee", blank=True, default=padroes_site.BUY_ME_A_COFFEE)
+    apoio_buymeacoffee_ativo = models.BooleanField("Mostrar Buy Me a Coffee no site", default=True)
+    apoio_apoiase = models.URLField("Link da APOIA.se", blank=True, default=padroes_site.APOIA_SE)
+    apoio_apoiase_ativo = models.BooleanField("Mostrar APOIA.se no site", default=True)
+    apoio_kofi = models.URLField("Link do Ko-fi", blank=True, default=padroes_site.KO_FI)
+    apoio_kofi_ativo = models.BooleanField("Mostrar Ko-fi no site", default=True)
     apoio_bitcoin = models.CharField(max_length=120, blank=True)
+    apoio_bitcoin_ativo = models.BooleanField("Mostrar Bitcoin no site", default=False)
     apoio_ethereum = models.CharField(max_length=120, blank=True)
+    apoio_ethereum_ativo = models.BooleanField("Mostrar Ethereum no site", default=False)
     apoio_link = models.URLField(blank=True)
+    apoio_link_ativo = models.BooleanField("Mostrar link adicional no site", default=False)
 
     class Meta:
         constraints = [models.CheckConstraint(condition=models.Q(pk=1), name="editorial_configuracao_unica")]
 
     def __str__(self):
         return self.nome_site or "Configuração do site"
+
+
+class DestaqueHome(models.Model):
+    class Tipo(models.TextChoices):
+        CARROSSEL = "carrossel", "Carrossel"
+        DESTAQUE = "destaque", "Destaques"
+
+    configuracao = models.ForeignKey(ConfiguracaoSite, on_delete=models.CASCADE, related_name="itens_home")
+    tipo = models.CharField(max_length=9, choices=Tipo.choices)
+    publicacao = models.ForeignKey(Publicacao, on_delete=models.CASCADE)
+    imagem = models.ForeignKey(ArquivoMidia, verbose_name="Imagem alternativa do carrossel",
+                               on_delete=models.SET_NULL, null=True, blank=True)
+    ordem = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        ordering = ["ordem", "pk"]
+        constraints = [
+            models.UniqueConstraint(fields=["configuracao", "tipo", "publicacao"], name="editorial_home_publicacao_por_tipo"),
+            models.CheckConstraint(condition=models.Q(tipo="carrossel") | models.Q(imagem__isnull=True),
+                                   name="editorial_home_imagem_carrossel"),
+        ]
 
 
 class ItemMenu(models.Model):
@@ -778,7 +892,7 @@ class Redirecionamento(models.Model):
 
 class VisitaPublica(models.Model):
     dia = models.DateField(db_index=True)
-    caminho = models.CharField(max_length=255)
+    caminho = models.CharField(max_length=500)
     visitante = models.CharField(max_length=64)
 
     class Meta:

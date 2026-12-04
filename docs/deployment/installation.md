@@ -1,118 +1,36 @@
 # Instalação com Docker
 
-Este é o caminho recomendado para instalar o OwnPaper em novas instâncias.
+O OwnPaper usa Docker Compose para iniciar PostgreSQL, migrar o banco, servir o Django e processar tarefas periódicas. A imagem inclui o editor compilado, os estáticos, FFmpeg e o conversor de SVG.
 
-## Requisitos
+## Instalação local
 
-- Docker e Docker Compose;
-- domínio apontando para o servidor;
-- proxy reverso HTTPS, como Nginx, Caddy ou Traefik;
-- conta SMTP para envio de e-mails;
-- espaço persistente para banco, mídia, mídia privada e backups;
-- opcionalmente, armazenamento WebDAV externo para cópias de backup fora do servidor.
+~~~bash
+git clone https://github.com/rmelojefferson/OwnPaper.git
+cd OwnPaper
+cp .env.native.example .env.native
+~~~
 
-## Subir a instalação local
+Preencha `OWNPAPER_NATIVE_SECRET_KEY` e `OWNPAPER_NATIVE_DB_PASSWORD` no arquivo privado. O exemplo permite acesso local por HTTP e envia e-mails ao console. Depois rode:
 
-```bash
-cp .env.example .env
-```
+~~~bash
+docker compose -f compose.native.yaml --env-file .env.native up -d --build
+docker compose -f compose.native.yaml --env-file .env.native exec web python manage.py createsuperuser
+docker compose -f compose.native.yaml --env-file .env.native ps
+~~~
 
-Edite `.env` e ajuste pelo menos:
+O site atende em `http://localhost:8000/` por padrão. O painel fica em `/admin/`. Entre com a conta criada, confirme o segundo fator TOTP e aceite os termos. As migrações preenchem a configuração inicial da marca, das redes e da página de apoio.
 
-```env
-DJANGO_SECRET_KEY=troque-por-uma-chave-longa
-DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1
-DATABASE_PASSWORD=troque-esta-senha
-OWNPAPER_SITE_NAME=OwnPaper
-OWNPAPER_SITE_HOSTNAME=localhost
-OWNPAPER_ADMIN_USERNAME=primeiro-admin
-OWNPAPER_ADMIN_EMAIL=admin@example.com
-OWNPAPER_ADMIN_PASSWORD=troque-esta-senha
-OWNPAPER_BOOTSTRAP=true
-```
+## Produção
 
-Suba os serviços:
+O Compose publica o aplicativo no endereço de loopback. Configure um [proxy HTTPS](https-reverse-proxy.md) e [ajuste o ambiente](configuration.md) para o domínio, cookies, origem CSRF e SMTP reais. Os volumes `database`, `media` e `backups` pertencem a esta instalação. Guarde cópias verificadas fora deles.
 
-```bash
-docker compose up -d --build
-```
+| Serviço | Função |
+| --- | --- |
+| `db` | PostgreSQL |
+| `migrations` | Aplica migrações do banco |
+| `web` | Gunicorn e Django |
+| `tarefas` | Publicações agendadas, e-mails, backups, retenção e privacidade |
 
-Acompanhe o log inicial:
+## Atualizar ou migrar
 
-```bash
-docker compose logs -f web
-```
-
-## Produção HTTPS
-
-Use `.env.production.example` como base:
-
-```bash
-cp .env.production.example .env
-```
-
-Ajuste domínio, SMTP, segredos, banco e opções de HTTPS.
-
-Depois suba:
-
-```bash
-docker compose up -d --build
-```
-
-Aplique o proxy reverso conforme [HTTPS e proxy reverso](https-reverse-proxy.md).
-
-## Bootstrap inicial
-
-O bootstrap cria estrutura mínima do Wagtail, páginas padrão, configurações do site, grupos de papéis e, opcionalmente, o primeiro admin.
-
-Para executar manualmente:
-
-```bash
-docker compose exec -T web python manage.py bootstrap_ownpaper
-```
-
-Para forçar atualização de valores gerenciados pelo bootstrap:
-
-```bash
-docker compose exec -T web python manage.py bootstrap_ownpaper --force
-```
-
-Use `--force` com cuidado em sites já configurados.
-
-## Validação pós-instalação
-
-```bash
-docker compose exec -T web python manage.py check
-docker compose exec -T web python manage.py makemigrations --check --dry-run
-docker compose exec -T web python manage.py collectstatic --noinput --dry-run
-docker compose exec -T web python manage.py validar_saude_operacional
-docker compose exec -T web python manage.py validar_producao_ownpaper --backup-latest
-```
-
-Para homologação completa:
-
-```bash
-docker compose exec -T web python manage.py homologar_ownpaper
-```
-
-## Serviços do Compose
-
-- `web`: aplicação Django/Wagtail via Gunicorn;
-- `scheduler`: tarefas periódicas de backup, retenção, privacidade e saúde operacional;
-- `db`: PostgreSQL;
-- `clamav`: antivírus para quarentena e sanitização de uploads;
-- `shlink` e `shlink-db`: opcionais, ativados por profile para links curtos.
-
-## Volumes importantes
-
-- estáticos: `OWNPAPER_STATIC_VOLUME`;
-- mídia pública: `OWNPAPER_MEDIA_VOLUME`;
-- mídia privada/quarentena: `OWNPAPER_PRIVATE_MEDIA_VOLUME`;
-- backups: `OWNPAPER_BACKUP_VOLUME`;
-- PostgreSQL: volume `ownpaper_postgres`.
-
-Não apague volumes sem backup validado.
-
-Se a instalação for acessada diretamente pela porta do container, sem proxy reverso servindo `/media/`, mantenha `OWNPAPER_SERVE_PUBLIC_MEDIA=true` no `.env`.
-
-Se Nginx/Apache/CDN servir `/media/`, use `OWNPAPER_SERVE_PUBLIC_MEDIA=false` e configure o proxy para apontar `DJANGO_MEDIA_URL` para `OWNPAPER_MEDIA_VOLUME`.
+Crie um backup e teste a nova imagem com os dados de uma instalação isolada. Em seguida, reconstrua os serviços e confirme a execução das migrações e a resposta das rotas [de homologação](homologacao-checklist.md). Quem mantém uma instalação Wagtail pode usar os exportadores e importadores do [guia de migração](../reconstrucao.md).

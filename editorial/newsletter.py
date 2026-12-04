@@ -18,6 +18,7 @@ from django.views.decorators.http import require_http_methods, require_safe
 
 from .auditoria import registrar
 from .contas import painel_required
+from . import turnstile
 from .html import sanitizar_html
 from .limites import consumir
 from .models import CampanhaNewsletter, EmailFila, EventoNewsletter, InscritoNewsletter
@@ -30,7 +31,7 @@ from .siteconfig import nome_site, pagina_funcional
 
 
 class SolicitarForm(forms.Form):
-    email = forms.EmailField(label="E-mail")
+    email = forms.EmailField(label="E-mail", max_length=254)
 
 
 class InscreverForm(SolicitarForm):
@@ -110,7 +111,7 @@ def publica(request):
         "inscrever": InscreverForm(request.POST if acao == "inscrever" else None, prefix="inscrever"),
         "cancelar": SolicitarForm(request.POST if acao == "cancelar" else None, prefix="cancelar"),
     }
-    if acao in formas and formas[acao].is_valid():
+    if acao in formas and formas[acao].is_valid() and turnstile.verificar(formas[acao], request, "newsletter_" + acao):
         _solicitar(request, acao, formas[acao].cleaned_data["email"])
         messages.success(request, "Se o endereço puder receber esta operação, você receberá um link por e-mail.")
         return redirect("editorial:newsletter")

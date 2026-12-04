@@ -1,11 +1,24 @@
-<section id="comentarios" class="card reading">
-  <h2>Comentários e avaliação</h2>
-  {% if total_avaliacoes %}<p>Nota {{ media_avaliacao|floatformat:1 }} de 5 · {{ total_avaliacoes }} avaliaç{{ total_avaliacoes|pluralize:"ão,ões" }}</p>{% endif %}
+<section id="comentarios" class="comentarios-publicacao">
+  <h2>Comentários</h2>
+  {% if comentario_form %}
+    <form method="post" action="{% url 'editorial:comentar' publicacao.slug %}" class="stack card" data-comentario-editor>
+      {% csrf_token %}
+      {{ comentario_form.as_p }}
+      <div><button class="button primary" type="submit">Enviar comentário</button></div>
+    </form>
+  {% elif comentarios_ativos %}
+    <div class="stack card" data-comentario-editor>
+      <label for="comentario-rascunho">Deixe sua mensagem</label>
+      <textarea id="comentario-rascunho" maxlength="4000" rows="4" data-comentario-rascunho></textarea>
+      <div><a class="button" data-acesso-leitor-abre href="{% url 'editorial:entrar_leitor' %}?next={{ publicacao.get_absolute_url|urlencode }}%23comentarios">Entrar</a></div>
+    </div>
+  {% endif %}
   {% for item in comentarios %}
-    <article class="card" id="comentario-{{ item.pk }}">
+    <article class="card comentario-publicado" id="comentario-{{ item.pk }}">
       <strong>{{ item.autor.nome|default:"Leitor" }}</strong>
       <br><small>{{ item.criado_em|date:"d/m/Y H:i" }}{% if item.resposta_a.estado == 'aprovado' %} · <a href="#comentario-{{ item.resposta_a_id }}">Em resposta a {{ item.resposta_a.autor.nome|default:"Leitor" }}</a>{% endif %}</small>
       <p class="preserve">{{ item.texto }}</p>
+      {% if comentarios_ativos %}<button type="button" class="button" data-responder-comentario="{{ item.pk }}" hidden="hidden">Responder</button>{% endif %}
     </article>
   {% empty %}
     {% if comentarios_ativos %}<p class="muted">Nenhum comentário publicado.</p>{% endif %}
@@ -18,24 +31,10 @@
     </nav>
   {% endif %}
   {% if leitor %}
-    {% if comentario_form %}
-      <form method="post" action="{% url 'editorial:comentar' publicacao.slug %}" class="stack">
-        {% csrf_token %}
-        {{ comentario_form.as_p }}
-        <div><button class="button primary" type="submit">Enviar comentário</button></div>
-      </form>
-    {% endif %}
-    <form method="post" action="{% url 'editorial:avaliar' publicacao.slug %}" class="filter">
-      {% csrf_token %}
-      {{ avaliacao_form.as_p }}
-      <button class="button" type="submit">Avaliar publicação</button>
-    </form>
     <form method="post" action="{% url 'editorial:sair_leitor' %}">
       {% csrf_token %}
       <input type="hidden" name="next" value="{{ publicacao.get_absolute_url }}">
       <button type="submit" class="link">Sair da conta de leitor</button>
     </form>
-  {% else %}
-    <a class="button" href="{% url 'editorial:entrar_leitor' %}?next={{ publicacao.get_absolute_url|urlencode }}">Acessar conta de leitor</a>
   {% endif %}
 </section>

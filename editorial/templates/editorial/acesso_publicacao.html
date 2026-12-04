@@ -1,0 +1,15 @@
+{% if form_acesso_leitor %}
+  {% url 'editorial:entrar_leitor' as acesso_url %}
+  {% with destino=publicacao.get_absolute_url|add:"#comentarios" %}
+    <dialog class="complemento-modal" data-acesso-leitor aria-labelledby="acesso-leitor-titulo">
+      <header class="complemento-modal-topo">
+        <h2 id="acesso-leitor-titulo">Acesso de leitor</h2>
+        <form method="dialog"><button class="button complemento-modal-fechar" aria-label="Fechar">×</button></form>
+      </header>
+      <div data-acesso-leitor-conteudo>
+        {% include "editorial/leitor_form.html" with form=form_acesso_leitor acao_leitor=acesso_url|add:"?modal=1" next=destino %}
+      </div>
+      <p role="status" data-acesso-leitor-estado hidden="hidden"></p>
+    </dialog>
+  {% endwith %}
+{% endif %}

@@ -1,0 +1,12 @@
+<div>
+  {{ campo.errors }}
+  {{ campo.label_tag }}
+  <div class="paleta-controle" data-paleta-campo="{{ tipo_cor }}" data-paleta-padrao="{{ cor_padrao }}">
+    {{ campo }}
+    <button type="button" class="paleta-abrir" id="{{ campo.auto_id }}_seletor" data-paleta-abrir aria-label="Escolher {{ campo.label|lower }}"
+      aria-haspopup="dialog" aria-controls="seletor-paleta" hidden="hidden"></button>
+    <output for="{{ campo.id_for_label }}"><code>{{ campo.value }}</code></output>
+    <input type="text" class="paleta-hex" data-paleta-hex aria-label="Código hexadecimal da {{ campo.label|lower }}"
+      spellcheck="false" autocomplete="off" maxlength="7" pattern="#[0-9a-fA-F]{6}" title="Formato #RRGGBB" required disabled hidden>
+  </div>
+</div>

@@ -1,5 +1,7 @@
 # Shlink no OwnPaper
 
+Este guia registra a integração da linha Wagtail. Veja a [arquitetura da edição Django](../reconstrucao.md).
+
 O OwnPaper já integra a API do Shlink para gerar links curtos de:
 
 - compartilhamento de publicações

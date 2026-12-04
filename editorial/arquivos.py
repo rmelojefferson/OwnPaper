@@ -49,6 +49,40 @@ def imagem(entrada, saida, extensao):
     return extensao_final, mime
 
 
+def validar_mascara(caminho):
+    try:
+        with Image.open(caminho) as origem:
+            if origem.format == "PNG" and origem.width * origem.height <= 35_000_000:
+                minimo, maximo = origem.convert("RGBA").getchannel("A").getextrema()
+                if minimo == 0 and maximo > 0:
+                    return
+    except (OSError, Image.DecompressionBombError):
+        pass
+    raise ValidationError("Para adaptar a cor, use um logo com fundo transparente.")
+
+
+def logo(entrada, saida, extensao, *, adaptavel=False):
+    if extensao == "svg":
+        if entrada.stat().st_size > 1024 * 1024:
+            raise ValidationError("O SVG deve ter até 1 MB.")
+        try:
+            vetor = entrada.read_text(encoding="utf-8-sig")
+            if "<!DOCTYPE" in vetor:
+                raise ValidationError("O SVG deve ser autocontido e sem declarações de entidades.")
+            with saida.open("wb") as destino:
+                # A entrada padrão deixa a origem sem URL base para carregar arquivos externos.
+                subprocess.run(["rsvg-convert", "--width", "800", "--height", "800", "--keep-aspect-ratio"],
+                               input=vetor.encode(), stdout=destino, stderr=subprocess.DEVNULL, timeout=6, check=True)
+        except (UnicodeError, OSError, subprocess.SubprocessError) as erro:
+            raise ValidationError("Não foi possível converter o SVG. Exporte o logo ou envie um PNG.") from erro
+        resultado = "png", "image/png"
+    else:
+        resultado = imagem(entrada, saida, extensao)
+    if adaptavel:
+        validar_mascara(saida)
+    return resultado
+
+
 def pdf(entrada, saida, extensao):
     bruto = entrada.read_bytes()
     if extensao != "pdf" or not bruto.startswith(b"%PDF-"):

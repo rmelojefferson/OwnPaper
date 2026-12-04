@@ -1,7 +1,11 @@
-<!doctype html>
-<html lang="{{ idioma_atual|default:"pt-BR" }}">
+{% load static %}<!doctype html>
+<html lang="{{ idioma_atual|default:"pt-BR" }}" data-site-publico data-tema-padrao="{{ site_config.tema_padrao_site|default:'claro' }}">
 <head>
   {% include "editorial/recursos.html" %}
+  <link rel="stylesheet" href="{% static 'editorial/publico.css' %}">
+  <link rel="stylesheet" href="{% static 'editorial/publicacoes.css' %}">
+  {% include "editorial/paleta_publica.html" with p=paleta_site only %}
+  <script defer src="{% static 'editorial/publico.js' %}"></script>
   <title>{% block title %}{{ site_name }}{% endblock %}</title>
   <link rel="alternate" type="application/rss+xml" title="{{ site_name }}" href="{% url 'editorial:rss' %}">
   {% block scripts %}{% endblock %}
@@ -13,38 +17,16 @@
     {% endif %}
   {% endblock %}
 </head>
-<body>
+<body class="public-site" id="topo">
   <a class="skip" href="#main">Pular para o conteúdo</a>
-  <header class="public-topbar">
-    {% url 'editorial:home' as marca_url %}
-    {% include "editorial/marca.html" %}
-    <nav aria-label="Navegação do site">
-      {% if menu_site %}
-        {% include "editorial/menu_publico.html" %}
-      {% else %}
-        <a href="{% url 'editorial:publicacoes' %}">Publicações</a>
-        <a href="{% url 'editorial:autores' %}">Autores</a>
-        <a href="{% url 'editorial:categorias' %}">Categorias</a>
-        <a href="{% url 'editorial:indexador' %}">Indexador</a>
-        <a href="{% url 'editorial:busca' %}">Busca</a>
-        {% if quiz_ativo %}<a href="{% url 'editorial:quiz_estudo' %}">Quiz</a>{% endif %}
-        {% if newsletter_ativa %}<a href="{% url 'editorial:newsletter' %}">Newsletter</a>{% endif %}
-        {% if submissoes_ativas %}<a href="{% url 'editorial:submissao_enviar' %}">Enviar proposta</a>{% endif %}
-        {% if site_config.apoio_ativo %}<a href="{% url 'editorial:apoio' %}">Apoio</a>{% endif %}
-        {% if contato_ativo %}<a href="{% url 'editorial:contato' %}">Contato</a>{% endif %}
-      {% endif %}
-    </nav>
-    {% include "editorial/controles.html" %}
-  </header>
-  <main class="public-main" id="main">
+  {% include "editorial/cabecalho_publico.html" %}
+  <main class="public-main{% block classe_main %}{% endblock %}" id="main">
     {% for message in messages %}<div class="notice {{ message.tags }}" role="status">{{ message }}</div>{% endfor %}
     {% block content %}{% endblock %}
   </main>
-  <footer class="public-footer richtext">
-    {% if rodape_site %}{{ rodape_site|safe }}{% endif %}
-    <a href="{% url 'editorial:preferencias_privacidade' %}">Preferências de cookies</a>
-  </footer>
-  {% if not consentimento_cookies and request.resolver_match.url_name != "preferencias_privacidade" %}
+  {% include "editorial/rodape_publico.html" %}
+  <a class="button public-top" href="#topo" data-public-top hidden="hidden"><span aria-hidden="true">↑</span> Topo</a>
+  {% if estatisticas_publicas and not consentimento_cookies and request.resolver_match.url_name != "preferencias_privacidade" and request.resolver_match.url_name != "cookies" %}
     {% include "editorial/consentimento.html" %}
   {% endif %}
 </body>

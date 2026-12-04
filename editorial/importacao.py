@@ -251,6 +251,7 @@ def _salvar_interacoes(publicacao, comentarios, avaliacoes, comentarios_revisao,
 def importar_publicacoes(dados):
     from .models import Avaliacao, Categoria, Comentario, ComentarioRevisao, HistoricoQuiz, Leitor, OpcaoQuiz, PerguntaQuiz
     from .models import Publicacao, Revisao, Tag
+    from .models import ConfiguracaoSite, DestaqueHome
 
     if dados.get("formato") != "ownpaper-publicacoes-v1":
         raise ValidationError("Formato de publicações desconhecido.")
@@ -305,6 +306,13 @@ def importar_publicacoes(dados):
     if any(item["tipo"] not in HistoricoQuiz.Tipo.values for item in historico_quiz):
         raise ValidationError("Tipo de registro do histórico de quiz desconhecido.")
     HistoricoQuiz.objects.bulk_create([HistoricoQuiz(**item) for item in historico_quiz], batch_size=500)
+
+    if dados.get("itens_home"):
+        config, _ = ConfiguracaoSite.objects.get_or_create(pk=1)
+        for dado in dados["itens_home"]:
+            item = DestaqueHome(configuracao=config, **dado)
+            item.full_clean()
+            item.save()
 
     with connection.cursor() as cursor:
         for sql in connection.ops.sequence_reset_sql(no_style(), modelos):

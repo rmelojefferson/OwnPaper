@@ -1,6 +1,13 @@
 {% extends "editorial/base_publica.html" %}
 {% load static %}
-{% block scripts %}<script defer src="{% static 'editorial/complementos.js' %}"></script>{% endblock %}
+{% block scripts %}
+  <link rel="stylesheet" href="{% static 'editorial/publicacao.css' %}">
+  <link rel="stylesheet" href="{% static 'editorial/complementos.css' %}">
+  <script defer src="{% static 'editorial/complementos.js' %}"></script>
+  <script defer src="{% static 'editorial/leitura_publica.js' %}"></script>
+  <script defer src="{% static 'editorial/participacao_publica.js' %}"></script>
+  {% if form_acesso_leitor %}{% include "editorial/turnstile_script.html" %}{% endif %}
+{% endblock %}
 {% block title %}{{ versao.seo_titulo|default:versao.titulo }} · {{ site_name }}{% endblock %}
 {% block meta %}
   <link rel="canonical" href="{{ canonical }}">
@@ -13,21 +20,75 @@
   {% if versao.seo_descricao %}<meta name="description" content="{{ versao.seo_descricao }}">{% endif %}
 {% endblock %}
 {% block content %}
-  <article class="reading">
-    {% if versao.categoria %}<a href="{{ versao.categoria.get_absolute_url }}">{{ versao.categoria.nome }}</a>{% endif %}
-    {% if idiomas|length > 1 %}
-      <nav class="actions" aria-label="Idiomas da publicação">
-        {% for idioma in idiomas %}
-          <a href="{% querystring idioma=idioma.codigo %}" hreflang="{{ idioma.codigo }}"{% if idioma.codigo == idioma_atual %} aria-current="true"{% endif %}>{{ idioma.rotulo }}</a>
-        {% endfor %}
-      </nav>
-    {% endif %}
-    <h1>{{ versao.titulo }}</h1>
-    <p class="muted"><time datetime="{{ publicacao.data_exibida|date:'c' }}">{{ publicacao.data_exibida|date:"d/m/Y" }}</time></p>
-    {% if versao.imagem_capa.situacao == 'aprovada' and not versao.imagem_capa.confidencial %}
-      <img class="capa" src="{% url 'editorial:midia_publica' versao.imagem_capa_id %}" alt="{{ versao.imagem_capa.titulo }}">
-    {% endif %}
-    {% include "editorial/texto_publicacao.html" %}
+  <article class="publicacao-artigo" data-leitura-publica data-texto-editorial>
+    <header>
+      <h1>{{ versao.titulo }}</h1>
+      <div class="publicacao-autoria">
+        {% with autores=versao.assinaturas %}
+          {% if autores %}
+            <div class="publicacao-autores" aria-label="Autores">
+              {% for autor in autores %}
+                <a href="{{ autor.get_absolute_url }}">
+                  {% if autor.foto.situacao == "aprovada" and not autor.foto.confidencial %}
+                    <img src="{% url 'editorial:midia_publica' autor.foto_id %}" alt="" width="56" height="56">
+                  {% else %}
+                    <span class="publicacao-autor-inicial" aria-hidden="true">{{ autor.assinatura_publica|first|upper }}</span>
+                  {% endif %}
+                  {{ autor.assinatura_publica }}
+                </a>
+              {% endfor %}
+            </div>
+          {% endif %}
+        {% endwith %}
+        <div class="publicacao-estatisticas">
+          {% if comentarios_ativos or comentarios.paginator.count %}
+            <a href="#comentarios" class="public-metrica" aria-label="{{ comentarios.paginator.count }} comentários">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 3h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 4v-4H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/></svg>
+              {{ comentarios.paginator.count }}
+            </a>
+          {% endif %}
+          {% if estatisticas_publicas %}
+            <span class="public-metrica" aria-label="{{ publicacao.total_visualizacoes|default_if_none:'0' }} {{ publicacao.total_visualizacoes|default_if_none:'0'|pluralize:'visualização,visualizações' }}" title="Visualizações com consentimento para estatísticas">
+              {% include "editorial/icone_visualizacoes.html" %} {{ publicacao.total_visualizacoes|default_if_none:"0" }}
+            </span>
+          {% endif %}
+        </div>
+      </div>
+      <div class="publicacao-metadados">
+        {% if publicacao.data_exibida %}
+          <span><strong>Publicado em:</strong> <time datetime="{{ publicacao.data_exibida|date:'c' }}">{{ publicacao.data_exibida|date:"d/m/Y" }}</time></span>
+        {% endif %}
+        <span><strong>Atualizado em:</strong> <time datetime="{{ versao.criada_em|date:'c' }}">{{ versao.criada_em|date:"d/m/Y" }}</time></span>
+        {% if versao.categoria %}<span><strong>Categoria:</strong> <a href="{{ versao.categoria.get_absolute_url }}">{{ versao.categoria.nome }}</a></span>{% endif %}
+        {% with tags=versao.tags.all %}
+          {% if tags %}<span class="publicacao-tags"><strong>Tags:</strong> {% for tag in tags %}<a href="{{ tag.get_absolute_url }}">{{ tag.nome }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</span>{% endif %}
+        {% endwith %}
+      </div>
+      {% if idiomas|length > 1 %}
+        <nav class="actions publicacao-idiomas" aria-label="Idiomas da publicação">
+          {% for idioma in idiomas %}
+            <a href="{% querystring idioma=idioma.codigo %}" hreflang="{{ idioma.codigo }}"{% if idioma.codigo == idioma_atual %} aria-current="true"{% endif %}>{{ idioma.rotulo }}</a>
+          {% endfor %}
+        </nav>
+      {% endif %}
+      <div class="publicacao-acoes">
+        <div class="actions publicacao-zoom" aria-label="Tamanho do texto" role="group" hidden="hidden">
+          <button class="button" type="button" data-fonte="diminuir" aria-label="Diminuir texto">A−</button>
+          <button class="button" type="button" data-fonte="restaurar" aria-label="Restaurar tamanho do texto">A</button>
+          <button class="button" type="button" data-fonte="aumentar" aria-label="Aumentar texto">A+</button>
+        </div>
+        {% include "editorial/compartilhar_publicacao.html" %}
+      </div>
+    </header>
+    <div class="publicacao-conteudo">
+      {% if versao.subtitulo %}<p class="publicacao-subtitulo">{{ versao.subtitulo }}</p>{% endif %}
+      {% if resumo %}<div class="publicacao-resumo richtext">{{ resumo|safe }}</div>{% endif %}
+      {% if versao.palavras_chave %}<p><strong>Palavras-chave:</strong> {{ versao.palavras_chave }}</p>{% endif %}
+      {% if versao.imagem_capa.situacao == 'aprovada' and not versao.imagem_capa.confidencial %}
+        <img class="capa publicacao-capa" src="{% url 'editorial:midia_publica' versao.imagem_capa_id %}" alt="{{ versao.imagem_capa.titulo }}">
+      {% endif %}
+      {% include "editorial/texto_publicacao.html" with cabecalho_publico=True %}
+    </div>
     {% if versao.anexos.all %}
       <ul>
         {% for arquivo in versao.anexos.all %}
@@ -39,16 +100,20 @@
         {% endfor %}
       </ul>
     {% endif %}
-    <p><a class="button" href="{% url 'editorial:publicacao_pdf' publicacao.pk %}{% if idioma_atual != 'pt-br' %}?idioma={{ idioma_atual }}{% endif %}">Abrir em PDF</a></p>
+    {% include "editorial/avaliacao_publicacao.html" %}
     {% if quiz_ativo and versao.quiz_habilitado %}
-      <p><a class="button" href="{% url 'editorial:quiz_publicacao' publicacao.slug %}">Responder ao quiz</a></p>
+      {% include "editorial/quiz_na_publicacao.html" %}
     {% endif %}
-    {% if versao.tags.all %}
-      <ul>
-        {% for tag in versao.tags.all %}<li><a href="{{ tag.get_absolute_url }}">{{ tag.nome }}</a></li>{% endfor %}
-      </ul>
-    {% endif %}
+    {% include "editorial/complementos_leitura.html" %}
+    {% include "editorial/autores_publicacao.html" %}
   </article>
   {% if site_config.apoio_ativo %}<p class="reading"><a href="{% url 'editorial:apoio' %}">Apoiar a publicação</a></p>{% endif %}
   {% include "editorial/comentarios.html" %}
+  {% include "editorial/acesso_publicacao.html" %}
+  {% if relacionadas %}
+    <section class="comentarios-publicacao" aria-labelledby="publicacoes-relacionadas-titulo">
+      <h2 id="publicacoes-relacionadas-titulo">Publicações relacionadas</h2>
+      {% include "editorial/cartoes_publicacoes.html" with publicacoes=relacionadas %}
+    </section>
+  {% endif %}
 {% endblock %}

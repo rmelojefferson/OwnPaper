@@ -42,7 +42,7 @@ from wagtail.snippets.views.chooser import ChooseResultsView, ChooseView, Snippe
 from wagtail.snippets.views.snippets import SnippetViewSet
 from wagtail.contrib.settings.models import BaseSiteSetting, register_setting
 from .analytics import requisicao_ignorada_para_estatisticas
-from .color_palette import derive_palette, suggest_secondary
+from config.color_palette import derive_palette, suggest_secondary
 from .current_user import get_current_user
 from .storage import PrivatePendingMediaStorage, PrivateSubmissionStorage
 

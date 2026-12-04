@@ -18,7 +18,6 @@
       {% with atual=request.resolver_match.url_name %}
         <nav id="navegacao" aria-label="Menu principal">
           <a href="{% url 'editorial:painel' %}" {% if atual == 'painel' %}aria-current="page"{% endif %}>Visão geral</a>
-          <a href="{% url 'editorial:busca_painel' %}" {% if atual == 'busca_painel' %}aria-current="page"{% endif %}>Busca no painel</a>
           {% for grupo in grupos_painel %}
             <details class="side-group" name="grupos-painel"{% if grupo.atual %} open="open"{% endif %}>
               <summary>{{ grupo.rotulo }}</summary>

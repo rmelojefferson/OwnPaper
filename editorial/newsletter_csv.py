@@ -13,7 +13,8 @@ from django.views.decorators.http import require_http_methods, require_safe
 
 from .auditoria import registrar
 from .contas import painel_required
-from .indexador import _celula_segura, ler_csv
+from .exportacoes import celula_segura
+from .indexador import ler_csv
 from .models import EventoNewsletter, InscritoNewsletter
 
 COLUNAS = ("email", "origem", "ativo", "consentimento")
@@ -127,5 +128,5 @@ def exportar(request, *, modelo=False):
     else:
         for dados in InscritoNewsletter.objects.values_list(*COLUNAS).iterator():
             email, origem, ativo, consentimento = dados
-            writer.writerow([_celula_segura(email), _celula_segura(origem), int(ativo), int(consentimento)])
+            writer.writerow([celula_segura(email), celula_segura(origem), int(ativo), int(consentimento)])
     return resposta

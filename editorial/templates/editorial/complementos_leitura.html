@@ -1,0 +1,47 @@
+{% if complementos %}
+  {% for grupo in grupos_complementos %}
+    {% if grupo.itens %}
+      <section class="complementos" aria-labelledby="complementos-{{ grupo.tipo }}">
+        <h2 id="complementos-{{ grupo.tipo }}">{{ grupo.titulo }}</h2>
+        <ol>
+          {% for item in grupo.itens %}
+            <li id="{{ item.id }}" class="complemento" data-complemento-item data-tipo="{{ item.rotulo }}">
+              {% for alias in item.aliases %}<span id="{{ alias }}" class="complemento-alias" aria-hidden="true"></span>{% endfor %}
+              <div data-complemento-conteudo>
+                {% if item.marcadores or item.titulo or item.origens %}
+                  <p class="complemento-cabecalho">
+                    {% if item.marcadores %}<span data-complemento-numero>{{ item.marcadores|join:", " }}.</span>{% endif %}
+                    {% if item.titulo %}<strong>{{ item.titulo }}</strong>{% endif %}
+                    {% if item.origens %}
+                      <span class="complemento-retornos" data-complemento-retornos>
+                        {% for origem in item.origens %}
+                          <a href="#{{ origem }}" class="ancora-retorno-publicacao" data-retorno-complemento
+                             aria-label="Voltar à ocorrência {{ forloop.counter }}">↩{% if not forloop.first or not forloop.last %} {{ forloop.counter }}{% endif %}</a>
+                        {% endfor %}
+                      </span>
+                    {% endif %}
+                  </p>
+                {% endif %}
+                <div class="richtext">{{ item.texto_html|safe }}</div>
+                {% if item.url %}<p><a href="{{ item.url }}" target="_blank" rel="noopener noreferrer">Consultar fonte</a></p>{% endif %}
+              </div>
+            </li>
+          {% endfor %}
+        </ol>
+      </section>
+    {% endif %}
+  {% endfor %}
+  <div class="marcador-tooltip" id="previa-complemento" data-complemento-tooltip role="tooltip" hidden="hidden"></div>
+  <dialog class="complemento-modal" data-complemento-modal aria-labelledby="titulo-complemento-modal">
+    <header class="complemento-modal-topo">
+      <h2 id="titulo-complemento-modal"></h2>
+      <form method="dialog">
+        <button class="button complemento-modal-fechar" aria-label="Fechar" autofocus>×</button>
+      </form>
+    </header>
+    <div data-complemento-corpo></div>
+    <div class="complemento-modal-acoes">
+      <a href="#" data-complemento-ir>Ver no fim da publicação</a>
+    </div>
+  </dialog>
+{% endif %}

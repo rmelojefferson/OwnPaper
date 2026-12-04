@@ -1,0 +1,63 @@
+{% url 'editorial:home' as inicio_url %}
+{% if site_config.acao_publica_no_logo %}{% firstof site_config.acao_publica_url inicio_url as marca_url %}{% else %}{% firstof inicio_url as marca_url %}{% endif %}
+{% url 'editorial:busca' as busca_url %}
+<header class="public-topbar" data-public-header>
+  <div class="public-header-inner">
+    <button type="button" class="public-toggle" aria-label="Menu do site" aria-controls="public-menu" aria-expanded="false" hidden="hidden">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+    </button>
+    {% if logos_publicos.adaptavel %}
+      {% url 'editorial:midia_publica' logos_publicos.adaptavel.pk as mascara_url %}
+      <a class="brand public-brand-default" href="{{ marca_url }}" aria-label="{{ site_name }}">
+        <span class="brand-mark" aria-hidden="true" style="mask-image: url('{{ mascara_url }}'); -webkit-mask-image: url('{{ mascara_url }}')"></span>
+      </a>
+    {% elif logos_publicos %}
+      <a class="brand public-brand-image" href="{{ marca_url }}" aria-label="{{ site_name }}">
+        {% for tema, logo in logos_publicos.items %}
+          <img src="{% url 'editorial:midia_publica' logo.pk %}"{% if logos_publicos.claro and logos_publicos.escuro %} class="public-logo-{{ tema }}"{% endif %} alt="" width="140" height="72">
+        {% endfor %}
+      </a>
+    {% else %}
+      {% include "editorial/marca.html" %}
+    {% endif %}
+    <button type="button" class="public-toggle" aria-label="Buscar publicações" aria-controls="public-quick-search" aria-expanded="false" hidden="hidden">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
+    </button>
+    <form class="public-search" id="public-quick-search" action="{{ busca_url }}" method="get" role="search" aria-label="Busca rápida">
+      <input type="search" name="q" maxlength="250" aria-label="Pesquisar publicações" placeholder="Pesquisar no site" value="{{ consulta_publica|default:'' }}">
+      <button type="submit" class="button">Buscar</button>
+    </form>
+    <div class="public-nav-shade" data-public-menu-close hidden="hidden" aria-hidden="true"></div>
+    <nav class="public-nav" id="public-menu" aria-label="Navegação do site">
+      <button type="button" class="public-nav-close" data-public-menu-close><span aria-hidden="true">←</span> Voltar</button>
+      <a class="public-mobile-home" href="{{ inicio_url }}">Início</a>
+      <details class="menu-publico">
+        <summary>Busca avançada</summary>
+        <ul>
+          <li><a href="{{ busca_url }}?avancada=1#busca-avancada">Busca</a></li>
+          <li><a href="{% url 'editorial:tags' %}">Tags</a></li>
+          <li><a href="{% url 'editorial:categorias' %}">Categorias</a></li>
+          <li><a href="{% url 'editorial:autores' %}">Autores</a></li>
+          <li><a href="{% url 'editorial:indexador' %}">Indexador</a></li>
+        </ul>
+      </details>
+      {% if site_config.acao_publica_url and site_config.acao_publica_rotulo %}
+        <a href="{{ site_config.acao_publica_url }}" target="_blank" rel="noopener noreferrer">{{ site_config.acao_publica_rotulo }}</a>
+      {% endif %}
+      {% if menu_site %}
+        {% include "editorial/menu_publico.html" %}
+      {% else %}
+        <a href="{{ inicio_url }}#ultimas-publicacoes">Últimas Publicações</a>
+        <a href="{{ inicio_url }}#destaques">Destaques</a>
+        {% if newsletter_ativa %}<a href="{% url 'editorial:newsletter' %}">Newsletter</a>{% endif %}
+        {% if submissoes_ativas %}<a href="{% url 'editorial:submissao_enviar' %}">Enviar proposta</a>{% endif %}
+        {% if site_config.apoio_ativo %}<a href="{% url 'editorial:apoio' %}">Apoio</a>{% endif %}
+        {% if contato_ativo %}<a href="{% url 'editorial:contato' %}">Contato</a>{% endif %}
+      {% endif %}
+      <div class="public-mobile-tools">{% include "editorial/acoes_cabecalho_publico.html" %}</div>
+    </nav>
+    <div class="public-header-tools">
+      {% include "editorial/acoes_cabecalho_publico.html" %}
+    </div>
+  </div>
+</header>

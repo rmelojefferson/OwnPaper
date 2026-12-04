@@ -48,6 +48,18 @@ def _configuracao(site):
         "titulo_home": home.title,
         "home_quantidade": getattr(home, "quantidade_ultimas_publicacoes_home", 12),
     }
+    campos_home = {
+        "home_recentes": "mostrar_ultimas_publicacoes_home",
+        "home_recentes_titulo": "titulo_ultimas_publicacoes_home",
+        "home_itens_por_pagina": "itens_por_pagina_ultimas_home",
+        "home_carrossel": "mostrar_carrossel_home",
+        "home_carrossel_titulo": "titulo_carrossel_home",
+        "home_carrossel_quantidade": "quantidade_itens_carrossel_home",
+        "home_carrossel_intervalo": "tempo_transicao_carrossel_home",
+        "home_destaques": "mostrar_destaques_home",
+        "home_destaques_titulo": "titulo_destaques_home",
+    }
+    dados.update({campo: getattr(home, origem) for campo, origem in campos_home.items() if hasattr(home, origem)})
     if config:
         rodape = str(linebreaks(config.texto_rodape, autoescape=True))
         apoio = config.doacoes_descricao
@@ -55,6 +67,9 @@ def _configuracao(site):
             rodape += str(format_html("<p>{}</p>", config.copyright_texto))
         dados.update(
             descricao_seo=config.descricao_padrao,
+            paleta_cor_1=config.paleta_cor_1,
+            paleta_cor_2=config.paleta_cor_2,
+            tema_padrao_site=config.tema_padrao_site,
             rodape=rodape,
             modo_manutencao=config.modo_manutencao_ativo,
             mensagem_manutencao=config.modo_manutencao_mensagem,

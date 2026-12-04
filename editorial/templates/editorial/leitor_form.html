@@ -1,0 +1,29 @@
+<div data-acesso-leitor-etapa>
+  {% if etapa != 'codigo' and etapa != 'cadastro' and not vinculo_provedor and provedores_leitor %}
+    <div class="actions" aria-label="Provedores de acesso">
+      {% for provedor, rotulo in provedores_leitor.items %}
+        <form method="post" action="{% url 'editorial:oauth_leitor_iniciar' provedor %}">
+          {% csrf_token %}<input type="hidden" name="next" value="{{ next }}">
+          <button class="button" type="submit">Continuar com {{ rotulo }}</button>
+        </form>
+      {% endfor %}
+    </div>
+  {% endif %}
+  <p>{% if etapa == 'codigo' %}Informe o código recebido por e-mail. Ele expira em 15 minutos.{% elif etapa == 'cadastro' %}Seu e-mail foi confirmado. Escolha o nome que aparecerá nos seus comentários.{% elif vinculo_provedor %}Confirme seu e-mail uma vez para vincular o acesso pelo {{ vinculo_provedor }}.{% else %}Entre com um código por e-mail. No primeiro acesso, você poderá escolher um nome para exibição.{% endif %}</p>
+  <form class="stack" method="post" action="{{ acao_leitor }}" data-codigo-leitor>
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ next }}">
+    {% if etapa == 'codigo' or etapa == 'cadastro' %}
+      {{ form.as_p }}
+    {% else %}
+      {{ form.non_field_errors }}
+      <div>{{ form.email.as_field_group }}</div>
+      <div>
+        {{ form.consentimento.errors }}
+        <div class="leitor-consentimento">{{ form.consentimento }} {{ form.consentimento.label_tag }}</div>
+      </div>
+      {% include "editorial/turnstile.html" with acao_turnstile="entrar_leitor" %}
+    {% endif %}
+    <div><button class="button primary" type="submit">{% if etapa == 'codigo' %}Confirmar acesso{% elif etapa == 'cadastro' %}Concluir cadastro{% else %}Enviar código{% endif %}</button></div>
+  </form>
+</div>

@@ -1,0 +1,18 @@
+{% url 'editorial:quiz_publicacao' publicacao.slug as quiz_url %}
+<section class="quiz-publicacao" id="quiz-publicacao" aria-labelledby="quiz-publicacao-titulo" data-quiz-publicacao>
+  <h2 id="quiz-publicacao-titulo">Quiz de fixação</h2>
+  <div data-quiz-publicacao-etapa>
+    {% if quiz_requer_leitor and not leitor %}
+      <p>Entre para responder às perguntas e revisar as respostas ao final.</p>
+      <a class="button" data-acesso-leitor-abre href="{% url 'editorial:entrar_leitor' %}?next={{ publicacao.get_absolute_url|urlencode }}%23quiz-publicacao">Entrar para responder</a>
+    {% else %}
+      <form action="{{ quiz_url }}" method="post" data-quiz-form>
+        {% csrf_token %}
+        <p>Responda uma pergunta por vez e revise as que errou ao final.</p>
+        <button class="button" type="submit">Começar quiz</button>
+      </form>
+      {% include "editorial/quiz_acesso.html" %}
+    {% endif %}
+  </div>
+  <p data-quiz-estado role="status" hidden="hidden"></p>
+</section>

@@ -1,0 +1,48 @@
+{% extends "editorial/configuracao_base.html" %}
+{% load static %}
+{% block scripts_configuracao %}
+  <script defer src="{% static 'editorial/configuracao_home.js' %}"></script>
+{% endblock %}
+{% block configuracao_conteudo %}
+  <form class="stack config-home" method="post">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    <div class="card">{{ form.titulo_home.as_field_group }}</div>
+    {% for grupo in grupos %}
+      <section class="card stack" aria-labelledby="home-{{ grupo.tipo }}" data-home-grupo>
+        <h2 id="home-{{ grupo.tipo }}">{{ grupo.titulo }}</h2>
+        {% if grupo.tipo == 'carrossel' %}
+          <div>{{ form.home_carrossel.as_field_group }}</div>
+          <div class="home-opcoes">
+            <div>{{ form.home_carrossel_titulo.as_field_group }}</div>
+            <div>{{ grupo.quantidade.as_field_group }}</div>
+            <div>{{ form.home_carrossel_intervalo.as_field_group }}</div>
+          </div>
+        {% else %}
+          <div>{{ form.home_destaques.as_field_group }}</div>
+          <div class="home-opcoes">
+            <div>{{ form.home_destaques_titulo.as_field_group }}</div>
+            <div>{{ grupo.quantidade.as_field_group }}</div>
+          </div>
+        {% endif %}
+        <p class="muted">Escolha a publicação de cada posição. Posições vazias não aparecem no site.</p>
+        <div class="home-itens" data-home-itens>
+          {% for item in grupo.itens %}
+            {% include "editorial/item_home.html" with item=item titulo=grupo.titulo posicao=forloop.counter only %}
+          {% endfor %}
+        </div>
+        <template data-home-modelo>{% include "editorial/item_home.html" with item=grupo.modelo titulo=grupo.titulo only %}</template>
+      </section>
+    {% endfor %}
+    <section class="card stack" aria-labelledby="home-recentes">
+      <h2 id="home-recentes">Últimas publicações</h2>
+      <p class="muted">Preenchida automaticamente pela data de publicação, da mais recente à mais antiga.</p>
+      <div>{{ form.home_recentes.as_field_group }}</div>
+      <div class="home-opcoes">
+        <div>{{ form.home_recentes_titulo.as_field_group }}</div>
+        <div>{{ form.home_quantidade.as_field_group }}</div>
+      </div>
+    </section>
+    <div><button type="submit" class="button primary">Salvar página inicial</button></div>
+  </form>
+{% endblock %}

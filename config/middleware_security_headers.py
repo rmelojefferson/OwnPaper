@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.utils.deprecation import MiddlewareMixin
 
 
@@ -36,6 +37,9 @@ class OwnPaperSecurityHeadersMiddleware(MiddlewareMixin):
             "worker-src 'self' blob:",
         ]
     )
+    NATIVE_PUBLIC_CONTENT_SECURITY_POLICY = PUBLIC_CONTENT_SECURITY_POLICY.replace(
+        "script-src 'self' 'unsafe-inline' https:", "script-src 'self' https://challenges.cloudflare.com",
+    ) + "; form-action 'self' https://accounts.google.com https://orcid.org"
 
     PERMISSIONS_POLICY = ", ".join(
         [
@@ -63,6 +67,8 @@ class OwnPaperSecurityHeadersMiddleware(MiddlewareMixin):
             if path.startswith(("/admin/", "/account/"))
             else self.PUBLIC_CONTENT_SECURITY_POLICY
         )
+        if csp == self.PUBLIC_CONTENT_SECURITY_POLICY and settings.ROOT_URLCONF == "config.urls_native":
+            csp = self.NATIVE_PUBLIC_CONTENT_SECURITY_POLICY
         response.headers.setdefault("Content-Security-Policy", csp)
         response.headers.setdefault("Permissions-Policy", self.PERMISSIONS_POLICY)
         response.headers.setdefault("Cross-Origin-Opener-Policy", "same-origin")

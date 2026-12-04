@@ -1,0 +1,5 @@
+<fieldset class="home-item" data-home-item>
+  <legend>{{ titulo }} <span data-home-posicao>{{ posicao }}</span></legend>
+  <div>{{ item.publicacao.as_field_group }}</div>
+  {% if item.imagem %}<div>{{ item.imagem.as_field_group }}</div>{% endif %}
+</fieldset>

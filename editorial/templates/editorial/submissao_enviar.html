@@ -1,5 +1,6 @@
 {% extends "editorial/base_publica.html" %}
 {% block title %}Enviar proposta · {{ site_name }}{% endblock %}
+{% block scripts %}{% include "editorial/turnstile_script.html" %}{% endblock %}
 {% block content %}
   <section class="card reading">
     <h1>Enviar proposta</h1>
@@ -7,6 +8,7 @@
     <form class="stack" method="post" enctype="multipart/form-data">
       {% csrf_token %}
       {{ form.as_p }}
+      {% include "editorial/turnstile.html" with acao_turnstile="submissao" %}
       <div><button type="submit" class="button primary">Enviar proposta</button></div>
     </form>
   </section>

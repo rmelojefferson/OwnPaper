@@ -1,16 +1,40 @@
-<div class="publications">
+<div class="home-lista-publicacoes{% if arquivo %} publicacoes-arquivo{% endif %}">
   {% for item in publicacoes %}
-    {% with versao=item.versao_publica %}
-      <article class="card">
-        {% if versao.categoria %}<a href="{{ versao.categoria.get_absolute_url }}">{{ versao.categoria.nome }}</a>{% endif %}
-        <h2><a href="{{ item.get_absolute_url }}">{{ versao.titulo }}</a></h2>
-        {% if versao.subtitulo %}<p>{{ versao.subtitulo }}</p>{% endif %}
-        {% with autores=versao.assinaturas %}
-{% if autores %}
-  <p>{% for autor in autores %}<a href="{{ autor.get_absolute_url }}">{{ autor.assinatura_publica }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</p>
-{% endif %}
-{% endwith %}
-        <time datetime="{{ item.data_exibida|date:'c' }}">{{ item.data_exibida|date:"d/m/Y" }}</time>
+    {% with versao=item.versao_publica capa=item.versao_publica.imagem_capa %}
+      <article class="home-card-publicacao">
+        {% if capa.situacao == "aprovada" and not capa.confidencial %}
+          <a class="home-card-miniatura" href="{{ item.get_absolute_url }}" tabindex="-1" aria-hidden="true">
+            <img src="{% url 'editorial:midia_publica' capa.pk %}" alt="" loading="lazy" width="180" height="101">
+          </a>
+        {% endif %}
+        <div class="home-card-conteudo">
+          {% if request.resolver_match.url_name == "home" %}
+            <h3><a href="{{ item.get_absolute_url }}">{{ versao.titulo }}</a></h3>
+          {% else %}
+            <h2><a href="{{ item.get_absolute_url }}">{{ versao.titulo }}</a></h2>
+          {% endif %}
+          <div class="home-card-meta">
+            {% if item.data_exibida %}
+              <div>Publicado em <time datetime="{{ item.data_exibida|date:'c' }}">{{ item.data_exibida|date:"d/m/Y" }}</time>
+                · Atualizado em <time datetime="{{ versao.criada_em|date:'c' }}">{{ versao.criada_em|date:"d/m/Y" }}</time>
+              </div>
+            {% endif %}
+            {% with autores=versao.assinaturas %}
+              {% if autores %}
+                <div>Por {% for autor in autores %}<a href="{{ autor.get_absolute_url }}">{{ autor.assinatura_publica }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</div>
+              {% endif %}
+            {% endwith %}
+            {% if arquivo and versao.categoria.situacao == 'aprovada' %}
+              <div><a href="{{ versao.categoria.get_absolute_url }}">{{ versao.categoria.nome }}</a></div>
+            {% endif %}
+          </div>
+          {% if estatisticas_publicas %}
+            <span class="public-metrica" aria-label="{{ item.total_visualizacoes|default_if_none:'0' }} {{ item.total_visualizacoes|default_if_none:'0'|pluralize:'visualização,visualizações' }}" title="Visualizações com consentimento para estatísticas">
+              {% include "editorial/icone_visualizacoes.html" %} {{ item.total_visualizacoes|default_if_none:"0" }}
+            </span>
+          {% endif %}
+        </div>
+        {% if arquivo and versao.resumo %}<p class="arquivo-resumo">{{ versao.resumo|striptags|truncatechars:320 }}</p>{% endif %}
       </article>
     {% endwith %}
   {% empty %}

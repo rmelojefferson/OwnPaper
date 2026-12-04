@@ -1,0 +1,196 @@
+.publicacao-artigo {
+  font-size: 1rem;
+  line-height: 1.65;
+}
+.publicacao-artigo h1 { margin-bottom: 1.2rem; line-height: 1.1; }
+.publicacao-autoria {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: .75rem 1rem;
+  margin-bottom: 1.05rem;
+}
+.publicacao-autores, .publicacao-estatisticas { display: flex; flex-wrap: wrap; gap: .85rem; }
+.publicacao-autores a { display: inline-flex; align-items: center; gap: .7rem; color: var(--text); }
+.publicacao-autores img, .publicacao-autor-inicial {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  object-fit: cover;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+}
+.publicacao-autor-inicial {
+  display: grid;
+  place-items: center;
+  background: var(--soft);
+  color: var(--link);
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+.publicacao-estatisticas .public-metrica {
+  align-items: flex-start;
+  color: var(--text);
+  font-size: .87rem;
+}
+.publicacao-estatisticas .public-metrica svg { width: 28px; height: 28px; }
+.publicacao-metadados {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem 1.15rem;
+  margin-bottom: 1rem;
+  color: var(--muted);
+  font-size: .94rem;
+}
+.publicacao-metadados strong { color: var(--text); }
+.publicacao-tags { flex-basis: 100%; }
+.publicacao-idiomas { margin-block: .35rem .85rem; font-size: .94rem; }
+.publicacao-idiomas [aria-current] { color: var(--text); font-weight: 700; }
+.publicacao-acoes {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .65rem 1.5rem;
+  margin-bottom: 1.2rem;
+}
+.publicacao-acoes .button {
+  width: 42px;
+  height: 42px;
+  border-radius: 11px;
+  padding: 0;
+  font-size: .87rem;
+}
+.publicacao-acoes svg { width: 1.1rem; height: 1.1rem; fill: currentColor; }
+.publicacao-link-status { flex-basis: 100%; margin: 0; font-size: .9rem; }
+.publicacao-conteudo { font-size: calc(1rem * var(--escala-publicacao, 1)); }
+.publicacao-conteudo .richtext { font-size: inherit; }
+.publicacao-corpo :is(h2, h3, h4, h5) { margin-block: 2rem .9rem; line-height: 1.22; }
+.publicacao-corpo h2 { font-size: 1.68em; }
+.publicacao-corpo h3 { font-size: 1.38em; }
+.publicacao-corpo :is(h4, h5) { font-size: 1.12em; }
+.publicacao-corpo :is(p, li), .publicacao-resumo { text-align: justify; hyphens: auto; }
+.publicacao-corpo blockquote { margin: 1.4rem 0; padding-inline-start: 1rem; border-inline-start: 3px solid var(--line); }
+.publicacao-corpo :is(img, video) {
+  display: block;
+  max-width: min(100%, 900px);
+  height: auto;
+  margin: 1.35rem auto;
+  border-radius: 12px;
+}
+.publicacao-corpo figure { margin: 1.35rem 0; }
+.publicacao-corpo figcaption { text-align: center; color: var(--muted); font-size: .9em; }
+.publicacao-subtitulo, .publicacao-resumo { font-style: italic; }
+.publicacao-resumo { margin-bottom: 1.35rem; }
+.publicacao-capa { width: 100%; border-radius: 12px; margin-block: 1.25rem; }
+.publicacao-artigo + #comentarios { margin-top: 2rem; }
+.publicacao-zoom-flutuante {
+  position: fixed;
+  z-index: 2;
+  inset: 12px auto auto max(10px, calc((100vw - var(--public-width)) / 2 - 56px));
+  flex-direction: column;
+  gap: .4rem;
+}
+.publicacao-zoom-flutuante .button {
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  padding: 0;
+  font-size: .87rem;
+}
+
+@media (max-width: 640px) {
+  .publicacao-autoria { display: grid; }
+  .publicacao-metadados { display: grid; }
+  .publicacao-compartilhar { flex-basis: 100%; }
+}
+
+.avaliacao-publicacao, .quiz-publicacao, .autores-publicacao-dados, .comentarios-publicacao {
+  margin-block: 2rem;
+}
+.quiz-publicacao h2, .autores-publicacao-dados h2, .comentarios-publicacao h2 {
+  font-size: 1.2rem;
+  margin-bottom: .85rem;
+}
+.avaliacao-publicacao { padding-block: .85rem; border-block: 1px solid var(--line); }
+.avaliacao-resumo { color: var(--muted); font-size: .92rem; }
+.avaliacao-resumo span { margin-inline: .25rem; }
+.avaliacao-estrelas { display: flex; align-items: center; gap: .18rem; margin-block: .25rem; }
+.avaliacao-estrela {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: color-mix(in srgb, var(--muted) 35%, var(--surface));
+  font-size: clamp(1.85rem, 4vw, 2.25rem);
+  line-height: 1.25;
+}
+.avaliacao-estrela-cor {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--preenchimento-estrela, 0%);
+  overflow: hidden;
+  color: #966014;
+}
+:root[data-theme="dark"] .avaliacao-estrela-cor { color: #f5bb55; }
+.avaliacao-acoes { display: flex; align-items: center; gap: .65rem; }
+.avaliacao-acoes output, .avaliacao-acoes span { color: var(--muted); font-size: .95rem; }
+
+.quiz-etapa { margin-bottom: 1rem; }
+.quiz-pergunta { border: 0; margin: 0; padding: 0; }
+.quiz-pergunta legend { margin: 0 0 .75rem; padding: 0; font-weight: 700; }
+.quiz-pergunta label {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  margin: 0;
+  padding: .65rem .8rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  cursor: pointer;
+}
+.quiz-pergunta label:has(input:checked) { background: var(--accent); border-color: var(--focus); }
+.quiz-etapa summary { margin-block: .75rem; cursor: pointer; color: var(--link); }
+.quiz-revisao .card { margin-bottom: .65rem; }
+.quiz-feedback {
+  margin-bottom: 1rem;
+  padding: .62rem .85rem;
+  border-inline-start: 3px solid var(--brand);
+  background: var(--soft);
+}
+.quiz-feedback p { margin: .25rem 0 0; }
+.quiz-indicador {
+  display: grid;
+  place-items: center;
+  width: 8rem;
+  height: 8rem;
+  margin: 1rem auto;
+  border-radius: 50%;
+  background: conic-gradient(var(--brand) var(--acerto), var(--line) 0);
+}
+.quiz-indicador strong {
+  display: grid;
+  place-items: center;
+  width: 6.25rem;
+  height: 6.25rem;
+  border-radius: 50%;
+  background: var(--surface);
+  font-size: 1.4rem;
+}
+.publicacao-autor-card, .comentario-publicado, .comentarios-publicacao [data-comentario-editor] { margin-bottom: .9rem; }
+.publicacao-autor-card header { display: flex; align-items: center; gap: .85rem; }
+.publicacao-autor-card img, .publicacao-autor-card .publicacao-autor-inicial {
+  width: 72px;
+  height: 72px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  object-fit: cover;
+}
+.publicacao-autor-card h3, .publicacao-autor-card header p { margin: 0 0 .3rem; }
+.publicacao-autor-card > p { margin: .65rem 0 0; }
+.comentario-publicado > p { margin-top: .45rem; }
+[data-acesso-leitor-estado], [data-quiz-estado] { color: var(--alert-ink); }

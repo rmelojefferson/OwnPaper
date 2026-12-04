@@ -1,26 +1,40 @@
 {% extends "editorial/base_publica.html" %}
+{% load static %}
 {% block title %}{% firstof pagina_funcional.seo_titulo pagina_funcional.titulo titulo %} · {{ site_name }}{% endblock %}
+{% block classe_main %} public-main-referencia{% endblock %}
+{% block scripts %}<link rel="stylesheet" href="{% static 'editorial/busca_publica.css' %}">{% endblock %}
 {% block content %}
   <header class="page-head"><h1>{{ pagina_funcional.titulo|default:titulo }}</h1></header>
   {% include "editorial/introducao_pagina.html" %}
-  <form class="card stack" method="get" role="search">
-    {{ form.as_p }}
-    <details>
-      <summary>Combinar termos</summary>
+  <form class="card busca-filtros" method="get" role="search" aria-label="Filtrar registros do indexador">
+    {{ form.q.as_field_group }}
+    <details class="busca-avancada"{% if avancada %} open="open"{% endif %}>
+      <summary>Busca avançada</summary>
       {% include "editorial/termos_busca.html" %}
     </details>
-    <div><button class="button primary" type="submit">Pesquisar</button></div>
+    <div class="busca-filtros-grade">
+      <div>{{ form.ano_inicial.as_field_group }}</div>
+      <div>{{ form.ano_final.as_field_group }}</div>
+      <div>{{ form.ordenar.as_field_group }}</div>
+    </div>
+    <div><button class="button primary" type="submit">Buscar</button></div>
   </form>
-  <div class="page-head">
-    <h2>Registros</h2>
-    <a class="button" href="{% url 'editorial:indexador_exportar' indexador_slug %}{% if querystring %}?{{ querystring }}{% endif %}">Exportar resultados em CSV</a>
+  <p class="busca-aviso">A busca usa o termo informado para localizar conteúdos relacionados.</p>
+  <div class="actions busca-exportacoes">
+    {% url 'editorial:indexador_exportar' indexador_slug as exportar %}
+    <a class="button" href="{{ exportar }}{% querystring escopo='resultados' page=None %}">Exportar resultados em CSV</a>
+    <a class="button" href="{{ exportar }}?escopo=todos">Exportar toda a base em CSV</a>
   </div>
-  <div class="publications">
+  <div class="busca-resultados">
     {% for item in pagina %}
-      <article class="card">
-        <h3><a href="{{ item.get_absolute_url }}">{{ item.titulo }}</a></h3>
-        {% if item.ano_publicacao %}<p>{{ item.ano_publicacao }}</p>{% endif %}
+      <article>
+        <h2><a href="{{ item.get_absolute_url }}">{{ item.titulo }}</a></h2>
+        <div class="muted busca-resultado-meta">
+          {% if item.ano_publicacao %}<span>{{ item.ano_publicacao }}</span>{% endif %}
+          {% if item.dados_editoriais %}<span> · {{ item.dados_editoriais }}</span>{% endif %}
+        </div>
         {% for autor in item.autores.all %}<span>{{ autor.nome }}{% if not forloop.last %}; {% endif %}</span>{% endfor %}
+        {% if item.resumo %}<p>{{ item.resumo|striptags|truncatechars:300 }}</p>{% endif %}
       </article>
     {% empty %}<p class="muted">{{ pagina_funcional.mensagem_sem_resultados|default:"Nenhum registro encontrado." }}</p>{% endfor %}
   </div>

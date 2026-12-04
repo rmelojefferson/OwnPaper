@@ -1,0 +1,27 @@
+<section class="home-secao" {% if not destaques %}id="destaques"{% endif %} data-carrossel data-intervalo="{{ site_config.home_carrossel_intervalo }}" aria-labelledby="titulo-do-carrossel">
+  <h2 class="public-visualmente-oculto" id="titulo-do-carrossel">{{ site_config.home_carrossel_titulo|default:"Publicações em destaque" }}</h2>
+  <div class="home-carrossel-janela">
+    <div data-slides>
+      {% for item in carrossel %}
+        {% with publicacao=item.publicacao versao=item.publicacao.versao_publica imagem=item.imagem %}
+          <article class="carrossel-item" data-slide>
+            <a class="carrossel-link" href="{{ publicacao.get_absolute_url }}">
+              {% if imagem.situacao == "aprovada" and not imagem.confidencial %}
+                <img src="{% url 'editorial:midia_publica' imagem.pk %}" alt=""{% if not forloop.first %} loading="lazy"{% endif %} width="1040" height="420">
+              {% endif %}
+              <span class="carrossel-titulo">{{ versao.titulo }}</span>
+            </a>
+          </article>
+        {% endwith %}
+      {% endfor %}
+    </div>
+    {% if carrossel|length > 1 %}
+      <div class="carrossel-controles" data-carrossel-controles hidden="hidden">
+        <button type="button" class="carrossel-seta" data-carrossel-anterior aria-label="Anterior">‹</button>
+        <span class="public-visualmente-oculto" data-slide-indice></span>
+        <button type="button" class="carrossel-seta" data-carrossel-proximo aria-label="Próximo">›</button>
+        {% if site_config.home_carrossel_intervalo %}<button type="button" class="carrossel-reproducao" data-carrossel-reproduzir>Pausar</button>{% endif %}
+      </div>
+    {% endif %}
+  </div>
+</section>

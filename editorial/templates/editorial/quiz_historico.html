@@ -1,0 +1,26 @@
+{% extends "editorial/base_publica.html" %}
+{% block title %}Meu desempenho · {{ site_name }}{% endblock %}
+{% block meta %}<meta name="robots" content="noindex,nofollow">{% endblock %}
+{% block classe_main %} public-main-referencia{% endblock %}
+{% block content %}
+  <h1>Meu desempenho</h1>
+  <section class="card public-formulario">
+    <h2>Posição no ranking</h2>
+    {% if posicao %}<p><strong>{{ posicao }}º lugar</strong> · {{ pontos }} {% if pontos == 1 %}pergunta distinta acertada{% else %}perguntas distintas acertadas{% endif %}</p>
+    {% else %}<p>Sua posição aparece depois que você acerta a primeira pergunta em uma sessão salva.</p>{% endif %}
+    <p class="muted">Cada pergunta conta uma vez. Leitores com a mesma pontuação dividem a posição.</p>
+  </section>
+  <h2>Histórico de quizzes</h2>
+  <ul>
+    {% for sessao in pagina %}
+      <li><a href="{% url 'editorial:quiz_sessao' sessao.pk %}">{{ sessao.titulo }}</a> · {{ sessao.finalizada_em|date:'d/m/Y' }} · {{ sessao.acertos }} acerto{{ sessao.acertos|pluralize }}</li>
+    {% empty %}<li>Você ainda não tem sessões salvas.</li>{% endfor %}
+  </ul>
+  {% include "editorial/paginacao.html" %}
+  <p><a href="{% url 'editorial:quiz_estudo' %}">Voltar ao quiz</a></p>
+  <form method="post" action="{% url 'editorial:sair_leitor' %}">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{% url 'editorial:quiz_estudo' %}">
+    <button type="submit" class="button">Sair da conta de leitor</button>
+  </form>
+{% endblock %}

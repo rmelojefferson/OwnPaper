@@ -187,10 +187,9 @@ def _secoes(request, dados):
     site = site_do_request(request)
     config = site.configuracao
     home = config.titulo_home if config else ""
-    introducao = config.introducao_home if config else ""
     definidos = config.paginas_funcionais if config else {}
     secoes = [
-        ("home", "Início", {"titulo": home or "Início", "introducao": introducao, "seo_titulo": site.nome}),
+        ("home", "Início", {"titulo": home or "Início", "seo_titulo": site.nome}),
         ("publicacoes", "Publicações", definidos.get("publicacoes", {})),
         ("indexador", "Indexador", definidos.get("indexador", {})),
         ("autores", "Autores", {}), ("categorias", "Categorias", {}), ("tags", "Tags", {}),

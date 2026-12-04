@@ -1,0 +1,32 @@
+<style>
+  :root[data-site-publico] {
+    --back: {{ p.light_bg }};
+    --surface: {{ p.light_surface }};
+    --soft: {{ p.surface_tint }};
+    --text: {{ p.light_text }};
+    --muted: {{ p.light_muted }};
+    --line: {{ p.light_border }};
+    --input-line: {{ p.light_muted }};
+    --link: {{ p.light_link }};
+    --brand: {{ p.light_accent }};
+    --on-brand: {{ p.light_button_hover_text }};
+    --focus: {{ p.light_accent }};
+    --accent: {{ p.surface_tint }};
+    --logo: {{ p.light_logo }};
+  }
+  :root[data-site-publico][data-theme="dark"] {
+    --back: {{ p.dark_bg }};
+    --surface: {{ p.dark_surface }};
+    --soft: color-mix(in srgb, var(--surface) 86%, var(--text));
+    --text: {{ p.dark_text }};
+    --muted: {{ p.dark_muted }};
+    --line: {{ p.dark_border }};
+    --input-line: {{ p.dark_muted }};
+    --link: {{ p.dark_link }};
+    --brand: {{ p.dark_accent }};
+    --on-brand: {{ p.dark_button_hover_text }};
+    --focus: {{ p.dark_accent }};
+    --accent: color-mix(in srgb, var(--surface) 72%, var(--brand));
+    --logo: {{ p.dark_accent }};
+  }
+</style>

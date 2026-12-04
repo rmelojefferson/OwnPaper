@@ -1,7 +1,32 @@
+from django.conf import settings
 from django.db.models import Exists, OuterRef, Q
-from django.db.models.functions import Coalesce, TruncDate
+from django.db.models.functions import Coalesce, Lower, TruncDate
+from django.urls import reverse
+from django.utils.html import strip_tags
 
-from .models import Autor, Coautoria, VersaoPublicacao
+from .exportacoes import resposta_csv
+from .models import Autor, Categoria, Coautoria, Tag, VersaoPublicacao
+
+
+ORDENACOES = {
+    "recentes": ("-data_exibida", "-publicada_em", "-pk"),
+    "antigos": ("data_exibida", "publicada_em", "pk"),
+    "titulo_az": (Lower("versao_publica__titulo").asc(), "pk"),
+    "titulo_za": (Lower("versao_publica__titulo").desc(), "pk"),
+}
+
+
+def itens_publicados(publicacoes, tipo):
+    if tipo == "autor":
+        autores = publicacoes.order_by().values("versao_publica__autor_id")
+        coautores = Coautoria.objects.filter(
+            versao_id__in=publicacoes.order_by().values("versao_publica_id"),
+            estado=Coautoria.Estado.CONFIRMADA,
+        ).values("autor_id")
+        return Autor.objects.filter(Q(pk__in=autores) | Q(pk__in=coautores)).select_related("usuario", "foto")
+    modelo, relacao = {"categoria": (Categoria, "categoria"), "tag": (Tag, "tags")}[tipo]
+    ids = publicacoes.order_by().values(f"versao_publica__{relacao}__pk")
+    return modelo.objects.filter(pk__in=ids, situacao=modelo.Situacao.APROVADA)
 
 
 def autores_com_termo(termo):
@@ -17,8 +42,7 @@ def autores_com_termo(termo):
     return Autor.objects.filter(por_nome | por_username | Q(slug__icontains=termo) | Q(orcid__icontains=termo))
 
 
-def _em_autores(termo):
-    autores = autores_com_termo(termo)
+def _em_autores(autores):
     coautoria = Coautoria.objects.filter(
         versao_id=OuterRef("versao_publica_id"), autor__in=autores, estado=Coautoria.Estado.CONFIRMADA,
     )
@@ -39,7 +63,7 @@ def publicacoes_com_termo(termo):
         | Q(versao_publica__complementos__icontains=termo)
         | Q(versao_publica__categoria__nome__icontains=termo)
         | Q(Exists(tags))
-        | _em_autores(termo)
+        | _em_autores(autores_com_termo(termo))
     )
 
 
@@ -72,7 +96,10 @@ def filtrar(publicacoes, dados, termos):
     if filtro is not None:
         publicacoes = publicacoes.filter(filtro)
     if dados.get("autor"):
-        publicacoes = publicacoes.filter(_em_autores(dados["autor"]))
+        autores = Autor.objects.filter(slug=dados["autor"])
+        if not autores.exists():
+            autores = autores_com_termo(dados["autor"])
+        publicacoes = publicacoes.filter(_em_autores(autores))
     if dados.get("categoria"):
         publicacoes = publicacoes.filter(versao_publica__categoria__slug=dados["categoria"])
     if dados.get("tag"):
@@ -87,4 +114,31 @@ def filtrar(publicacoes, dados, termos):
         publicacoes = publicacoes.filter(data_exibida__gte=inicio)
     if fim:
         publicacoes = publicacoes.filter(data_exibida__lte=fim)
-    return publicacoes.distinct()
+    return publicacoes.distinct().order_by(*ORDENACOES.get(dados.get("ordem"), ORDENACOES["recentes"]))
+
+
+COLUNAS_CSV = (
+    "Título", "Data de publicação", "Data de atualização", "Categoria", "Autores (nome completo)",
+    "Autores (ORCID)", "Tags", "Palavras-chave", "URL", "URL PDF", "Resumo",
+)
+
+
+def exportar_publicacoes(publicacoes):
+    def linhas():
+        for publicacao in publicacoes.iterator(chunk_size=250):
+            versao = publicacao.versao_publica
+            autores = versao.assinaturas
+            categoria = versao.categoria
+            yield (
+                versao.titulo, publicacao.data_exibida.strftime("%d/%m/%Y") if publicacao.data_exibida else "",
+                versao.criada_em.strftime("%d/%m/%Y"),
+                categoria.nome if categoria and categoria.situacao == Categoria.Situacao.APROVADA else "",
+                "; ".join(autor.assinatura_publica for autor in autores),
+                "; ".join(autor.orcid for autor in autores if autor.orcid),
+                "; ".join(tag.nome for tag in versao.tags.all() if tag.situacao == Tag.Situacao.APROVADA),
+                versao.palavras_chave, settings.PUBLIC_BASE_URL + publicacao.get_absolute_url(),
+                settings.PUBLIC_BASE_URL + reverse("editorial:publicacao_pdf", args=[publicacao.pk]) + "?idioma=pt-br",
+                strip_tags(versao.resumo),
+            )
+
+    return resposta_csv("publicacoes.csv", COLUNAS_CSV, linhas())

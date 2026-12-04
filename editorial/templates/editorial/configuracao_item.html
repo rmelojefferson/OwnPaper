@@ -1,7 +1,11 @@
-{% extends "editorial/base.html" %}
-{% block title %}{{ titulo }}{% endblock %}
-{% block content %}
-  <header class="page-head"><h1>{{ item|default:"Adicionar item" }}</h1><a href="{% url 'editorial:config_lista' tipo %}">{{ titulo }}</a></header>
+{% extends "editorial/configuracao_base.html" %}
+{% block configuracao_conteudo %}
+  <header class="page-head"><h2>{{ item|default:"Adicionar item" }}</h2><a href="{% url 'editorial:config_lista' tipo %}">Voltar para {{ titulo|lower }}</a></header>
+  {% if tipo == 'menu' %}
+    <p class="muted">O rótulo aparece no cabeçalho. Escolha um grupo para incluir este link em um submenu.</p>
+  {% else %}
+    <p class="muted">Informe o caminho antigo em Origem e a página de destino em Destino. Marque Permanente quando a mudança for definitiva.</p>
+  {% endif %}
   <div class="card">
     <form class="stack" method="post">
       {% csrf_token %}

@@ -1,12 +1,14 @@
 from django.conf import settings
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied, ValidationError
+from django.db import IntegrityError, transaction
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_http_methods, require_safe
 
 from . import busca as busca_publica
 from . import indexador
+from .auditoria import registrar
 from .contas import painel_required
 from .models import ImportacaoIndexador, RegistroIndexador
 from .paginacao import pagina_de
@@ -23,13 +25,14 @@ def _form_registros(request):
 def busca(request):
     form, registros = _form_registros(request)
     pagina = pagina_funcional(request, "indexador")
+    termos = busca_publica.termos_avancados(request.GET)
     return render(request, "editorial/indexador.html", {
         "form": form,
         "pagina": pagina_de(request, registros, tamanho=pagina.get("itens_por_pagina", 25)),
         "titulo": "Indexador", "pagina_funcional": pagina,
         "indexador_slug": settings.OWNPAPER_INDEXADOR_SLUG,
-        "querystring": request.GET.urlencode(),
-        "termos": busca_publica.termos_avancados(request.GET),
+        "termos": termos,
+        "avancada": any(termo for _, termo, _ in termos),
     })
 
 
@@ -53,7 +56,7 @@ def exportar(request, page_slug):
         query.clear()
     form = indexador.BuscaIndexadorForm(query)
     dados = form.cleaned_data if form.is_valid() else {}
-    return indexador.exportar(indexador.procurar(dados, query))
+    return indexador.exportar(indexador.procurar(dados, query), publico=True)
 
 
 def _checar_admin(request):
@@ -86,6 +89,34 @@ def painel_indexador(request):
         "pagina": pagina_de(request, RegistroIndexador.objects.all()),
         "importacoes": ImportacaoIndexador.objects.select_related("usuario")[:10],
     })
+
+
+@painel_required
+@require_http_methods(["GET", "POST"])
+def editar_registro(request, pk=None):
+    _checar_admin(request)
+    dados = request.POST if request.method == "POST" else None
+    with transaction.atomic():
+        if dados is not None:
+            indexador.bloquear_registros()
+        registro = get_object_or_404(RegistroIndexador, pk=pk) if pk else RegistroIndexador()
+        form = indexador.RegistroForm(dados, instance=registro)
+        autores = indexador.AutoresRegistroFormSet(dados, instance=registro)
+        if dados is not None and form.is_valid() and autores.is_valid():
+            try:
+                with transaction.atomic():
+                    if pk is None:
+                        registro.slug = indexador.slug_disponivel(form.cleaned_data["titulo"])
+                    form.save()
+                    autores.save()
+                    registrar("registro_indexador_editado" if pk else "registro_indexador_criado",
+                              usuario=request.user, alvo=registro)
+            except IntegrityError:
+                form.add_error(None, "Há um conflito com outro registro. Confira o DOI e tente novamente.")
+            else:
+                messages.success(request, "Registro bibliográfico salvo.")
+                return redirect("editorial:indexador_editar", pk=registro.pk)
+    return render(request, "editorial/indexador_editar.html", {"form": form, "autores": autores, "registro": registro})
 
 
 @painel_required

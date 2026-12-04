@@ -1,0 +1,20 @@
+<article class="card ficha-autor">
+  {% if autor.foto.situacao == 'aprovada' and not autor.foto.confidencial %}
+    <img class="ficha-autor-foto" src="{% url 'editorial:midia_publica' autor.foto_id %}" alt="" width="240" height="240" loading="lazy">
+  {% endif %}
+  <div class="ficha-autor-dados">
+    {% if perfil %}
+      <h1>{{ autor.assinatura_publica }}</h1>
+    {% else %}
+      <h2><a href="{{ autor.get_absolute_url }}">{{ autor.assinatura_publica }}</a></h2>
+    {% endif %}
+    {% if autor.mini_bio %}<p class="preserve">{{ autor.mini_bio }}</p>{% endif %}
+    {% if autor.orcid or autor.mastodon or autor.lattes_url %}
+      <div class="actions">
+        {% if autor.orcid %}<a href="https://orcid.org/{{ autor.orcid }}">ORCID</a>{% endif %}
+        {% if autor.lattes_url %}<a href="{{ autor.lattes_url }}">Lattes</a>{% endif %}
+        {% if autor.mastodon %}<a href="{{ autor.mastodon }}" rel="me">Mastodon</a>{% endif %}
+      </div>
+    {% endif %}
+  </div>
+</article>

@@ -15,9 +15,10 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_safe
 
 from .auditoria import registrar
+from . import turnstile
 from .contas import painel_required
 from .limites import consumir
-from .models import AcessoLeitor, Avaliacao, Comentario, EmailFila, HistoricoQuiz, InscritoNewsletter, Leitor, MensagemContato, PedidoPrivacidade, SessaoQuiz, Submissao
+from .models import AcessoLeitor, Avaliacao, Comentario, EmailFila, HistoricoQuiz, IdentidadeLeitor, InscritoNewsletter, Leitor, MensagemContato, PedidoPrivacidade, SessaoQuiz, Submissao
 from .paginacao import pagina_de
 from .rede import ip_da_requisicao
 
@@ -27,7 +28,7 @@ Estado = PedidoPrivacidade.Estado
 
 
 class PedidoForm(forms.Form):
-    email = forms.EmailField(label="E-mail")
+    email = forms.EmailField(label="E-mail", max_length=254)
     tipo = forms.ChoiceField(choices=Tipo.choices, label="Solicitação")
 
 
@@ -52,7 +53,7 @@ def _solicitar(request, email, tipo):
 @require_http_methods(["GET", "POST"])
 def solicitar(request):
     form = PedidoForm(request.POST or None)
-    if request.method == "POST" and form.is_valid():
+    if request.method == "POST" and form.is_valid() and turnstile.verificar(form, request, "privacidade"):
         _solicitar(request, **form.cleaned_data)
         messages.success(request, "Confira seu e-mail para continuar com a solicitação.")
         return redirect("editorial:pedido_privacidade")
@@ -69,7 +70,13 @@ def _dados(email):
         "conta_publica": list(leitores.values("nome", "orcid", "criado_em", "email_verificado_em")),
         "comentarios": list(Comentario.objects.filter(autor__in=leitores).values("publicacao_id", "texto", "estado", "criado_em")),
         "avaliacoes": list(Avaliacao.objects.filter(autor__in=leitores).values("publicacao_id", "nota", "criada_em")),
-        "quizzes": list(SessaoQuiz.objects.filter(leitor__in=leitores).values("titulo", "criada_em", "finalizada_em")),
+        "identidades_externas": list(IdentidadeLeitor.objects.filter(leitor__in=leitores).values("provedor", "sujeito")),
+        "quizzes": [
+            {"titulo": sessao.titulo, "criada_em": sessao.criada_em, "finalizada_em": sessao.finalizada_em,
+             "respostas": [{"pergunta": sessao.questoes[item.indice]["enunciado"],
+                            "marcadas": item.marcadas, "correta": item.correta} for item in sessao.respostas.all()]}
+            for sessao in SessaoQuiz.objects.filter(leitor__in=leitores).prefetch_related("respostas")
+        ],
         "historico_quiz": [
             {**item, "dados": {chave: valor for chave, valor in item["dados"].items() if not chave.endswith("_id")}}
             for item in HistoricoQuiz.objects.filter(leitor__in=leitores).values("tipo", "publicacao_id", "registrado_em", "dados")
@@ -155,6 +162,7 @@ def _executar_exclusao(pk):
     Avaliacao.objects.filter(autor__in=leitores).delete()
     SessaoQuiz.objects.filter(leitor__in=leitores).delete()
     HistoricoQuiz.objects.filter(leitor__in=leitores).delete()
+    IdentidadeLeitor.objects.filter(leitor__in=leitores).delete()
     leitores.update(email=anonimo, nome="Leitor", username_legado="", orcid="", ativo=False)
     InscritoNewsletter.objects.filter(email=email).delete()
     AcessoLeitor.objects.filter(email=email).delete()

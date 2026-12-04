@@ -1,0 +1,57 @@
+{% extends "editorial/base_publica.html" %}
+{% load static %}
+{% block title %}Busca · {{ site_name }}{% endblock %}
+{% block scripts %}
+  <link rel="stylesheet" href="{% static 'editorial/busca_publica.css' %}">
+  <script defer src="{% static 'js/pages/busca-datepicker.js' %}"></script>
+{% endblock %}
+{% block classe_main %} public-main-referencia busca-pagina{% endblock %}
+{% block content %}
+  <h1>Busca</h1>
+  <p class="muted busca-introducao">Busque publicações do site.</p>
+  <form method="get" class="card busca-filtros" role="search" aria-label="Filtrar publicações">
+    <div>{{ form.q.as_field_group }}</div>
+    <details class="busca-avancada" id="busca-avancada"{% if avancada %} open="open"{% endif %}>
+      <summary>Busca avançada</summary>
+      {% include "editorial/termos_busca.html" %}
+    </details>
+    <div class="busca-filtros-grade busca-filtros-publicacoes">
+      <div>{{ form.categoria.as_field_group }}</div>
+      <div>{{ form.autor.as_field_group }}</div>
+      <div>{{ form.tag.as_field_group }}</div>
+      {% include "editorial/campo_data_busca.html" with campo=form.data_de papel="from" %}
+      {% include "editorial/campo_data_busca.html" with campo=form.data_ate papel="to" %}
+      <div>{{ form.ordem.as_field_group }}</div>
+      <div class="busca-enviar"><button type="submit" class="button">Buscar</button></div>
+    </div>
+  </form>
+  <p class="busca-aviso">Para resultados mais precisos, pesquise no idioma do conteúdo que você deseja encontrar.</p>
+  <p class="busca-aviso">Procurando artigos científicos? Use o <a href="{% url 'editorial:indexador' %}" target="_blank" rel="noopener">Indexador</a>.</p>
+  <div class="actions busca-exportacoes">
+    <a class="button" href="{% querystring export='csv' page=None %}">Baixar CSV</a>
+    <a class="button" href="?export=csv_all">Exportar tudo</a>
+  </div>
+  <p class="busca-aviso">Baixar CSV usa os filtros da busca. Exportar tudo baixa todas as publicações.</p>
+  {% if executada or pagina.object_list %}
+    <h2 class="busca-contagem">Resultados</h2>
+    <div class="busca-resultados">
+      {% for item in pagina %}
+        {% with versao=item.versao_publica %}
+          <article>
+            <h2><a href="{{ item.get_absolute_url }}">{{ versao.titulo }}</a></h2>
+            {% if item.data_exibida %}
+              <p class="muted"><time datetime="{{ item.data_exibida|date:'c' }}">{{ item.data_exibida|date:'d/m/Y' }}</time></p>
+            {% endif %}
+            {% if versao.categoria.situacao == 'aprovada' %}
+              <p><strong>Categoria</strong> <a href="{{ versao.categoria.get_absolute_url }}">{{ versao.categoria.nome }}</a></p>
+            {% endif %}
+            {% if versao.resumo %}<p>{{ versao.resumo|striptags|truncatechars:300 }}</p>{% endif %}
+          </article>
+        {% endwith %}
+      {% empty %}
+        <p class="muted">Nenhuma publicação encontrada.</p>
+      {% endfor %}
+    </div>
+    {% include "editorial/paginacao.html" %}
+  {% endif %}
+{% endblock %}

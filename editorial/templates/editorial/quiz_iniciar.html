@@ -1,14 +1,17 @@
 {% extends "editorial/base_publica.html" %}
 {% block title %}{% firstof pagina_funcional.seo_titulo pagina_funcional.titulo titulo %} · {{ site_name }}{% endblock %}
+{% block classe_main %} public-main-referencia{% endblock %}
 {% block content %}
-  <section class="card reading">
-    <h1>{{ pagina_funcional.titulo|default:titulo }}</h1>
-    {% include "editorial/introducao_pagina.html" %}
-    <form method="post" class="stack">
+  <h1>{{ pagina_funcional.titulo|default:titulo }}</h1>
+  {% include "editorial/introducao_pagina.html" %}
+  {% include "editorial/quiz_acesso.html" %}
+  <section class="card public-formulario">
+    <form method="post" class="stack{% if form %} quiz-filtros{% endif %}">
       {% csrf_token %}
       {{ form.as_p }}
-      <div><button class="button primary" type="submit">Começar quiz</button></div>
+      <div><button class="button primary" type="submit"{% if sem_perguntas %} disabled{% endif %}>Começar quiz</button></div>
     </form>
     {% if artigo %}<p><a href="{{ artigo.get_absolute_url }}">Voltar à publicação</a></p>{% endif %}
   </section>
+  {% if sem_perguntas and not form.non_field_errors %}<p class="muted">Nenhuma pergunta está disponível para os filtros selecionados.</p>{% endif %}
 {% endblock %}

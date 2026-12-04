@@ -1,6 +1,9 @@
 {% extends "editorial/base.html" %}
 {% load static %}
-{% block scripts %}<script defer src="{% static 'editorial/complementos.js' %}"></script>{% endblock %}
+{% block scripts %}
+  <link rel="stylesheet" href="{% static 'editorial/complementos.css' %}">
+  <script defer src="{% static 'editorial/complementos.js' %}"></script>
+{% endblock %}
 {% block title %}{{ versao.titulo }}{% endblock %}
 {% block content %}
   <header class="page-head">
@@ -16,9 +19,10 @@
   </header>
   <div class="grid">
     <div>
-      <article class="card">
+      <article class="card" data-texto-editorial>
         <h2>Prévia da versão de trabalho</h2>
         {% include "editorial/texto_publicacao.html" %}
+        {% include "editorial/complementos_leitura.html" %}
       </article>
       {% if autorias %}
         <section class="card">

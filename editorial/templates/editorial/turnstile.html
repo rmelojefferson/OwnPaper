@@ -1,0 +1,7 @@
+{% if turnstile_site_key %}
+  <div>
+    <div data-turnstile data-sitekey="{{ turnstile_site_key }}" data-action="{{ acao_turnstile }}"></div>
+    <p data-turnstile-erro role="status" hidden="hidden">A verificação de segurança está indisponível. Recarregue a página para tentar de novo.</p>
+    <noscript>Ative o JavaScript para fazer a verificação de segurança.</noscript>
+  </div>
+{% endif %}

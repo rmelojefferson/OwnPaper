@@ -5,13 +5,14 @@ from uuid import uuid4
 from django import forms
 from django.conf import settings
 from django.core.exceptions import PermissionDenied
-from django.db import DatabaseError
+from django.db import DatabaseError, transaction
 from django.db.models import Count
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.crypto import salted_hmac
 from django.utils.http import url_has_allowed_host_and_scheme
+from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_safe
 
 from .contas import painel_required
@@ -19,10 +20,11 @@ from .models import VisitaPublica
 
 logger = logging.getLogger(__name__)
 COOKIE = "ownpaper_consentimento_v1"
+CONSENTIMENTO_DIAS = 180
 SESSAO_VISITA = "ownpaper_visita"
 OPCOES = {"essencial", "todos"}
 PAGINAS = {
-    "home", "publicacoes", "publicacao", "institucional", "autor", "categoria", "tag",
+    "home", "publicacoes", "institucional", "autor", "categoria", "tag",
     "indexador", "indexador_registro", "quiz_estudo", "contato", "newsletter",
 }
 
@@ -38,6 +40,7 @@ def consentimento(request):
     return escolha if escolha in OPCOES else ""
 
 
+@never_cache
 @require_http_methods(["GET", "POST"])
 def preferencias(request):
     if request.method == "POST":
@@ -45,27 +48,49 @@ def preferencias(request):
         if escolha in OPCOES:
             destino = request.POST.get("next", "")
             if not destino.startswith("/") or not url_has_allowed_host_and_scheme(destino, allowed_hosts=set()):
-                destino = reverse("editorial:preferencias_privacidade")
+                destino = reverse("editorial:cookies")
             resposta = redirect(destino)
             resposta.status_code = 303
             resposta.set_cookie(
-                COOKIE, escolha, max_age=180 * 24 * 60 * 60, httponly=True,
+                COOKIE, escolha, max_age=CONSENTIMENTO_DIAS * 24 * 60 * 60, httponly=True,
                 secure=settings.SESSION_COOKIE_SECURE, samesite="Lax",
             )
             if escolha == "essencial":
                 request.session.pop(SESSAO_VISITA, None)
             return resposta
-    return render(request, "editorial/privacidade.html", {"escolha_atual": consentimento(request)})
+    return cookies(request)
 
 
-def _visita(request):
+@never_cache
+@require_safe
+def cookies(request):
+    return render(request, "editorial/privacidade.html", {
+        "escolha_atual": consentimento(request), "cookie_consentimento": COOKIE,
+        "cookie_sessao": settings.SESSION_COOKIE_NAME, "cookie_csrf": settings.CSRF_COOKIE_NAME,
+        "sessao_dias": settings.SESSION_COOKIE_AGE // 86400, "csrf_dias": settings.CSRF_COOKIE_AGE // 86400,
+        "consentimento_dias": CONSENTIMENTO_DIAS, "metricas_dias": settings.OWNPAPER_ANALYTICS_RETENCAO_DIAS,
+    })
+
+
+def registrar_visita(request, caminho):
+    if not (
+        settings.OWNPAPER_ANALYTICS_ATIVO and request.method == "GET"
+        and consentimento(request) == "todos" and not request.user.is_staff
+    ):
+        return False
     chave = request.session.get(SESSAO_VISITA)
     if not chave:
         chave = uuid4().hex
         request.session[SESSAO_VISITA] = chave
     dia = timezone.localdate()
     anonimizado = salted_hmac("ownpaper.visitas", f"{dia}:{chave}", algorithm="sha256").hexdigest()
-    VisitaPublica.objects.get_or_create(dia=dia, caminho=request.path[:255], visitante=anonimizado)
+    try:
+        with transaction.atomic():
+            _, criada = VisitaPublica.objects.get_or_create(dia=dia, caminho=caminho[:500], visitante=anonimizado)
+    except DatabaseError:
+        logger.warning("Não foi possível registrar a visita.")
+        return False
+    return criada
 
 
 class MetricasMiddleware:
@@ -76,14 +101,9 @@ class MetricasMiddleware:
         resposta = self.get_response(request)
         rota = getattr(request, "resolver_match", None)
         if (
-            settings.OWNPAPER_ANALYTICS_ATIVO and resposta.status_code == 200 and request.method == "GET"
-            and rota and rota.namespace == "editorial" and rota.url_name in PAGINAS
-            and consentimento(request) == "todos" and not request.user.is_staff
+            resposta.status_code == 200 and rota and rota.namespace == "editorial" and rota.url_name in PAGINAS
         ):
-            try:
-                _visita(request)
-            except DatabaseError:
-                logger.warning("Não foi possível registrar a visita.")
+            registrar_visita(request, request.path_info)
         return resposta
 
 

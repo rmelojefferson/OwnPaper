@@ -9,8 +9,14 @@ from .html import sanitizar_html
 from .widgets import EditorTexto
 
 TIPOS = {"n": "Nota", "r": "Referência", "c": "Crédito"}
-MARCADOR = re.compile(r"\[\[\s*(?:([anrc]):\s*([\w-]{1,30})|m:\s*([0-9a-f-]{36}))\s*\]\]", re.IGNORECASE)
+SECOES = {"n": "Notas de rodapé", "r": "Referências", "c": "Créditos"}
+PREFIXOS = {"n": "nota", "r": "ref", "c": "credito"}
+MARCADOR = re.compile(r"\[\[\s*(?:([anrc]):\s*([\w -]{1,100})|m:\s*([0-9a-f-]{36}))\s*\]\]", re.IGNORECASE)
 URL_HTTP = URLValidator(schemes=["http", "https"])
+
+
+def _chave(texto):
+    return "-".join(texto.strip().casefold().split())
 
 
 class ComplementoForm(forms.Form):
@@ -70,7 +76,15 @@ class _MarcadoresTexto(HTMLParser):
         self.partes = []
         self.aparicoes = {}
         self.ancoras = set()
+        self.primeiros_marcadores = set()
         self.ignorar = 0
+
+    def renderizar(self, html):
+        self.partes.clear()
+        self.ignorar = 0
+        self.feed(sanitizar_html(html))
+        self.close()
+        return "".join(self.partes)
 
     def handle_starttag(self, tag, attrs):
         self.partes.append(self.get_starttag_text())
@@ -95,38 +109,56 @@ class _MarcadoresTexto(HTMLParser):
         tipo, chave, midia = match.groups()
         if midia:
             return self.midias.get(midia.lower(), "")
-        tipo, chave = tipo.casefold(), chave.casefold()
+        tipo, chave = tipo.casefold(), _chave(chave)
+        if not chave:
+            return match.group(0)
         if tipo == "a":
             if chave in self.ancoras:
                 return ""
             self.ancoras.add(chave)
-            return f'<span id="{escape(chave)}" class="ancora-editorial"></span>'
+            return f'<span id="{escape(chave)}" class="ancora-editorial" data-ancora-editorial aria-hidden="true"></span>'
         item = self.chaves.get((tipo, chave))
         if not item:
             return match.group(0)
         usos = self.aparicoes.setdefault(item["id"], [])
         ref = f"{item['id']}-origem-{len(usos) + 1}"
         usos.append(ref)
+        legado = ""
+        if (tipo, chave) not in self.primeiros_marcadores:
+            self.primeiros_marcadores.add((tipo, chave))
+            legado = f'<span id="{PREFIXOS[tipo]}-src-{escape(chave)}" aria-hidden="true"></span>'
         return (
-            f'<sup id="{ref}"><a data-complemento href="#{item["id"]}" '
-            f'aria-label="{escape(TIPOS[tipo])} {escape(chave)}">{escape(chave)}</a></sup>'
+            f'<sup class="marcador-editorial" id="{ref}">{legado}'
+            f'<a data-complemento="{item["id"]}" href="#{PREFIXOS[tipo]}-{escape(chave)}" '
+            f'aria-label="{escape(TIPOS[tipo])} {escape(chave)}">{escape(match.group(2).strip())}</a></sup>'
         )
 
 
-def renderizar(corpo, complementos, *, midias=None):
+def renderizar(corpo, complementos, *, resumo="", midias=None):
     itens = []
     chaves = {}
     for numero, original in enumerate(complementos, start=1):
-        item = {**original, "id": f"complemento-{numero}", "rotulo": TIPOS[original["tipo"]], "texto_html": sanitizar_html(original["texto"])}
+        tipo = original["tipo"]
+        marcadores = list(dict.fromkeys(filter(None, map(_chave, original["marcadores"]))))
+        aliases = [f"{PREFIXOS[tipo]}-{chave}" for chave in marcadores if (tipo, chave) not in chaves]
+        item = {
+            **original, "id": f"complemento-{numero}", "rotulo": TIPOS[tipo],
+            "aliases": aliases,
+            "texto_html": sanitizar_html(original["texto"]),
+        }
         itens.append(item)
-        for chave in item["marcadores"]:
-            chaves[(item["tipo"], chave)] = item
+        for chave in marcadores:
+            chaves.setdefault((tipo, chave), item)
 
     parser = _MarcadoresTexto(chaves, midias or {})
-    parser.feed(sanitizar_html(corpo))
-    parser.close()
+    resumo_html = parser.renderizar(resumo)
+    corpo_html = parser.renderizar(corpo)
     posicoes = {chave: posicao for posicao, chave in enumerate(parser.aparicoes)}
     itens.sort(key=lambda item: posicoes.get(item["id"], len(itens)))
     for item in itens:
         item["origens"] = parser.aparicoes.get(item["id"], [])
-    return {"corpo": "".join(parser.partes), "complementos": itens}
+    grupos = [
+        {"tipo": tipo, "titulo": titulo, "itens": [item for item in itens if item["tipo"] == tipo]}
+        for tipo, titulo in SECOES.items()
+    ]
+    return {"corpo": corpo_html, "resumo": resumo_html, "complementos": itens, "grupos_complementos": grupos}

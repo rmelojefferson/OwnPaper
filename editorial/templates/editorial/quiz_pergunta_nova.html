@@ -8,6 +8,7 @@
       {{ form.as_p }}
       <fieldset class="stack">
         <legend>Alternativas</legend>
+        <p class="muted">Marque as alternativas corretas. Com uma correta, o leitor seleciona uma opção. Com duas ou mais, pode marcar várias.</p>
         {{ opcoes.management_form }}
         {{ opcoes.non_form_errors }}
         {% for campo in opcoes %}<div class="card">{{ campo.as_p }}</div>{% endfor %}

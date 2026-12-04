@@ -1,0 +1,17 @@
+<footer class="public-footer">
+  <div class="public-footer-inner">
+    <nav aria-label="Links do rodapé">
+      <a href="{% url 'editorial:home' %}">{{ site_name }}</a>
+      {% if contato_ativo %}<a href="{% url 'editorial:contato' %}">Contato</a>{% endif %}
+      {% for pagina in paginas_rodape %}<a href="{{ pagina.get_absolute_url }}">{{ pagina.versao_publica.titulo }}</a>{% endfor %}
+      {% if newsletter_ativa %}<a href="{% url 'editorial:newsletter' %}">Newsletter</a>{% endif %}
+      <a href="{% url 'editorial:indexador' %}">Indexador</a>
+      {% if quiz_ativo %}<a href="{% url 'editorial:quiz_estudo' %}">Quiz</a>{% endif %}
+      {% if site_config.apoio_ativo %}<a href="{% url 'editorial:apoio' %}">Apoio</a>{% endif %}
+      {% if submissoes_ativas %}<a href="{% url 'editorial:submissao_enviar' %}">Enviar proposta</a>{% endif %}
+      <a href="{{ pagina_cookies_url }}">Cookies</a>
+      <a href="{% url 'editorial:preferencias_privacidade' %}">Preferências de cookies</a>
+    </nav>
+    {% if rodape_site %}<div class="public-footer-copy">{{ rodape_site|safe }}</div>{% endif %}
+  </div>
+</footer>

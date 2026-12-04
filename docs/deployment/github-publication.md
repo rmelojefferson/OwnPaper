@@ -1,55 +1,25 @@
 # Publicação no GitHub
 
-Este roteiro publica o OwnPaper como repositório aberto.
+O repositório público é [rmelojefferson/OwnPaper](https://github.com/rmelojefferson/OwnPaper). A branch `main` apresenta a edição Django. A branch `legacy/wagtail` preserva a linha anterior para consulta e migração.
 
-## Antes de publicar
+## Publicar código
 
-Verifique que o repositório não contém dados privados:
+1. Revise o diff em relação ao GitHub. Inclua os arquivos de código, migrações, documentação e exemplos genéricos.
+2. Confira que bancos, mídia de instalações, contas, arquivos `.env` reais, certificados, arquivos de sessão e backups ficam fora do commit.
+3. Execute os [testes](../smoke-tests.md), construa a imagem nativa e rode o [checklist de homologação](homologacao-checklist.md).
+4. Atualize a branch pública preservando o histórico. Caso a branch tenha avançado, revise a integração antes de enviar.
+5. Depois do envio, confira o commit e o README exibidos no GitHub.
 
-```bash
-git status --short
-rg -n "senha|password|secret|token|api_key|smtp|private key|BEGIN RSA|BEGIN OPENSSH" . --glob '!docs/**' --glob '!README.md' --glob '!*.example' --glob '!.git/**'
-```
+## Publicar documentação
 
-Confirme que arquivos reais de ambiente, backups e mídias estão ignorados:
+O GitHub Pages serve a documentação estática da branch `gh-pages`. Na raiz do repositório:
 
-```bash
-git check-ignore .env .env.production 2>/dev/null || true
-git check-ignore site/ node_modules/ __pycache__/ 2>/dev/null || true
-```
-
-## Autenticação GitHub
-
-Quando for efetivamente publicar, faça login:
-
-```bash
-gh auth login
-```
-
-Se o login precisar ser feito por mim no ambiente de trabalho, informe a URL do repositório ou a organização/usuário destino antes.
-
-## Criar remoto e enviar
-
-Depois de criar um repositório vazio no GitHub:
-
-```bash
-git remote add origin git@github.com:SEU_USUARIO_OU_ORG/OwnPaper.git
-git push -u origin main
-```
-
-## Documentação no GitHub Pages
-
-A documentação usa MkDocs. Para compilação local:
-
-```bash
+~~~bash
 python -m venv .venv-docs
-. .venv-docs/bin/activate
+source .venv-docs/bin/activate
 pip install -r docs/requirements.txt
-mkdocs build
-```
+mkdocs build --strict
+mkdocs gh-deploy --remote-name origin --remote-branch gh-pages
+~~~
 
-O diretório `site/` não deve ser commitado.
-
-## Texto recomendado para descrição pública
-
-OwnPaper é um CMS editorial auto-hospedado baseado em Django e Wagtail, desenvolvido em conjunto com OpenAI Codex. O projeto é aberto sob licença MIT, mas sua manutenção contínua não é garantida; o mantenedor original prioriza recursos e correções necessárias para suas próprias instalações. Para continuidade independente, crie um fork.
+Use o nome remoto configurado em seu clone. O diretório gerado `site/` fica fora da branch de código. Após a publicação, confira o [site de documentação](https://rmelojefferson.github.io/OwnPaper/).

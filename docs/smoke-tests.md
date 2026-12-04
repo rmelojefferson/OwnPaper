@@ -1,40 +1,30 @@
-# Testes rápidos de fumaça
+# Testes rápidos
 
-Execute estas verificações depois de atualizar dependências, alterar Docker ou mudar configurações de implantação.
+Com o [ambiente nativo](deployment/installation.md) ativo:
 
-```bash
-export DJANGO_SECRET_KEY=ownpaper-local-test-secret-key-with-enough-length
+~~~bash
+docker compose -f compose.native.yaml --env-file .env.native exec web python manage.py check
+docker compose -f compose.native.yaml --env-file .env.native exec web python manage.py makemigrations --check --dry-run
+docker compose -f compose.native.yaml --env-file .env.native exec web python manage.py migrate --check
+~~~
 
-docker compose build web
-docker compose exec -T web python manage.py check
-docker compose exec -T web python manage.py test conteudo --noinput
-docker compose exec -T web python manage.py bootstrap_ownpaper --site-name OwnPaper --hostname localhost --port 80
-docker compose exec -T web python manage.py homologar_ownpaper --keepdb
-curl -I http://127.0.0.1:${OWNPAPER_HTTP_PORT:-8000}/
-curl -I http://127.0.0.1:${OWNPAPER_HTTP_PORT:-8000}/account/login/
-```
+Rode os testes com um banco descartável. Para SQLite em uma imagem de teste:
 
-Resultados esperados:
+~~~bash
+docker build -f Dockerfile.native -t ownpaper:test .
+docker run --rm --network none \
+  -e OWNPAPER_NATIVE_DEBUG=1 \
+  -e OWNPAPER_NATIVE_SQLITE=1 \
+  -e OWNPAPER_NATIVE_DB_NAME=/tmp/ownpaper.db \
+  ownpaper:test python manage.py test editorial --noinput
+~~~
 
-- `manage.py check` não relata problemas.
-- `manage.py test conteudo` passa.
-- `manage.py homologar_ownpaper --keepdb` finaliza sem erro.
-- O bootstrap conclui sem duplicar registros.
-- A página inicial retorna `200 OK`.
-- A tela de login com dois fatores retorna `200 OK`.
+Rode a mesma suíte com PostgreSQL em um banco de teste separado, omitindo o modo SQLite e informando as credenciais do ambiente de teste.
 
-## Teste rápido opcional do Shlink
+## Rotas e comportamento
 
-Ao validar a pilha opcional de links curtos:
-
-```bash
-docker compose --profile shlink up -d
-docker compose exec -T web python manage.py check
-```
-
-Resultados esperados:
-
-- `web`, `shlink` e `shlink-db` sobem sem bloquear uns aos outros.
-- O site continua funcionando mesmo com `shlink_ativo` desativado.
-- Quando o Shlink está configurado e habilitado, links de compartilhamento de publicações podem ser encurtados.
-- Quando o Shlink está indisponível, o site usa URLs longas sem quebrar as páginas de publicação.
+- Abra `/`, `/busca/`, `/publicacoes/`, `/apoio/`, `/quiz/`, `/rss.xml` e `/sitemap.xml`.
+- Confira o redirecionamento do painel sem sessão e a navegação após login com TOTP.
+- No quiz, confirme seletores únicos e caixas de seleção em questões distintas, inclusive dentro de uma matéria.
+- Confira o formulário de apoio, a visibilidade de cada meio e uploads autorizados.
+- Valide com o [checklist de homologação](deployment/homologacao-checklist.md) antes de publicar.

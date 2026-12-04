@@ -1,13 +1,22 @@
 {% extends "editorial/base_publica.html" %}
 {% block title %}{{ titulo }} · {{ site_name }}{% endblock %}
+{% block classe_main %} public-main-referencia{% endblock %}
 {% block content %}
   <h1>{{ titulo }}</h1>
-  <ul class="card">
-    {% for item in pagina %}
-      <li><a href="{{ item.get_absolute_url }}">{{ item }}</a></li>
+  {% if tipo == "autor" %}
+    {% for autor in pagina %}
+      {% include "editorial/cartao_autor_publico.html" %}
     {% empty %}
-      <li class="muted">Ainda não há itens vinculados a publicações.</li>
+      <p class="muted">Nenhum autor encontrado.</p>
     {% endfor %}
-  </ul>
+  {% else %}
+    <ul class="card">
+      {% for item in pagina %}
+        <li><a href="{{ item.get_absolute_url }}">{{ item }}</a></li>
+      {% empty %}
+        <li class="muted">Ainda não há itens vinculados a publicações.</li>
+      {% endfor %}
+    </ul>
+  {% endif %}
   {% include "editorial/paginacao.html" %}
 {% endblock %}

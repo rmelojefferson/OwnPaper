@@ -20,12 +20,13 @@ from django.utils.html import format_html
 from django.views.decorators.http import require_http_methods, require_safe
 
 from .antivirus import verificar_fluxo
-from .arquivos import SANITIZADORES, limite_bytes
+from .arquivos import SANITIZADORES, limite_bytes, logo
 from .auditoria import registrar
 from .contas import painel_required
-from .models import ArquivoMidia, Autor, PaginaInstitucional, Publicacao
+from .models import ArquivoMidia, Autor, DestaqueHome, PaginaInstitucional, Publicacao
 from .permissoes import GRUPO_AUTOR, GRUPO_REVISOR, tem_papel
 from .paginacao import pagina_de
+from .siteconfig import site_do_request
 
 Tipo = ArquivoMidia.Tipo
 Situacao = ArquivoMidia.Situacao
@@ -76,7 +77,7 @@ def _storage():
 
 
 @contextmanager
-def preparar_midia(arquivo, tipo):
+def preparar_midia(arquivo, tipo, *, modo_logo=None):
     ext = Path(arquivo.name).suffix.lower().lstrip(".")
     limite = limite_bytes(tipo)
     with TemporaryDirectory(prefix="ownpaper-midia-") as pasta:
@@ -93,7 +94,10 @@ def preparar_midia(arquivo, tipo):
             raise ValidationError("Arquivo vazio.")
         with entrada.open("rb") as origem:
             verificar_fluxo(origem)
-        extensao, content_type = SANITIZADORES[tipo](entrada, saida, ext)
+        if modo_logo is not None:
+            extensao, content_type = logo(entrada, saida, ext, adaptavel=modo_logo == "adaptavel")
+        else:
+            extensao, content_type = SANITIZADORES[tipo](entrada, saida, ext)
         tamanho_final = saida.stat().st_size
         if not tamanho_final or tamanho_final > limite:
             raise ValidationError("O arquivo regravado excede o limite permitido.")
@@ -103,8 +107,8 @@ def preparar_midia(arquivo, tipo):
             yield File(origem), extensao, {"content_type": content_type, "tamanho": tamanho_final, "sha256": sha}
 
 
-def receber(usuario, arquivo, titulo, tipo, *, confidencial=False):
-    with preparar_midia(arquivo, tipo) as (origem, extensao, metadados):
+def receber(usuario, arquivo, titulo, tipo, *, confidencial=False, modo_logo=None):
+    with preparar_midia(arquivo, tipo, modo_logo=modo_logo) as (origem, extensao, metadados):
         midia = ArquivoMidia(titulo=titulo, autor=usuario, tipo=tipo, confidencial=confidencial, **metadados)
         storage = _storage()
         midia.nome_arquivo = storage.save(f"{midia.pk}.{extensao}", origem)
@@ -270,5 +274,16 @@ def publica(request, pk):
         referenciada or PaginaInstitucional.objects.filter(versao_publica__imagem_capa=midia).exists()
         or Autor.objects.filter(foto=midia).exists()
     ):
-        raise Http404
+        site = site_do_request(request)
+        if midia in site.logos.values():
+            return _responder_arquivo(request, midia)
+        config = site.configuracao
+        if not config or not config.home_carrossel:
+            raise Http404
+        usada_no_carrossel = config.itens_home.filter(
+            tipo=DestaqueHome.Tipo.CARROSSEL, publicacao__versao_publica__isnull=False,
+            ordem__lt=config.home_carrossel_quantidade, imagem=midia,
+        ).exists()
+        if not usada_no_carrossel:
+            raise Http404
     return _responder_arquivo(request, midia)

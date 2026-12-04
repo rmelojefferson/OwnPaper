@@ -1,171 +1,28 @@
 # Configuração por ambiente
 
-OwnPaper separa configuração operacional sensível do painel administrativo.
+A edição Django lê as variáveis em `config/settings/native.py`. O Compose usa `.env.native` por padrão. Os valores abaixo são nomes de variáveis e exemplos de configuração. Mantenha o arquivo real fora do Git.
 
-## Arquivos de exemplo
+| Grupo | Variáveis |
+| --- | --- |
+| Identidade | `OWNPAPER_SITE_NAME`, `DJANGO_TIME_ZONE` |
+| Origem, hosts e porta | `OWNPAPER_NATIVE_PUBLIC_BASE_URL`, `OWNPAPER_NATIVE_ALLOWED_HOSTS`, `OWNPAPER_NATIVE_HTTP_PORT` |
+| Sessão e proxy | `OWNPAPER_NATIVE_SECRET_KEY`, `OWNPAPER_NATIVE_CSRF_TRUSTED_ORIGINS`, `OWNPAPER_NATIVE_SSL_REDIRECT`, `OWNPAPER_NATIVE_COOKIE_SECURE`, `OWNPAPER_NATIVE_TRUST_HTTPS_PROXY`, `OWNPAPER_NATIVE_PROXIES` |
+| Banco | `OWNPAPER_NATIVE_DB_NAME`, `OWNPAPER_NATIVE_DB_HOST`, `OWNPAPER_NATIVE_DB_USER`, `OWNPAPER_NATIVE_DB_PASSWORD` |
+| Desenvolvimento | `OWNPAPER_NATIVE_DEBUG`, `OWNPAPER_NATIVE_SQLITE` |
+| SMTP | `DJANGO_EMAIL_BACKEND`, `DJANGO_EMAIL_HOST`, `DJANGO_EMAIL_PORT`, `DJANGO_EMAIL_HOST_USER`, `DJANGO_EMAIL_HOST_PASSWORD`, `DJANGO_EMAIL_USE_TLS`, `DJANGO_EMAIL_USE_SSL`, `DJANGO_DEFAULT_FROM_EMAIL`, `DJANGO_EMAIL_TIMEOUT` |
+| Upload | `OWNPAPER_NATIVE_MEDIA_ROOT`, `OWNPAPER_VIDEO_MAX_MB`, `OWNPAPER_CLAMAV_ENABLED`, `OWNPAPER_CLAMAV_HOST`, `OWNPAPER_CLAMAV_PORT`, `OWNPAPER_CLAMAV_TIMEOUT` |
+| Formulários | `OWNPAPER_TURNSTILE_SITE_KEY`, `OWNPAPER_TURNSTILE_SECRET_KEY` |
+| Leitores | `OWNPAPER_OAUTH_GOOGLE_CLIENT_ID`, `OWNPAPER_OAUTH_GOOGLE_CLIENT_SECRET`, `OWNPAPER_OAUTH_ORCID_CLIENT_ID`, `OWNPAPER_OAUTH_ORCID_CLIENT_SECRET` |
+| Recursos públicos | `OWNPAPER_CONTATO_ATIVO`, `OWNPAPER_NEWSLETTER_ATIVA`, `OWNPAPER_COMENTARIOS_ATIVOS`, `OWNPAPER_SUBMISSOES_ATIVAS`, `OWNPAPER_SUBMISSOES_ORCID_OBRIGATORIO`, `OWNPAPER_QUIZ_ATIVO`, `OWNPAPER_QUIZ_REQUER_LOGIN`, `OWNPAPER_INDEXADOR_SLUG` |
+| Rotinas | `OWNPAPER_NATIVE_BACKUP_ROOT`, `OWNPAPER_BACKUP_AGENDADO`, `OWNPAPER_BACKUP_RETENCAO_DIAS`, `OWNPAPER_BACKUP_WEBDAV_URL`, `OWNPAPER_BACKUP_WEBDAV_USER`, `OWNPAPER_BACKUP_WEBDAV_PASSWORD` |
+| Privacidade | `OWNPAPER_ANALYTICS_ATIVO`, `OWNPAPER_ANALYTICS_RETENCAO_DIAS`, `OWNPAPER_PRIVACIDADE_PRAZO_DIAS`, `OWNPAPER_PANEL_TERMS_VERSION`, `OWNPAPER_PANEL_TERMS_REQUIRED` |
 
-- `.env.example`: instalação local ou base genérica;
-- `.env.production.example`: produção HTTPS;
-- `.env`: arquivo real da instalação, nunca deve ser commitado.
+## Produção e ambiente local
 
-## Segredos
+- Use a origem pública completa, como `https://revista.example.org`, e informe os hosts separadamente. Valores em lista usam vírgulas. As origens CSRF incluem o esquema. Os proxies confiáveis aceitam IPs ou redes CIDR.
+- Use `OWNPAPER_NATIVE_SSL_REDIRECT=1` e `OWNPAPER_NATIVE_COOKIE_SECURE=1` com HTTPS. Para desenvolvimento local em HTTP, o arquivo de exemplo define ambos como zero.
+- O PostgreSQL é o banco do Compose. SQLite é uma alternativa para desenvolvimento e testes isolados. O Compose já define o host, nome e usuário do banco nativo.
+- O nome de ambiente define o painel e o autenticador. O nome público pode ser editado no painel.
+- A entrada pública de propostas fica desligada por padrão. O quiz público aceita visitantes por padrão.
 
-Configure no backend, não no painel:
-
-```env
-DJANGO_SECRET_KEY=
-DATABASE_PASSWORD=
-DJANGO_EMAIL_HOST_PASSWORD=
-OWNPAPER_BACKUP_WEBDAV_PASSWORD=
-OWNPAPER_SHLINK_API_KEY=
-OWNPAPER_OAUTH_ORCID_CLIENT_SECRET=
-OWNPAPER_OAUTH_GITHUB_CLIENT_SECRET=
-OWNPAPER_OAUTH_GOOGLE_CLIENT_SECRET=
-OWNPAPER_OAUTH_CODEBERG_CLIENT_SECRET=
-```
-
-## Configurações editáveis pelo painel
-
-O painel concentra configurações editoriais e públicas:
-
-- identidade e SEO;
-- menu e navegação;
-- tema e aparência;
-- integrações e rastreamento;
-- comunicação e comentários;
-- apoio e doações;
-- operação do site;
-- páginas institucionais.
-
-Credenciais sensíveis de backup externo não devem ser configuradas no painel.
-
-## Segurança de uploads
-
-Padrão recomendado:
-
-```env
-OWNPAPER_CLAMAV_ENABLED=true
-OWNPAPER_CLAMAV_HOST=clamav
-OWNPAPER_CLAMAV_PORT=3310
-OWNPAPER_CLAMAV_TIMEOUT=30
-OWNPAPER_VIDEO_MAX_MB=500
-```
-
-SVG não é aceito por padrão.
-
-## Mídia pública
-
-Arquivos enviados para imagens, documentos públicos e logos usam `DJANGO_MEDIA_URL` e `DJANGO_MEDIA_ROOT`.
-
-Em instalação Docker direta, sem Nginx/Apache servindo `/media/`, ative:
-
-```env
-OWNPAPER_SERVE_PUBLIC_MEDIA=true
-```
-
-Em produção com proxy reverso servindo arquivos estáticos e mídia diretamente, mantenha:
-
-```env
-OWNPAPER_SERVE_PUBLIC_MEDIA=false
-```
-
-Essa opção serve apenas `MEDIA_ROOT`. A mídia privada/quarentena continua separada em `OWNPAPER_PRIVATE_MEDIA_VOLUME`.
-
-
-### Exclusão de IPs das estatísticas
-
-Para evitar contaminação por acessos internos, defina no `.env` os IPs públicos ou redes CIDR que não devem contar em visualizações e estatísticas internas:
-
-```env
-OWNPAPER_ANALYTICS_EXCLUDED_IPS=203.0.113.10,198.51.100.0/24
-```
-
-A lista aceita IPv4, IPv6 e CIDR. O OwnPaper usa o primeiro IP de `X-Forwarded-For` quando há proxy reverso, ou `REMOTE_ADDR` quando não houver.
-
-Depois de alterar essa variável no `.env`, recrie o serviço web para o Docker reler o ambiente:
-
-```bash
-docker compose up -d web
-```
-
-### Exclusão automática de IP dinâmico
-
-Quando a rede administrativa usa IP público dinâmico, configure um token no servidor:
-
-```env
-OWNPAPER_ANALYTICS_DYNAMIC_EXCLUDE_TOKEN=gere-um-token-longo
-OWNPAPER_ANALYTICS_DYNAMIC_EXCLUDE_TTL_HOURS=72
-```
-
-Depois, em uma máquina dentro da rede que deve ser ignorada, agende uma chamada diária:
-
-```bash
-curl -fsS "https://seu-dominio.com/estatisticas/registrar-ip-ignorado/?token=gere-um-token-longo&nome=rede-local"
-```
-
-O servidor identifica o IP público pela própria requisição e passa a ignorá-lo nas visualizações e estatísticas internas até a expiração configurada. Não envie o IP como parâmetro.
-
-### Filtro de bots e acessos repetidos
-
-As visualizações de publicações e as estatísticas internas ignoram, por padrão, user-agents de bots/crawlers/headless e limitam acessos repetidos do mesmo fingerprint `IP + User-Agent + caminho`.
-
-```env
-OWNPAPER_ANALYTICS_BLOCK_BOTS=true
-OWNPAPER_ANALYTICS_BLOCKED_USER_AGENT_PATTERNS=
-OWNPAPER_ANALYTICS_FINGERPRINT_THROTTLE_ENABLED=true
-OWNPAPER_ANALYTICS_FINGERPRINT_THROTTLE_SECONDS=21600
-OWNPAPER_ANALYTICS_FINGERPRINT_THROTTLE_MAX_HITS=5
-```
-
-O throttle padrão permite até 5 contagens do mesmo fingerprint no intervalo de 6 horas. Reduza esse número se o site receber muito tráfego automatizado; aumente se houver muitos usuários reais atrás do mesmo IP corporativo.
-
-## Backups
-
-```env
-OWNPAPER_BACKUP_ENABLED=true
-OWNPAPER_BACKUP_INTERVAL_HOURS=168
-OWNPAPER_BACKUP_RETENTION_DAYS=30
-OWNPAPER_BACKUP_INCLUDE_MEDIA=true
-OWNPAPER_BACKUP_INCLUDE_PRIVATE_MEDIA=true
-OWNPAPER_BACKUP_EXTERNAL_BACKEND=local
-```
-
-Para WebDAV externo:
-
-```env
-OWNPAPER_BACKUP_EXTERNAL_BACKEND=webdav
-OWNPAPER_BACKUP_WEBDAV_URL=https://storage.example.com/remote.php/dav/files/usuario/ownpaper/
-OWNPAPER_BACKUP_WEBDAV_USERNAME=usuario-backup
-OWNPAPER_BACKUP_WEBDAV_PASSWORD=token-ou-senha-forte
-```
-
-Use conta exclusiva com permissão apenas na pasta de backups.
-
-## SMTP
-
-```env
-DJANGO_EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend
-DJANGO_EMAIL_HOST=smtp.example.com
-DJANGO_EMAIL_PORT=587
-DJANGO_EMAIL_HOST_USER=usuario-smtp
-DJANGO_EMAIL_HOST_PASSWORD=senha-ou-token
-DJANGO_EMAIL_USE_TLS=true
-DJANGO_EMAIL_USE_SSL=false
-DJANGO_DEFAULT_FROM_EMAIL=no-reply@example.com
-```
-
-Valide SPF, DKIM e DMARC no domínio de envio.
-
-## HTTPS
-
-Em produção:
-
-```env
-DJANGO_SECURE_PROXY_SSL_HEADER=true
-DJANGO_SECURE_SSL_REDIRECT=true
-DJANGO_SESSION_COOKIE_SECURE=true
-DJANGO_CSRF_COOKIE_SECURE=true
-DJANGO_SECURE_HSTS_SECONDS=31536000
-```
-
-Ative HSTS para subdomínios e preload apenas quando todos os subdomínios estiverem prontos para HTTPS.
+O [painel](../features-settings-operations.md) salva decisões de conteúdo e aparência. Credenciais, integrações e conectividade ficam no ambiente. Consulte também [SMTP e formulários](email-and-forms-hardening.md).

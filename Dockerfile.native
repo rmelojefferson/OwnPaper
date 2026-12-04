@@ -11,14 +11,16 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     DJANGO_SETTINGS_MODULE=config.settings.native
 WORKDIR /app
 RUN apt-get update -qq \
-    && apt-get install -y -qq --no-install-recommends ffmpeg \
+    && apt-get install -y -qq --no-install-recommends ffmpeg librsvg2-bin \
     && rm -rf /var/lib/apt/lists/*
 COPY requirements.native.txt ./
 RUN pip install --no-cache-dir -r requirements.native.txt
 COPY manage.py ./
 COPY config/serializacao.py config/arquivo_migracao.py config/__init__.py config/wsgi.py config/urls_native.py config/password_validators.py config/middleware_security_headers.py ./config/
+COPY config/color_palette.py ./config/
 COPY config/settings/__init__.py config/settings/native.py ./config/settings/
 COPY config/static/img/ownpaper-admin-favicon.svg ./config/static/img/
+COPY config/static/js/pages/busca-datepicker.js ./config/static/js/pages/
 COPY editorial/ ./editorial/
 COPY --from=editor /source/static/native-bundle/ ./static/native-bundle/
 RUN OWNPAPER_NATIVE_SECRET_KEY=ownpaper-asset-collection-key python manage.py collectstatic --noinput \

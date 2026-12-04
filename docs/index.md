@@ -2,40 +2,20 @@
 
 <img class="ownpaper-hero-logo" src="assets/brand/ownpaper-logo-wordmark.svg" alt="OwnPaper">
 
-OwnPaper é um CMS editorial auto-hospedado baseado em Django e Wagtail, com foco em publicação, fluxo editorial, privacidade, auditoria, quarentena de mídia, newsletter, comentários, quiz, estatísticas internas e operação administrativa em painel.
+OwnPaper é um CMS editorial auto-hospedado com painel próprio em Django, site público, revisão editorial, participação de leitores e operação via Docker Compose.
 
-Esta documentação deve ser usada como fonte operacional do projeto. O `README.md` permanece como entrada curta do repositório; os detalhes de instalação, configuração, segurança, backup, homologação e uso ficam aqui.
+## Instalar e operar
 
-## O que está documentado
+- [Instalação](deployment/installation.md) e [ambiente local](demo-local.md).
+- [Configuração por ambiente](deployment/configuration.md), [HTTPS](deployment/https-reverse-proxy.md) e [SMTP e formulários](deployment/email-and-forms-hardening.md).
+- [Backups e restauração](deployment/backup-and-restore.md), [testes](smoke-tests.md) e [documentação do GitHub](deployment/github-publication.md).
+- [Arquitetura e migração de instalações Wagtail](reconstrucao.md).
 
-A seção **Funcionalidades** detalha os principais fluxos do projeto:
+## Usar o OwnPaper
 
-- painel administrativo e busca global;
-- publicações, autoria, notas, créditos e referências em pop-up;
-- fluxo editorial com revisores, decisões, marcações e auditoria;
-- catálogo de perguntas reutilizáveis e quiz;
-- quarentena e sanitização de mídia;
-- contato, caixa de entrada, respostas por e-mail, newsletter e disparos;
-- indexador CSV e submissões públicas;
-- site público, comentários, RSS, doações e páginas institucionais;
-- configurações do site, integrações, estatísticas, privacidade, papéis e permissões.
+- [Painel e busca global](features-admin.md), [papéis e permissões](features-roles-permissions.md) e [fluxo editorial](features-editorial-flow.md).
+- [Publicações e PDFs](features-publications.md), [quiz de estudo e nas matérias](features-quiz.md) e [biblioteca de mídia](features-media-quarantine.md).
+- [Site público e apoio](features-public-site.md), [identidade e configurações](features-settings-operations.md) e [privacidade e estatísticas](features-privacy-analytics.md).
+- [Contato e newsletter](features-communication.md), [indexador bibliográfico e submissões](features-indexer-submissions.md).
 
-O objetivo é que uma pessoa consiga entender o que o OwnPaper entrega, como operar cada área e quais cuidados técnicos existem antes de colocar uma instalação em produção.
-
-## Origem e manutenção
-
-O OwnPaper foi desenvolvido em conjunto com OpenAI Codex. A documentação e o código devem ser revisados por quem for operar a instalação.
-
-O projeto é aberto, mas não possui compromisso de manutenção contínua como produto geral. O mantenedor original pretende priorizar recursos e correções necessários para suas próprias instalações. Para continuidade independente, a recomendação é criar um fork.
-
-Consulte:
-
-- `CONTRIBUTING.md`, na raiz do repositório;
-- `SECURITY.md`, na raiz do repositório;
-- `THIRD_PARTY_NOTICES.md`, na raiz do repositório;
-- [Governança e manutenção](governance-maintenance.md);
-- [Licenças e terceiros](licensing-third-party.md).
-
-## Licença
-
-OwnPaper usa a licença MIT. Consulte o arquivo `LICENSE` no repositório.
+O código do OwnPaper usa a licença MIT e foi desenvolvido em conjunto com OpenAI Codex. [Governança e manutenção](governance-maintenance.md) · [Repositório](https://github.com/rmelojefferson/OwnPaper)

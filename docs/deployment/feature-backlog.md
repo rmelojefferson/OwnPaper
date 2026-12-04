@@ -1,5 +1,7 @@
 # Lista de recursos planejados
 
+Estas anotações registram o planejamento da linha Wagtail. O [índice atual](../index.md) descreve a edição Django.
+
 ## Identidade visual e experiência no admin (Wagtail)
 - Estilizar telas de login e de cadastro/validação de token 2FA.
 - Melhorar visual geral do painel administrativo (layout, tipografia e espaçamentos).

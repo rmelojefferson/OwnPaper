@@ -13,6 +13,7 @@ from django.utils.html import format_html, strip_tags
 from django.views.decorators.http import require_http_methods, require_safe
 
 from .auditoria import registrar
+from . import turnstile
 from .contas import painel_required
 from .html import sanitizar_html
 from .limites import consumir
@@ -29,7 +30,7 @@ from .siteconfig import nome_site, pagina_funcional
 
 class ContatoForm(forms.Form):
     nome = forms.CharField(label="Nome", max_length=120)
-    email = forms.EmailField(label="E-mail")
+    email = forms.EmailField(label="E-mail", max_length=254)
     assunto = forms.CharField(label="Assunto", max_length=250, required=False)
     mensagem = forms.CharField(label="Mensagem", max_length=5000, widget=forms.Textarea(attrs={"rows": 7}))
     sitio = forms.CharField(label="Site", required=False, widget=forms.HiddenInput)
@@ -100,7 +101,7 @@ def publica(request):
     form = ContatoForm(request.POST or None)
     pagina = pagina_funcional(request, "contato")
     codigo = 200
-    if request.method == "POST" and form.is_valid():
+    if request.method == "POST" and form.is_valid() and turnstile.verificar(form, request, "contato"):
         if _receber(form, ip_da_requisicao(request), pagina.get("email_destino", "")):
             messages.success(request, pagina.get("mensagem_sucesso") or "Mensagem recebida.")
             return redirect("editorial:contato")

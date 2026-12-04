@@ -1,5 +1,6 @@
 site_name: OwnPaper
 site_description: Documentação técnica e operacional do OwnPaper
+site_url: https://rmelojefferson.github.io/OwnPaper/
 repo_name: rmelojefferson/OwnPaper
 repo_url: https://github.com/rmelojefferson/OwnPaper
 use_directory_urls: true
@@ -32,18 +33,16 @@ extra_css:
 
 nav:
   - Início: index.md
-  - Tour visual: visual-tour.md
   - Demonstração local: demo-local.md
+  - Arquitetura e migração: reconstrucao.md
   - Instalação e operação:
       - Instalação com Docker: deployment/installation.md
       - Configuração por ambiente: deployment/configuration.md
       - Backups e restauração: deployment/backup-and-restore.md
       - Homologação: deployment/homologacao-checklist.md
       - Reforço de segurança para e-mails e formulários: deployment/email-and-forms-hardening.md
-      - Shlink: deployment/shlink.md
       - HTTPS e proxy reverso: deployment/https-reverse-proxy.md
       - Fluxo de implementação: deployment/implementation-flow.md
-      - Lista de recursos planejados: deployment/feature-backlog.md
       - Publicação no GitHub: deployment/github-publication.md
   - Funcionalidades:
       - Painel administrativo: features-admin.md
@@ -65,5 +64,9 @@ nav:
       - Governança e manutenção: governance-maintenance.md
       - Licenças e terceiros: licensing-third-party.md
       - Inventário de dependências Python: dependency-inventory.md
+  - Linha Wagtail:
+      - Tour visual anterior: visual-tour.md
+      - Shlink: deployment/shlink.md
+      - Planejamento anterior: deployment/feature-backlog.md
   - Skills:
       - Padrão de implantação OwnPaper: skills/ownpaper-standard-rollout.SKILL.md

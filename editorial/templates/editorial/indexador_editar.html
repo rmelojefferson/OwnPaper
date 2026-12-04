@@ -1,0 +1,24 @@
+{% extends "editorial/base.html" %}
+{% block title %}{% if registro.pk %}Editar registro{% else %}Novo registro{% endif %}{% endblock %}
+{% block content %}
+  <header class="page-head">
+    <h1>{% if registro.pk %}Editar registro{% else %}Novo registro bibliográfico{% endif %}</h1>
+    <div class="actions">
+      {% if registro.pk and registro.ativo %}<a class="button" href="{{ registro.get_absolute_url }}">Ver registro público</a>{% endif %}
+      <a class="button" href="{% url 'editorial:indexador_painel' %}">Indexador</a>
+    </div>
+  </header>
+  <form method="post" class="card stack">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <section class="stack" aria-labelledby="autores-registro">
+      <h2 id="autores-registro">Autores</h2>
+      {{ autores.management_form }}
+      {{ autores.non_form_errors }}
+      {% for autor in autores %}
+        <fieldset>{{ autor.as_p }}</fieldset>
+      {% endfor %}
+    </section>
+    <div><button class="button primary" type="submit">Salvar registro</button></div>
+  </form>
+{% endblock %}

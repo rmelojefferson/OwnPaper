@@ -1,5 +1,6 @@
 {% extends "editorial/base_publica.html" %}
 {% block title %}Solicitação de privacidade · {{ site_name }}{% endblock %}
+{% block scripts %}{% include "editorial/turnstile_script.html" %}{% endblock %}
 {% block content %}
   <section class="card reading">
     <h1>Solicitação de privacidade</h1>
@@ -7,6 +8,7 @@
     <form method="post" class="stack">
       {% csrf_token %}
       {{ form.as_p }}
+      {% include "editorial/turnstile.html" with acao_turnstile="privacidade" %}
       <div><button type="submit" class="button primary">Enviar solicitação</button></div>
     </form>
   </section>

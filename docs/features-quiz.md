@@ -1,93 +1,29 @@
 # Quiz e perguntas reutilizáveis
 
-OwnPaper possui um catálogo de perguntas reutilizáveis e permite usar perguntas em publicações ou em área de quiz/estudo no site público.
+O [painel de gestão](features-admin.md) mantém o catálogo em `/admin/quiz/`. As perguntas aprovadas e ativas podem aparecer na área de estudo `/quiz/` e em publicações vinculadas.
 
-## Catálogo de perguntas
+## Criar perguntas
 
-O catálogo é a fonte única de perguntas.
+1. Informe o enunciado, a explicação e, se fizer sentido, a categoria e as tags.
+2. Preencha entre duas e oito alternativas diferentes. Marque cada resposta correta na edição.
+3. Para questões com várias corretas, use **Exigir todas as alternativas corretas** quando o leitor precisar marcar o conjunto completo. Com a opção desmarcada, uma ou mais corretas são aceitas se todas as escolhidas estiverem certas.
+4. Salve e siga a aprovação editorial. O catálogo indica estado e quantidade de publicações vinculadas. A tela da pergunta mostra suas alternativas, as corretas e os usos.
 
-Perguntas possuem:
+| Alternativas marcadas corretas no painel | Interface pública | Regra |
+| --- | --- | --- |
+| Uma | Seletores únicos (radio) | Uma escolha por pergunta |
+| Duas ou mais | Caixas de seleção (checkbox) | Uma ou mais escolhas, de acordo com a configuração acima |
 
-- ID;
-- enunciado;
-- explicação;
-- alternativas;
-- resposta correta;
-- status ativo/inativo;
-- status de aprovação quando aplicável;
-- categoria;
-- tags;
-- histórico de uso;
-- autoria/criação;
-- data de criação e atualização.
+O formulário público indica quantas alternativas o leitor pode selecionar. O servidor também valida a seleção nas questões de resposta única.
 
-## Criação de perguntas
+## Estudo e publicações
 
-Perguntas novas devem ser cadastradas no painel de perguntas reutilizáveis.
+O estudo permite selecionar categoria, tag e quantidade de perguntas. Em uma matéria, habilite o quiz na versão editorial, selecione perguntas do catálogo e publique a versão. Os dois fluxos usam a mesma apresentação e as mesmas regras de correção.
 
-Isso evita duplicação e mantém todo o acervo pesquisável.
+A sessão guarda as alternativas e a regra de correção do momento em que foi iniciada. O leitor pode responder, pular ou finalizar. O resultado permite revisar as respostas e refazer as erradas ou puladas. Finalizar encerra a sessão com as respostas já registradas.
 
-Autores podem sugerir perguntas quando permitido, mas a validação deve seguir o fluxo editorial do projeto.
+## Acesso, histórico e ranking
 
-## Uso em publicações
+O quiz aceita visitantes por padrão. O visitante usa a sessão do navegador e pode entrar para salvar um resultado concluído. A página **Meu desempenho** apresenta o histórico do leitor e a posição no ranking. O ranking contabiliza uma vez cada pergunta acertada pelo mesmo leitor.
 
-Ao editar uma publicação, o autor seleciona perguntas existentes.
-
-A busca deve permitir localizar por:
-
-- ID;
-- texto da pergunta;
-- explicação;
-- categoria;
-- tag;
-- status;
-- uso;
-- data;
-- ordenação por título ou data.
-
-O campo exclusivo para ID não é necessário quando a busca geral já pesquisa por ID.
-
-## Perguntas ativas e inativas
-
-Status ativo/inativo indica se a pergunta deve estar disponível para uso.
-
-Uma pergunta inativa pode permanecer no histórico, mas não deve ser sugerida para novas publicações sem ação administrativa.
-
-## Categorias e tags
-
-Categorias e tags ajudam a localizar perguntas.
-
-A relação entre pergunta e publicação deve ser tratada com cuidado para não misturar taxonomia automaticamente sem decisão editorial. Quando houver sincronização, ela precisa ser explícita e auditável.
-
-## Quiz público
-
-O site público pode oferecer quiz em publicação ou área de estudo.
-
-Comportamentos esperados:
-
-- responder perguntas;
-- pular perguntas;
-- finalizar sem criar contagem incorreta de pulos;
-- exibir total de acertos, erros e pulos;
-- calcular percentuais de forma consistente;
-- evitar soma visual estranha quando há divisão não exata.
-
-Para percentuais como 1/3, recomenda-se exibir duas casas decimais ou arredondamento controlado que não distorça o resultado.
-
-## Acesso ao quiz
-
-O projeto possui suporte a controle de acesso para quiz, incluindo códigos e sessão do usuário quando configurado.
-
-O objetivo é permitir experiências públicas, restritas ou associadas a cadastro, conforme a instalação.
-
-## Auditoria e uso
-
-O painel deve indicar onde perguntas estão sendo usadas.
-
-Informações úteis:
-
-- número de publicações vinculadas;
-- publicações específicas;
-- categorias/tags relacionadas;
-- status;
-- data de atualização.
+Use `OWNPAPER_QUIZ_ATIVO` para habilitar o quiz e `OWNPAPER_QUIZ_REQUER_LOGIN=1` se a instalação exigir login. Os dados das sessões temporárias entram na rotina periódica de limpeza. [Configuração por ambiente](deployment/configuration.md)

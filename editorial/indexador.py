@@ -8,18 +8,21 @@ from django.core.validators import URLValidator
 from django.db import connection, transaction
 from django.db.models import Exists, OuterRef, Q, Value
 from django.db.models.functions import Lower
-from django.http import StreamingHttpResponse
 from django.utils.html import strip_tags
 from django.utils.text import slugify
 
 from .antivirus import verificar_arquivo
 from .auditoria import registrar
+from .exportacoes import resposta_csv
 from .models import AutorRegistro, ImportacaoIndexador, RegistroIndexador
 
 
 COLUNAS = (
     "titulo", "ano_publicacao", "dados_editoriais", "resumo", "palavras_chave",
     "doi", "url_acesso", "autores", "orcids", "ativo",
+)
+COLUNAS_PUBLICAS = (
+    "titulo", "ano_publicacao", "dados_editoriais", "resumo", "autores", "orcids", "palavras_chave", "doi", "url_acesso",
 )
 ORDENACOES = {
     "recentes": ("-ano_publicacao", "titulo", "pk"),
@@ -35,12 +38,15 @@ EXEMPLO = (
     "Autor Um; Autor Dois", "0000-0001-1111-1111; 0000-0002-2222-2222", "1",
 )
 VALIDADOR_URL = URLValidator(schemes=["http", "https"])
+FORMATO_ORCID = r"[0-9]{4}-[0-9]{4}-[0-9]{4}-[0-9]{3}[0-9X]"
 
 
 class BuscaIndexadorForm(forms.Form):
-    q = forms.CharField(label="Palavras-chave", max_length=250, required=False)
-    ano_inicial = forms.RegexField(label="Ano inicial", regex=r"^[0-9]{4}$", required=False)
-    ano_final = forms.RegexField(label="Ano final", regex=r"^[0-9]{4}$", required=False)
+    q = forms.CharField(label="Buscar", max_length=250, required=False)
+    ano_inicial = forms.RegexField(label="Período (ano) de", regex=r"^[0-9]{4}$", required=False,
+                                  widget=forms.TextInput(attrs={"inputmode": "numeric", "maxlength": 4}))
+    ano_final = forms.RegexField(label="Período (ano) até", regex=r"^[0-9]{4}$", required=False,
+                                widget=forms.TextInput(attrs={"inputmode": "numeric", "maxlength": 4}))
     ordenar = forms.ChoiceField(label="Ordenar por", required=False, choices=(
         ("recentes", "Mais recentes"), ("antigos", "Mais antigos"),
         ("titulo_az", "Título A–Z"), ("titulo_za", "Título Z–A"),
@@ -53,18 +59,66 @@ class ImportarIndexadorForm(forms.Form):
     )
 
 
+class RegistroForm(forms.ModelForm):
+    versao = forms.CharField(required=False, widget=forms.HiddenInput)
+
+    class Meta:
+        model = RegistroIndexador
+        fields = COLUNAS[:7] + ("ativo",)
+        widgets = {
+            "resumo": forms.Textarea(attrs={"rows": 5}),
+            "dados_editoriais": forms.Textarea(attrs={"rows": 3}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.instance.pk:
+            self.initial["versao"] = self.instance.atualizado_em.isoformat()
+            self.fields["versao"].required = True
+
+    def clean(self):
+        dados = super().clean()
+        for campo in COLUNAS[:6]:
+            if campo in dados:
+                dados[campo] = _texto(dados[campo])
+        if not dados.get("titulo") and "titulo" in dados:
+            self.add_error("titulo", "Informe o título da obra.")
+        if dados.get("url_acesso"):
+            try:
+                VALIDADOR_URL(dados["url_acesso"])
+            except ValidationError as erro:
+                self.add_error("url_acesso", erro)
+        if self.instance.pk and dados.get("versao") != self.initial["versao"]:
+            raise ValidationError("O registro mudou. Reabra o formulário antes de editar.")
+        doi = dados.get("doi")
+        if doi and RegistroIndexador.objects.filter(doi__iexact=doi).exclude(pk=self.instance.pk).exists():
+            self.add_error("doi", "Já existe um registro com este DOI.")
+        return dados
+
+
+class AutorRegistroForm(forms.ModelForm):
+    class Meta:
+        model = AutorRegistro
+        fields = ("nome", "orcid", "ordem")
+        labels = {"orcid": "ORCID"}
+
+    def clean_orcid(self):
+        orcid = self.cleaned_data["orcid"].upper()
+        if orcid and not re.fullmatch(FORMATO_ORCID, orcid):
+            raise ValidationError("Informe o ORCID no formato 0000-0000-0000-0000.")
+        return orcid
+
+
+AutoresRegistroFormSet = forms.inlineformset_factory(
+    RegistroIndexador, AutorRegistro, form=AutorRegistroForm, extra=3, max_num=100, absolute_max=100, validate_max=True,
+)
+
+
 def _texto(valor):
     texto = strip_tags(valor.strip())
     texto = "".join(char for char in texto if char.isprintable() or char in "\n\t")
     texto = re.sub(r"[ \t]+", " ", texto)
     return re.sub(r"\n{3,}", "\n\n", texto).strip()
-
-
-def _celula_segura(valor):
-    # Also protect values created manually or migrated from a previous version.
-    if valor.lstrip().startswith(("=", "+", "-", "@", "＝", "＋", "－", "＠")):
-        return "'" + valor
-    return valor
 
 
 def ler_csv(arquivo, *, colunas=COLUNAS):
@@ -123,12 +177,16 @@ def _salvar_registro(campos, existente):
         existente.save()
         existente.autores.all().delete()
         return existente
-    base = slugify(campos["titulo"])[:230] or "registro"
+    return RegistroIndexador.objects.create(slug=slug_disponivel(campos["titulo"]), **campos)
+
+
+def slug_disponivel(titulo):
+    base = slugify(titulo)[:230] or "registro"
     slug, contador = base, 2
     while RegistroIndexador.objects.filter(slug=slug).exists():
         slug = f"{base}-{contador}"
         contador += 1
-    return RegistroIndexador.objects.create(slug=slug, **campos)
+    return slug
 
 
 def _registrar_autores(registro, linha, numero, avisos):
@@ -139,7 +197,7 @@ def _registrar_autores(registro, linha, numero, avisos):
         if not nome:
             continue
         orcid = orcids[i] if i < len(orcids) else ""
-        if orcid and not re.fullmatch(r"[0-9]{4}-[0-9]{4}-[0-9]{4}-[0-9]{3}[0-9X]", orcid):
+        if orcid and not re.fullmatch(FORMATO_ORCID, orcid):
             avisos.append(f"Linha {numero}. ORCID inválido.")
             orcid = ""
         autores.append(AutorRegistro(registro=registro, nome=nome[:1000], orcid=orcid, ordem=i))
@@ -151,11 +209,15 @@ def importar_csv(usuario, arquivo):
     return _importar_linhas(usuario, cabecalho, linhas)
 
 
-@transaction.atomic
-def _importar_linhas(usuario, cabecalho, linhas):
+def bloquear_registros():
     if connection.vendor == "postgresql":
         with connection.cursor() as cursor:
             cursor.execute("LOCK TABLE editorial_registroindexador IN SHARE ROW EXCLUSIVE MODE")
+
+
+@transaction.atomic
+def _importar_linhas(usuario, cabecalho, linhas):
+    bloquear_registros()
     resultado = ImportacaoIndexador(usuario=usuario)
     avisos = []
     for numero, valores in linhas:
@@ -226,32 +288,20 @@ def procurar(dados, query, *, todos=False):
     return registros.order_by(*ORDENACOES.get(dados.get("ordenar"), ORDENACOES["recentes"]))
 
 
-def exportar(registros=None):
-    arquivo = io.StringIO()
-    writer = csv.writer(arquivo)
-
+def exportar(registros=None, *, publico=False):
     def linhas():
-        yield writer.writerow(COLUNAS)
         if registros is None:
-            yield writer.writerow(EXEMPLO)
+            yield EXEMPLO
             return
         for registro in registros.iterator(chunk_size=500):
-            autores = list(registro.autores.all())
-            dados = (
-                registro.titulo, registro.ano_publicacao, registro.dados_editoriais,
-                registro.resumo, registro.palavras_chave, registro.doi, registro.url_acesso,
-                "; ".join(a.nome for a in autores), "; ".join(a.orcid for a in autores),
-                "1" if registro.ativo else "0",
+            autores = registro.autores.all()
+            dados = {coluna: getattr(registro, coluna) for coluna in COLUNAS if coluna not in {"autores", "orcids"}}
+            dados.update(
+                autores="; ".join(a.nome for a in autores), orcids="; ".join(a.orcid for a in autores),
+                ativo="1" if registro.ativo else "0",
             )
-            yield writer.writerow([_celula_segura(valor) for valor in dados])
+            yield [dados[coluna] for coluna in colunas]
 
-    def conteudo():
-        for _ in linhas():
-            yield arquivo.getvalue()
-            arquivo.seek(0)
-            arquivo.truncate()
-
-    resposta = StreamingHttpResponse(conteudo(), content_type="text/csv; charset=utf-8")
+    colunas = COLUNAS_PUBLICAS if publico else COLUNAS
     nome = "indexador.csv" if registros is not None else "modelo_indexador.csv"
-    resposta.headers["Content-Disposition"] = f'attachment; filename="{nome}"'
-    return resposta
+    return resposta_csv(nome, colunas, linhas())

@@ -1,10 +1,14 @@
-{% extends "editorial/base.html" %}
-{% block title %}{{ titulo }}{% endblock %}
-{% block content %}
+{% extends "editorial/configuracao_base.html" %}
+{% block configuracao_conteudo %}
   <header class="page-head">
-    <div><a href="{% url 'editorial:configuracao' %}">Configurações do site</a><h1>{{ titulo }}</h1></div>
+    <h2>{{ titulo }}</h2>
     <a class="button primary" href="{% url 'editorial:config_novo' tipo %}">Adicionar</a>
   </header>
+  {% if tipo == 'menu' %}
+    <p class="muted">Organize os links do cabeçalho público. Use a ordem para definir a posição e o grupo do menu para criar um submenu.</p>
+  {% else %}
+    <p class="muted">Encaminhe endereços antigos para os novos quando uma página mudar de lugar. Por exemplo, envie quem acessar <code>/sobre-antigo/</code> para <code>/sobre/</code>.</p>
+  {% endif %}
   <div class="card">
     {% for item in itens %}
       <p><a href="{% url 'editorial:config_item' tipo item.pk %}">{{ item }}</a>{% if item.pai %} · {{ item.pai }}{% endif %}{% if item.destino %}<br><small>{{ item.destino }}</small>{% endif %}</p>

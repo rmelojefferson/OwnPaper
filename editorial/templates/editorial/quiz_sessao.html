@@ -1,41 +1,10 @@
 {% extends "editorial/base_publica.html" %}
+{% load static %}
 {% block title %}{{ sessao.titulo }} · {{ site_name }}{% endblock %}
+{% block scripts %}<link rel="stylesheet" href="{% static 'editorial/publicacao.css' %}">{% endblock %}
 {% block meta %}<meta name="robots" content="noindex,nofollow">{% endblock %}
 {% block content %}
   <h1>{{ sessao.titulo }}</h1>
-  {% if resultado %}
-    <section class="card reading">
-      <h2>Resultado</h2>
-      <p>{{ resultado.acertos }} acertos, {{ resultado.erros }} erros e {{ resultado.pulos }} puladas.</p>
-      <p>{{ resultado.percentual|floatformat:2 }}% de acerto.</p>
-      {% for item, resposta in revisao %}
-        <section class="card">
-          <h3>{{ item.enunciado }}</h3>
-          {% if resposta.correta == True %}<p>Acertou</p>{% elif resposta.correta == False %}<p>Errou</p>{% else %}<p>Pulada</p>{% endif %}
-          <ul>{% for opcao in item.opcoes %}<li>{{ opcao.texto }}{% if opcao.correta %} <strong>Correta</strong>{% endif %}</li>{% endfor %}</ul>
-          {% if item.explicacao %}<p class="preserve">{{ item.explicacao }}</p>{% endif %}
-        </section>
-      {% endfor %}
-      <a class="button" href="{% url 'editorial:quiz_estudo' %}">Novo quiz</a>
-    </section>
-  {% else %}
-    <section class="card reading">
-      <p class="muted">Pergunta {{ sessao.proxima|add:1 }} de {{ total }}</p>
-      <form method="post" class="stack">
-        {% csrf_token %}
-        <input type="hidden" name="indice" value="{{ sessao.proxima }}">
-        <fieldset class="stack">
-          <legend>{{ pergunta.enunciado }}</legend>
-          {% for item in pergunta.opcoes %}
-            <label><input type="checkbox" name="escolha" value="{{ forloop.counter0 }}"> {{ item.texto }}</label>
-          {% endfor %}
-        </fieldset>
-        <div class="actions">
-          <button class="button primary" type="submit" name="acao" value="responder">Continuar</button>
-          <button class="button" type="submit" name="acao" value="pular">Pular</button>
-          <button class="button" type="submit" name="acao" value="finalizar">Finalizar quiz</button>
-        </div>
-      </form>
-    </section>
-  {% endif %}
+  {% include "editorial/quiz_etapa.html" %}
+  {% if sessao.publicacao %}<p><a href="{{ sessao.publicacao.get_absolute_url }}#quiz-publicacao">Voltar à publicação</a></p>{% endif %}
 {% endblock %}

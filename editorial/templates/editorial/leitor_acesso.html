@@ -1,15 +1,10 @@
 {% extends "editorial/base_publica.html" %}
 {% block title %}Acesso de leitor · {{ site_name }}{% endblock %}
+{% block scripts %}{% if etapa == 'entrada' %}{% include "editorial/turnstile_script.html" %}{% endif %}{% endblock %}
 {% block meta %}<meta name="robots" content="noindex,nofollow">{% endblock %}
 {% block content %}
   <section class="card reading">
-    <h1>{% if confirmando %}Informe o código{% else %}Acesso de leitor{% endif %}</h1>
-    <p>{% if confirmando %}Use o código recebido por e-mail. Ele expira em 15 minutos.{% else %}Enviaremos um código para confirmar seu acesso.{% endif %}</p>
-    <form class="stack" method="post">
-      {% csrf_token %}
-      <input type="hidden" name="next" value="{{ next }}">
-      {{ form.as_p }}
-      <div><button class="button primary" type="submit">{% if confirmando %}Confirmar acesso{% else %}Enviar código{% endif %}</button></div>
-    </form>
+    <h1>{% if etapa == 'codigo' %}Informe o código{% elif etapa == 'cadastro' %}Concluir cadastro de leitor{% else %}Acesso de leitor{% endif %}</h1>
+    {% include "editorial/leitor_form.html" %}
   </section>
 {% endblock %}

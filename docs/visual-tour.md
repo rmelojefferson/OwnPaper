@@ -1,5 +1,7 @@
 # Tour visual
 
+As capturas abaixo documentam o painel e o site da linha Wagtail. A edição Django tem seus próprios [guias de uso](index.md).
+
 Esta página reúne prints das principais telas e diferenciais do OwnPaper. Ela não substitui a documentação funcional: serve como referência visual rápida para entender a experiência do painel e do site público.
 
 <style>

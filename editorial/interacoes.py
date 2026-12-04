@@ -12,7 +12,7 @@ from django.views.decorators.http import require_POST, require_safe
 
 from .auditoria import registrar
 from .contas import painel_required
-from .leitores import exigencia, leitor_atual
+from .leitores import SolicitarAcessoForm, exigencia, leitor_atual
 from .limites import consumir
 from .models import Avaliacao, Comentario, Publicacao
 from .rede import ip_da_requisicao
@@ -51,13 +51,18 @@ def contexto(request, publicacao):
     estatistica = publicacao.avaliacoes.aggregate(media=Avg("nota"), quantidade=Count("pk"))
     media = estatistica["media"] / 2 if estatistica["media"] is not None else None
     leitor = leitor_atual(request)
+    nota = publicacao.avaliacoes.filter(autor=leitor).values_list("nota", flat=True).first() if leitor else None
     return {
         "leitor": leitor,
         "comentarios": pagina,
         "media_avaliacao": media,
+        "estrelas_media": [round(100 * min(1, max(0, (media or 0) - i))) for i in range(5)],
         "total_avaliacoes": estatistica["quantidade"],
         "comentario_form": ComentarioForm(publicacao=publicacao) if leitor and _comentarios_ativos(publicacao) else None,
-        "avaliacao_form": AvaliacaoForm() if leitor else None,
+        "avaliacao_form": AvaliacaoForm(initial={"nota": nota}) if leitor else None,
+        "nota_leitor": nota,
+        "form_acesso_leitor": None if leitor else SolicitarAcessoForm(),
+        "quiz_requer_leitor": settings.OWNPAPER_QUIZ_REQUER_LOGIN,
         "comentarios_ativos": _comentarios_ativos(publicacao),
     }
 
@@ -95,14 +100,16 @@ def avaliar(request, slug):
     publicacao = _publicacao(slug)
     leitor = leitor_atual(request)
     if leitor is None:
-        return exigencia(request, destino=publicacao.get_absolute_url())
+        return exigencia(request, destino=publicacao.get_absolute_url() + "#avaliacao-publicacao")
     form = AvaliacaoForm(request.POST)
-    if form.is_valid():
+    if form.is_valid() and consumir("avaliacao", ip_da_requisicao(request), leitor.email, limite_ip=60, limite_email=20):
         Avaliacao.objects.update_or_create(
             publicacao=publicacao, autor=leitor, defaults={"nota": form.cleaned_data["nota"]},
         )
         messages.success(request, "Avaliação registrada.")
-    return redirect(publicacao.get_absolute_url() + "#comentarios")
+    else:
+        messages.error(request, "Confira a nota ou aguarde alguns minutos para avaliar novamente.")
+    return redirect(publicacao.get_absolute_url() + "#avaliacao-publicacao")
 
 
 @painel_required

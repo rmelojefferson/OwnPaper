@@ -1,0 +1,36 @@
+<section class="avaliacao-publicacao" id="avaliacao-publicacao" aria-label="Avaliação da publicação">
+  <div class="avaliacao-resumo">
+    {% if total_avaliacoes %}{{ total_avaliacoes }} voto{{ total_avaliacoes|pluralize }}{% else %}Sem votos ainda{% endif %}
+    <span aria-hidden="true">·</span> Avaliação
+  </div>
+  {% if avaliacao_form %}
+    <form method="post" action="{% url 'editorial:avaliar' publicacao.slug %}" data-avaliacao-form>
+      {% csrf_token %}
+      <div data-avaliacao-campo>{{ avaliacao_form.nota.as_field_group }}</div>
+      <div class="avaliacao-estrelas" data-avaliacao-estrelas hidden="hidden">
+        {% for estrela in "12345" %}
+          <button type="button" data-estrela="{{ forloop.counter }}" class="avaliacao-estrela"
+                  aria-label="Selecionar {{ forloop.counter }} estrela{{ forloop.counter|pluralize }}">
+            <span aria-hidden="true">★</span><span class="avaliacao-estrela-cor" aria-hidden="true">★</span>
+          </button>
+        {% endfor %}
+      </div>
+      <div class="avaliacao-acoes">
+        <output data-avaliacao-valor>{% if nota_leitor %}Sua avaliação{% elif media_avaliacao %}{{ media_avaliacao|floatformat:1 }}/5{% else %}0/5{% endif %}</output>
+        <button type="submit" class="button">Avaliar</button>
+      </div>
+    </form>
+  {% else %}
+    <div class="avaliacao-estrelas" role="img" aria-label="Média de {{ media_avaliacao|default_if_none:'0'|floatformat:1 }} de 5">
+      {% for preenchimento in estrelas_media %}
+        <span class="avaliacao-estrela" aria-hidden="true">★
+          <span class="avaliacao-estrela-cor" style="--preenchimento-estrela: {{ preenchimento }}%">★</span>
+        </span>
+      {% endfor %}
+    </div>
+    <div class="avaliacao-acoes">
+      <span>{{ media_avaliacao|default_if_none:'0'|floatformat:1 }}/5</span>
+      <a class="button" data-acesso-leitor-abre href="{% url 'editorial:entrar_leitor' %}?next={{ publicacao.get_absolute_url|urlencode }}%23avaliacao-publicacao">Avaliar</a>
+    </div>
+  {% endif %}
+</section>

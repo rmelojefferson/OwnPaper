@@ -1,15 +1,65 @@
 {% extends "editorial/base_publica.html" %}
-{% block title %}Preferências de cookies · {{ site_name }}{% endblock %}
+{% block title %}Cookies · {{ site_name }}{% endblock %}
+{% block classe_main %} public-main-cookies{% endblock %}
 {% block content %}
-  <section class="card reading">
-    <h1>Preferências de cookies</h1>
-    <p>Os cookies essenciais mantêm o acesso e protegem os formulários. Com os opcionais, registramos visitas às páginas públicas para compor as estatísticas do site.</p>
-    <p class="muted">Escolha atual · {% if escolha_atual == 'todos' %}Opcionais aceitos{% elif escolha_atual == 'essencial' %}Apenas essenciais{% else %}Nenhuma escolha registrada{% endif %}</p>
-    <form class="actions" method="post">
-      {% csrf_token %}
-      <button class="button" type="submit" name="escolha" value="essencial">Apenas essenciais</button>
-      <button class="button primary" type="submit" name="escolha" value="todos">Aceitar opcionais</button>
-    </form>
-    <p><a href="{% url 'editorial:pedido_privacidade' %}">Solicitar acesso ou exclusão de dados</a></p>
-  </section>
+  <article class="politica-cookies">
+    <h1>Cookies</h1>
+    <p class="muted politica-cookies-intro">Esta página explica como {{ site_name }} usa cookies e tecnologias semelhantes, para que servem e como você pode controlar suas preferências.</p>
+
+    <section class="card public-formulario politica-preferencias" id="gerenciar-cookies" aria-labelledby="preferencias-cookies">
+      <div>
+        <h2 id="preferencias-cookies">Preferências de cookies</h2>
+        <p class="muted">Você pode revisar e alterar sua escolha a qualquer momento nesta página.</p>
+      </div>
+      <details>
+        <summary class="button">Gerenciar cookies</summary>
+        <div class="politica-escolhas">
+          <p class="muted" role="status">{% if escolha_atual == 'todos' %}Cookies opcionais aceitos.{% elif escolha_atual == 'essencial' %}Apenas cookies essenciais.{% else %}Nenhuma escolha registrada.{% endif %}</p>
+          <form class="actions" method="post" action="{% url 'editorial:preferencias_privacidade' %}">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ pagina_cookies_url }}#gerenciar-cookies">
+            <button class="button" type="submit" name="escolha" value="essencial">Recusar opcionais</button>
+            {% if estatisticas_publicas %}<button class="button" type="submit" name="escolha" value="todos">Aceitar opcionais</button>{% endif %}
+          </form>
+        </div>
+      </details>
+    </section>
+
+    <section class="card public-formulario politica-cookies-texto" aria-label="Política de cookies">
+    <h2>1. O que o site usa</h2>
+    <dl>
+      <dt>Segurança</dt>
+      <dd><code>{{ cookie_csrf }}</code> protege os formulários. Dura até {{ csrf_dias }} dias.</dd>
+      <dt>Sessão</dt>
+      <dd><code>{{ cookie_sessao }}</code> mantém o acesso, as etapas do quiz e outras funções solicitadas. Dura até {{ sessao_dias }} dias. Se você aceitar estatísticas, a sessão também mantém o identificador usado na contagem.</dd>
+      <dt>Escolha de cookies</dt>
+      <dd><code>{{ cookie_consentimento }}</code> guarda sua decisão por até {{ consentimento_dias }} dias.</dd>
+      <dt>Preferências da interface</dt>
+      <dd>O tema e as preferências de leitura são mantidos no armazenamento local do navegador até que você os altere ou limpe os dados do site.</dd>
+    </dl>
+    {% if quiz_ativo %}<p>As sessões de quiz de visitantes ficam disponíveis por até um dia. Ao fazer o quiz com uma conta ou salvar um resultado, as respostas ficam no histórico dessa conta.</p>{% endif %}
+
+    <h2>2. Estatísticas opcionais</h2>
+    {% if estatisticas_publicas %}
+      <p>Com sua autorização, o site registra a página acessada e a data. Um código aleatório da sessão é transformado em um código distinto a cada dia para evitar contagens repetidas da mesma página. O registro da estatística é mantido por até {{ metricas_dias }} dias e contém o código diário, a data e o endereço da página.</p>
+      <p>Os totais de visualizações nas publicações refletem essas visitas. Esta medição dispensa nome, e-mail, IP e tempo de leitura.</p>
+    {% else %}
+      <p>As estatísticas opcionais estão desativadas nesta instalação.</p>
+    {% endif %}
+
+    <h2>3. Como escolher</h2>
+    <p>A navegação está disponível enquanto você decide. A opção de recusar desativa novas medições e remove o identificador opcional da sessão. Você pode mudar a sua escolha quando quiser em <a href="#gerenciar-cookies">Gerenciar cookies</a>.</p>
+
+    <h2>4. Finalidades e bases legais</h2>
+    <p>Os recursos essenciais viabilizam funções que você solicita e protegem o site. Quando há dados pessoais envolvidos, a base legal depende da finalidade do tratamento. Os recursos opcionais de estatísticas dependem do seu consentimento.</p>
+
+    <h2>5. Serviços externos</h2>
+    {% if turnstile_site_key %}<p>Alguns formulários usam o Cloudflare Turnstile para evitar envios automatizados. Quando o formulário é exibido, seu navegador se conecta à Cloudflare para realizar a verificação de segurança. <a href="https://www.cloudflare.com/pt-br/privacypolicy/">Política de privacidade da Cloudflare</a>.</p>{% endif %}
+    {% if provedores_leitor %}<p>Ao escolher um provedor externo de login, você é direcionado ao serviço selecionado para autenticar seu acesso, sujeito à política de privacidade desse provedor.</p>{% endif %}
+    <p>Publicações podem oferecer mídia incorporada. Antes de carregar um conteúdo externo, confira o serviço indicado. O provedor pode tratar dados de acesso conforme sua própria política.</p>
+
+    <h2>6. Direitos e contato</h2>
+    <p>Você pode pedir acesso ou exclusão de dados pelo <a href="{% url 'editorial:pedido_privacidade' %}">canal de privacidade</a>. {% if pagina_privacidade_url %}Consulte também a <a href="{{ pagina_privacidade_url }}">política de privacidade da instalação</a>.{% elif contato_ativo %}Use o <a href="{% url 'editorial:contato' %}">formulário de contato</a> para tirar dúvidas sobre esta política.{% endif %}</p>
+    </section>
+  </article>
 {% endblock %}

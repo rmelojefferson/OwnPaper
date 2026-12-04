@@ -96,6 +96,7 @@
         state.wrapper.classList.remove("is-open");
         state.wrapper.classList.remove("is-open-up");
         state.popover.hidden = true;
+        state.toggle.setAttribute("aria-expanded", "false");
         if (openWrapper === state.wrapper) {
             openWrapper = null;
         }
@@ -177,6 +178,7 @@
                 syncPair(states);
                 renderCalendar(state, states);
                 closePopover(state);
+                state.toggle.focus();
             });
 
             state.grid.appendChild(button);
@@ -241,6 +243,7 @@
         renderCalendar(state, states);
         state.wrapper.classList.add("is-open");
         state.popover.hidden = false;
+        state.toggle.setAttribute("aria-expanded", "true");
         updatePopoverPlacement(state);
         openWrapper = state.wrapper;
     }
@@ -271,6 +274,7 @@
         };
 
         wrapper.__datepickerState = state;
+        toggle.hidden = false;
         states[role] = state;
     });
 
@@ -311,9 +315,12 @@
             clearInvalid(state.input);
         });
 
-        state.input.addEventListener("keydown", function (event) {
-            if (event.key === "Escape") {
+        state.wrapper.addEventListener("keydown", function (event) {
+            if (event.key === "Escape" && !state.popover.hidden) {
                 closePopover(state);
+                if (state.popover.contains(event.target)) {
+                    state.toggle.focus();
+                }
             }
         });
 
@@ -334,6 +341,7 @@
             state.viewDate = new Date(today.getFullYear(), today.getMonth(), 1);
             renderCalendar(state, states);
             closePopover(state);
+            state.toggle.focus();
         });
 
         clearButton.addEventListener("click", function () {
@@ -344,6 +352,7 @@
                 clearInvalid(states.to.input);
             }
             closePopover(state);
+            state.toggle.focus();
         });
 
         normalizeInput(state, states);

@@ -1,3 +1,4 @@
+from datetime import timedelta
 from uuid import uuid4
 
 from django import forms
@@ -8,6 +9,7 @@ from django.db import transaction
 from django.db.models import Count, Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_safe
@@ -15,20 +17,24 @@ from django.views.decorators.http import require_http_methods, require_safe
 from .auditoria import registrar
 from .contas import painel_required
 from .leitores import exigencia, leitor_atual
-from .models import Categoria, OpcaoQuiz, PerguntaQuiz, Publicacao, RespostaQuiz, SessaoQuiz, Tag
+from .limites import consumir
+from .models import Categoria, Leitor, OpcaoQuiz, PerguntaQuiz, Publicacao, RespostaQuiz, SessaoQuiz, Tag
+from .rede import ip_da_requisicao
 from .siteconfig import pagina_funcional
 from .permissoes import GRUPO_AUTOR, GRUPO_REVISOR, tem_papel
 from .paginacao import pagina_de
 
 Estado = PerguntaQuiz.Estado
 CHAVE_NAVEGADOR = "ownpaper_quiz_navegador"
+RETENCAO_VISITANTE = timedelta(days=1)
 
 
 class QuestaoForm(forms.ModelForm):
     class Meta:
         model = PerguntaQuiz
         fields = ["enunciado", "explicacao", "categoria", "tags", "exigir_todas_corretas"]
-        labels = {"enunciado": "Pergunta", "explicacao": "Explicação"}
+        labels = {"enunciado": "Pergunta", "explicacao": "Explicação", "exigir_todas_corretas": "Exigir todas as alternativas corretas"}
+        help_texts = {"exigir_todas_corretas": "Para questões com várias corretas, desmarque para aceitar qualquer subconjunto correto."}
         widgets = {"explicacao": forms.Textarea(attrs={"rows": 4})}
 
     def __init__(self, *args, **kwargs):
@@ -62,7 +68,9 @@ OpcoesFormSet = forms.formset_factory(
 
 
 class EstudoForm(forms.Form):
-    categoria = forms.ModelChoiceField(label="Categoria", queryset=Categoria.objects.none(), required=False)
+    categoria = forms.ModelChoiceField(label="Categoria", queryset=Categoria.objects.none(), required=False,
+                                       empty_label="Todas")
+    tag = forms.ModelChoiceField(label="Tag", queryset=Tag.objects.none(), required=False, empty_label="Todas")
     quantidade = forms.TypedChoiceField(choices=[(5, "5"), (10, "10"), (20, "20")], coerce=int, initial=10)
 
     def __init__(self, *args, quantidade_padrao=10, **kwargs):
@@ -70,8 +78,12 @@ class EstudoForm(forms.Form):
         campo = self.fields["quantidade"]
         campo.choices = [(numero, str(numero)) for numero in sorted({5, 10, 20, quantidade_padrao})]
         campo.initial = quantidade_padrao
+        perguntas = _disponiveis().order_by()
         self.fields["categoria"].queryset = Categoria.objects.filter(
-            pk__in=PerguntaQuiz.objects.filter(estado=Estado.APROVADA, ativa=True).values("categoria"),
+            pk__in=perguntas.values("categoria"), situacao=Categoria.Situacao.APROVADA,
+        )
+        self.fields["tag"].queryset = Tag.objects.filter(
+            pk__in=perguntas.values("tags"), situacao=Tag.Situacao.APROVADA,
         )
 
 
@@ -196,6 +208,7 @@ def _quiz_habilitado():
 def _criar_sessao(request, titulo, perguntas, leitor, publicacao=None):
     instantaneo = [
         {
+            "id": pergunta.pk,
             "enunciado": pergunta.enunciado,
             "explicacao": pergunta.explicacao,
             "opcoes": [{"texto": opcao.texto, "correta": opcao.correta} for opcao in pergunta.opcoes.all()],
@@ -203,15 +216,29 @@ def _criar_sessao(request, titulo, perguntas, leitor, publicacao=None):
         }
         for pergunta in perguntas
     ]
-    if not instantaneo:
+    return _sessao_com_questoes(request, titulo, instantaneo, leitor, publicacao=publicacao)
+
+
+def _sessao_com_questoes(request, titulo, questoes, leitor, publicacao=None):
+    if not questoes:
         return None
     navegador = None
     if leitor is None:
         navegador = request.session.get(CHAVE_NAVEGADOR) or str(uuid4())
         request.session[CHAVE_NAVEGADOR] = navegador
     return SessaoQuiz.objects.create(
-        publicacao=publicacao, leitor=leitor, navegador=navegador, titulo=titulo, questoes=instantaneo,
+        publicacao=publicacao, leitor=leitor, navegador=navegador, titulo=titulo, questoes=questoes,
     )
+
+
+def _pode_iniciar(request, leitor):
+    ip = ip_da_requisicao(request)
+    return consumir("quiz", ip, leitor.email if leitor else ip, limite_ip=60, limite_email=20 if leitor else 60)
+
+
+def _url_sessao(pk, na_publicacao):
+    caminho = reverse("editorial:quiz_sessao", args=[pk])
+    return caminho + ("?na_publicacao=1" if na_publicacao else "")
 
 
 @never_cache
@@ -223,16 +250,27 @@ def estudo(request):
         return exigencia(request)
     pagina = pagina_funcional(request, "quiz")
     form = EstudoForm(request.POST or None, quantidade_padrao=pagina.get("itens_por_sessao", 10))
+    perguntas = _disponiveis()
     if request.method == "POST" and form.is_valid():
-        perguntas = _disponiveis()
+        if not _pode_iniciar(request, leitor):
+            form.add_error(None, "Aguarde alguns minutos antes de iniciar outro quiz.")
+            return render(request, "editorial/quiz_iniciar.html", {
+                "form": form, "titulo": "Quiz", "pagina_funcional": pagina, "leitor": leitor,
+            }, status=429)
         categoria = form.cleaned_data["categoria"]
         if categoria:
             perguntas = perguntas.filter(categoria=categoria)
+        tag = form.cleaned_data["tag"]
+        if tag:
+            perguntas = perguntas.filter(tags=tag)
         sessao = _criar_sessao(request, "Quiz de estudo", perguntas.order_by("?")[:form.cleaned_data["quantidade"]], leitor)
         if sessao:
             return redirect("editorial:quiz_sessao", pk=sessao.pk)
         form.add_error(None, "Ainda não há perguntas disponíveis para esta seleção.")
-    return render(request, "editorial/quiz_iniciar.html", {"form": form, "titulo": "Quiz de estudo", "pagina_funcional": pagina})
+    return render(request, "editorial/quiz_iniciar.html", {
+        "form": form, "titulo": "Quiz", "pagina_funcional": pagina, "sem_perguntas": not perguntas.exists(),
+        "leitor": leitor,
+    })
 
 
 @never_cache
@@ -244,27 +282,35 @@ def iniciar_publicacao(request, slug):
         Publicacao.objects.filter(versao_publica__quiz_habilitado=True).select_related("versao_publica"),
         slug=slug,
     )
+    na_publicacao = request.GET.get("na_publicacao") == "1"
     if request.method == "POST" and leitor is None and settings.OWNPAPER_QUIZ_REQUER_LOGIN:
-        return exigencia(request)
+        return exigencia(request, destino=publicacao.get_absolute_url() + "#quiz-publicacao" if na_publicacao else None)
     versao = publicacao.versao_publica
     titulo = f"Quiz · {versao.titulo}"[:255]
     if request.method == "POST":
+        if not _pode_iniciar(request, leitor):
+            messages.error(request, "Aguarde alguns minutos antes de iniciar outro quiz.")
+            return redirect(publicacao.get_absolute_url() + "#quiz-publicacao")
         perguntas = _disponiveis().filter(pk__in=versao.perguntas.values("pk"))[:100]
         sessao = _criar_sessao(request, titulo, perguntas, leitor, publicacao=publicacao)
         if sessao:
-            return redirect("editorial:quiz_sessao", pk=sessao.pk)
+            return redirect(_url_sessao(sessao.pk, na_publicacao))
+        if na_publicacao:
+            return render(request, "editorial/quiz_etapa.html", {"sem_perguntas": True})
         messages.error(request, "Ainda não há perguntas disponíveis para esta publicação.")
-    return render(request, "editorial/quiz_iniciar.html", {"titulo": titulo, "artigo": publicacao})
+    return render(request, "editorial/quiz_iniciar.html", {"titulo": titulo, "artigo": publicacao, "leitor": leitor})
 
 
-def _minhas_sessoes(request):
-    leitor = leitor_atual(request)
-    if leitor is not None:
-        return SessaoQuiz.objects.filter(leitor=leitor)
-    if settings.OWNPAPER_QUIZ_REQUER_LOGIN:
-        return SessaoQuiz.objects.none()
+def _minhas_sessoes(request, leitor):
+    condicao = Q(leitor=leitor) if leitor else Q(pk__in=[])
     navegador = request.session.get(CHAVE_NAVEGADOR)
-    return SessaoQuiz.objects.filter(navegador=navegador) if navegador else SessaoQuiz.objects.none()
+    if navegador and not settings.OWNPAPER_QUIZ_REQUER_LOGIN:
+        condicao |= Q(leitor__isnull=True, navegador=navegador, criada_em__gte=timezone.now() - RETENCAO_VISITANTE)
+    return SessaoQuiz.objects.filter(condicao)
+
+
+def _indices_corretos(pergunta):
+    return {indice for indice, opcao in enumerate(pergunta["opcoes"]) if opcao["correta"]}
 
 
 def _atualizar_sessao(sessao, escolha, acao):
@@ -275,13 +321,17 @@ def _atualizar_sessao(sessao, escolha, acao):
         pergunta = sessao.questoes[sessao.proxima]
         marcadas = set(escolha)
         validas = set(range(len(pergunta["opcoes"])))
-        if acao == "responder" and (not marcadas or not marcadas <= validas):
-            raise ValidationError("Selecione uma ou mais alternativas.")
-        corretas = {i for i, item in enumerate(pergunta["opcoes"]) if item["correta"]}
+        corretas = _indices_corretos(pergunta)
+        if acao == "responder":
+            if len(corretas) == 1 and (len(escolha) != 1 or not marcadas <= validas):
+                raise ValidationError("Selecione apenas uma alternativa.")
+            if not marcadas or not marcadas <= validas:
+                raise ValidationError("Selecione uma ou mais alternativas.")
         acertou = marcadas == corretas if pergunta["todas"] else bool(marcadas and marcadas <= corretas)
         RespostaQuiz.objects.create(
             sessao=sessao, indice=sessao.proxima, marcadas=sorted(marcadas) if acao == "responder" else [],
             correta=acertou if acao == "responder" else None,
+            pergunta_id=PerguntaQuiz.objects.filter(pk=pergunta.get("id")).values_list("pk", flat=True).first(),
         )
         sessao.proxima += 1
     if acao == "finalizar" or sessao.proxima == total:
@@ -293,38 +343,91 @@ def _atualizar_sessao(sessao, escolha, acao):
 @require_http_methods(["GET", "POST"])
 def sessao(request, pk):
     _quiz_habilitado()
-    queryset = _minhas_sessoes(request)
+    leitor = leitor_atual(request)
+    queryset = _minhas_sessoes(request, leitor)
+    na_publicacao = request.GET.get("na_publicacao") == "1"
     if request.method == "POST":
         acao = request.POST.get("acao")
-        if acao not in {"responder", "pular", "finalizar"}:
+        if acao not in {"responder", "pular", "finalizar", "refazer", "salvar"}:
             raise PermissionDenied
         try:
             with transaction.atomic():
                 item = get_object_or_404(queryset.select_for_update(), pk=pk)
-                if not item.finalizada_em and request.POST.get("indice") == str(item.proxima):
+                if acao == "salvar":
+                    if not leitor or not item.finalizada_em or item.leitor_id not in (None, leitor.pk):
+                        raise PermissionDenied
+                    if item.leitor_id is None:
+                        item.leitor = leitor
+                        item.navegador = None
+                        item.save(update_fields=["leitor", "navegador"])
+                    return redirect("editorial:quiz_historico")
+                if acao == "refazer" and item.finalizada_em and _pode_iniciar(request, leitor):
+                    erros = item.respostas.exclude(correta=True).values_list("indice", flat=True)
+                    nova = _sessao_com_questoes(request, item.titulo, [item.questoes[i] for i in erros],
+                                               item.leitor, item.publicacao)
+                    if nova:
+                        return redirect(_url_sessao(nova.pk, na_publicacao and bool(item.publicacao_id)))
+                elif acao != "refazer" and not item.finalizada_em and request.POST.get("indice") == str(item.proxima):
                     escolha = [int(valor) for valor in request.POST.getlist("escolha") if valor.isascii() and valor.isdigit() and len(valor) <= 3]
                     _atualizar_sessao(item, escolha, acao)
         except ValidationError as erro:
             messages.error(request, erro.messages[0])
-        return redirect("editorial:quiz_sessao", pk=pk)
+        return redirect(_url_sessao(pk, na_publicacao and bool(item.publicacao_id)))
 
     item = get_object_or_404(queryset, pk=pk)
+    na_publicacao = na_publicacao and bool(item.publicacao_id)
     total = len(item.questoes)
+    feedback = None
     if item.finalizada_em:
         respostas = {resposta.indice: resposta for resposta in item.respostas.all()}
         acertos = sum(resposta.correta is True for resposta in respostas.values())
         erros = sum(resposta.correta is False for resposta in respostas.values())
-        dados = {
-            "acertos": acertos, "erros": erros, "pulos": total - acertos - erros,
-            "percentual": round(100 * acertos / total, 2),
-        }
-        revisao = [(pergunta, respostas.get(indice)) for indice, pergunta in enumerate(item.questoes)]
+        dados = {"acertos": acertos, "erros": erros, "pulos": len(respostas) - acertos - erros,
+                 "percentual": round(100 * acertos / len(respostas), 2) if respostas else 0}
+        revisao = [(item.questoes[indice], resposta) for indice, resposta in respostas.items()]
     else:
         dados = revisao = None
-    return render(request, "editorial/quiz_sessao.html", {
+        if item.proxima:
+            anterior = item.respostas.filter(indice=item.proxima - 1, correta__isnull=False).first()
+            if anterior:
+                feedback = {"correta": anterior.correta, "explicacao": item.questoes[anterior.indice]["explicacao"]}
+    pergunta = None if dados else item.questoes[item.proxima]
+    return render(request, "editorial/quiz_etapa.html" if na_publicacao else "editorial/quiz_sessao.html", {
         "sessao": item,
-        "pergunta": None if dados else item.questoes[item.proxima],
+        "pergunta": pergunta,
+        "selecao_unica": pergunta is not None and len(_indices_corretos(pergunta)) == 1,
         "total": total,
         "resultado": dados,
         "revisao": revisao,
+        "feedback": feedback,
+        "na_publicacao": na_publicacao,
+        "url_etapa": _url_sessao(pk, na_publicacao),
+        "url_resultado": _url_sessao(pk, False),
+        "leitor": leitor,
     })
+
+
+@never_cache
+@require_safe
+def historico(request):
+    _quiz_habilitado()
+    leitor = leitor_atual(request)
+    if not leitor:
+        return exigencia(request)
+    competidores = Leitor.objects.filter(ativo=True, sessaoquiz__finalizada_em__isnull=False).annotate(
+        pontos=Count("sessaoquiz__respostas__pergunta", distinct=True, filter=Q(sessaoquiz__respostas__correta=True)),
+    )
+    pontos = competidores.filter(pk=leitor.pk).values_list("pontos", flat=True).first() or 0
+    posicao = 1 + competidores.filter(pontos__gt=pontos).count() if pontos else None
+    sessoes = SessaoQuiz.objects.filter(leitor=leitor, finalizada_em__isnull=False).annotate(
+        acertos=Count("respostas", filter=Q(respostas__correta=True)),
+    ).order_by("-finalizada_em", "pk")
+    return render(request, "editorial/quiz_historico.html", {
+        "leitor": leitor, "pagina": pagina_de(request, sessoes), "pontos": pontos, "posicao": posicao,
+    })
+
+
+def limpar_sessoes_visitante():
+    return SessaoQuiz.objects.filter(
+        leitor__isnull=True, navegador__isnull=False, criada_em__lt=timezone.now() - RETENCAO_VISITANTE,
+    ).delete()[0]

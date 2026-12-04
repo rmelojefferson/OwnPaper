@@ -1,4 +1,6 @@
 import colorsys
+import math
+import re
 from typing import Dict, Tuple
 
 try:
@@ -7,14 +9,19 @@ except Exception:  # pragma: no cover - fallback quando dependência ainda não 
     Color = None
 
 
+COR_PRIMARIA_PADRAO = "#1f3b5c"
+COR_SECUNDARIA_PADRAO = "#3b82f6"
+CORES_PREDEFINIDAS = (
+    ("Azul-marinho", COR_PRIMARIA_PADRAO), ("Azul", COR_SECUNDARIA_PADRAO),
+    ("Índigo", "#5b6ee1"), ("Verde-água", "#14b8a6"), ("Âmbar", "#f59e0b"), ("Vermelho", "#ef4444"),
+    ("Rosa", "#db2777"), ("Violeta", "#8b5cf6"), ("Cinza-azulado", "#94a3b8"), ("Grafite", "#111827"),
+)
+
+
 def _normalize_hex(value: str, fallback: str) -> str:
     texto = (value or "").strip()
-    if len(texto) == 7 and texto.startswith("#"):
-        try:
-            int(texto[1:], 16)
-            return texto.lower()
-        except ValueError:
-            pass
+    if re.fullmatch(r"#[0-9a-fA-F]{6}", texto):
+        return texto.lower()
     return fallback.lower()
 
 
@@ -154,21 +161,31 @@ def _best_text_for_bg(bg: str, min_ratio: float = RATIO_AA_NORMAL) -> str:
     return _ensure_contrast(escolhido, bg, min_ratio=min_ratio)
 
 
-def suggest_secondary(base_primary: str) -> str:
+def _suggest_adjacent(base_color: str, hue_shift: float) -> str:
     if Color is not None:
-        l, c, h = _hex_to_oklch(base_primary)
-        nh = (h + 38.0) % 360.0
+        l, c, h = _hex_to_oklch(base_color)
+        if c < 0.015 or not math.isfinite(h):
+            h = 245.0
+        nh = (h + hue_shift) % 360.0
         nl = 0.62 if l < 0.55 else 0.52
         nc = min(max(c + 0.06, 0.14), 0.28)
         return _oklch_to_hex(nl, nc, nh)
 
-    prim = _normalize_hex(base_primary, "#0f172a")
-    h, l, s = _hex_to_hls(prim)
-    # Análogo deslocado para preservar harmonia e evitar contraste "sujo".
-    h = (h + (38.0 / 360.0)) % 1.0
+    h, l, s = _hex_to_hls(base_color)
+    if s < 0.04:
+        h = 215.0 / 360.0
+    h = (h + (hue_shift / 360.0)) % 1.0
     s = _clamp(max(0.62, s + 0.12), 0.62, 0.9)
     l = 0.48 if l > 0.58 else 0.56
     return _hls_to_hex(h, l, s)
+
+
+def suggest_secondary(base_primary: str) -> str:
+    return _suggest_adjacent(base_primary, 38.0)
+
+
+def suggest_primary(base_secondary: str) -> str:
+    return _suggest_adjacent(base_secondary, -38.0)
 
 
 def _tone(color: str, *, l: float = None, s_scale: float = 1.0, s_min: float = 0.0) -> str:
@@ -178,10 +195,10 @@ def _tone(color: str, *, l: float = None, s_scale: float = 1.0, s_min: float = 0
     return _hls_to_hex(h, new_l, new_s)
 
 
-def derive_palette(base_primary: str, base_secondary: str) -> Dict[str, str]:
+def derive_palette(base_primary: str, base_secondary: str, *, sugerir_secundaria_legada: bool = True) -> Dict[str, str]:
     c1 = _normalize_hex(base_primary, "#0f172a")
     c2_raw = _normalize_hex(base_secondary, "#1d4ed8")
-    c2 = c2_raw if c2_raw != "#1d4ed8" else suggest_secondary(c1)
+    c2 = suggest_secondary(c1) if sugerir_secundaria_legada and c2_raw == "#1d4ed8" else c2_raw
 
     if Color is not None:
         _, p_c, p_h = _hex_to_oklch(c1)
@@ -259,6 +276,7 @@ def derive_palette(base_primary: str, base_secondary: str) -> Dict[str, str]:
     return {
         "base_1": c1,
         "base_2": c2,
+        "light_logo": _ensure_contrast_oklch(c1, light_surface, 3.0),
         "accent": accent,
         "surface_tint": surface_tint,
         "light_bg": light_bg,

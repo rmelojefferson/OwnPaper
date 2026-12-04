@@ -1,67 +1,148 @@
 from urllib.parse import urlsplit
 
 from django import forms
+from django.conf import settings
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, transaction
-from django.http import Http404
+from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_http_methods, require_safe
 
+from config.color_palette import CORES_PREDEFINIDAS, COR_PRIMARIA_PADRAO, COR_SECUNDARIA_PADRAO, suggest_primary, suggest_secondary
+
+from .apoio import SERVICOS
+from .arquivos import validar_mascara
 from .auditoria import registrar
 from .contas import painel_required
 from .html import sanitizar_html
-from .models import ConfiguracaoSite, ItemMenu, Redirecionamento
+from . import midias
+from .models import ArquivoMidia, ConfiguracaoSite, ItemMenu, Redirecionamento, validar_cor_hex
 from .widgets import EditorTexto
 
 
 class ConfiguracaoForm(forms.ModelForm):
-    home_quantidade = forms.IntegerField(label="Publicações recentes na home", min_value=1, max_value=36)
+    arquivo_logo_adaptavel = forms.FileField(label="Enviar logo com cor automática", required=False,
+                                            widget=forms.ClearableFileInput(attrs={"accept": "image/png,image/svg+xml"}))
+    arquivo_logo_claro = forms.FileField(label="Enviar logo para tema claro", required=False,
+                                        widget=forms.ClearableFileInput(attrs={"accept": "image/png,image/jpeg,image/webp,image/svg+xml"}))
+    arquivo_logo_escuro = forms.FileField(label="Enviar logo para tema escuro", required=False,
+                                         widget=forms.ClearableFileInput(attrs={"accept": "image/png,image/jpeg,image/webp,image/svg+xml"}))
+    arquivo_apoio_pix_qr = forms.FileField(
+        label="Imagem do QR Code Pix", required=False,
+        help_text="Envie a imagem de um QR Code estático gerado no banco, vinculado à chave acima. Para aceitar qualquer valor, gere o código sem valor definido.",
+        widget=forms.ClearableFileInput(attrs={"accept": "image/png,image/jpeg,image/webp"}),
+    )
+    remover_qr_pix = forms.BooleanField(label="Remover o QR Code cadastrado", required=False)
+    campos_aparencia = ("paleta_cor_1", "paleta_cor_2", "tema_padrao_site")
+    campos_pdf = ("pdf_papel", "pdf_orientacao", "pdf_fonte", "pdf_tamanho_fonte", "pdf_margem_vertical", "pdf_margem_horizontal")
+    campos_logo = ("arquivo_logo_adaptavel", "logo_publico_adaptavel", "arquivo_logo_claro", "logo_publico_claro",
+                   "arquivo_logo_escuro", "logo_publico_escuro")
+    campos_redes = ("instagram_publico", "facebook_publico")
+    campos_acao = ("acao_publica_rotulo", "acao_publica_url", "acao_publica_no_logo")
+    campos_cabecalho = (*campos_logo, *campos_redes, *campos_acao)
+    campos_apoio_pix = ("apoio_pix_ativo", "apoio_pix", "arquivo_apoio_pix_qr", "remover_qr_pix")
+    outros_meios_apoio = (*((nome, campo) for nome, campo, _ in SERVICOS), ("Bitcoin", "apoio_bitcoin"), ("Ethereum", "apoio_ethereum"))
+    campos_apoio = ("apoio_ativo", "apoio_texto", *campos_apoio_pix,
+                    *(campo for _, valor in outros_meios_apoio for campo in (f"{valor}_ativo", valor)))
 
     class Meta:
         model = ConfiguracaoSite
         fields = [
-            "nome_site", "titulo_home", "introducao_home", "descricao_seo", "rodape",
-            "home_quantidade", "modo_manutencao", "mensagem_manutencao",
-            "apoio_ativo", "apoio_texto", "apoio_pix", "apoio_pagseguro",
-            "apoio_bitcoin", "apoio_ethereum", "apoio_link",
+            "nome_site", "descricao_seo", "rodape",
+            "paleta_cor_1", "paleta_cor_2", "tema_padrao_site",
+            "arquivo_logo_adaptavel", "logo_publico_adaptavel", "arquivo_logo_claro", "logo_publico_claro",
+            "arquivo_logo_escuro", "logo_publico_escuro", "instagram_publico", "facebook_publico",
+            "acao_publica_rotulo", "acao_publica_url", "acao_publica_no_logo", "modo_manutencao", "mensagem_manutencao",
+            "pdf_papel", "pdf_orientacao", "pdf_fonte", "pdf_tamanho_fonte", "pdf_margem_vertical", "pdf_margem_horizontal",
+            "apoio_ativo", "apoio_texto", "apoio_pix_ativo", "apoio_pix", "arquivo_apoio_pix_qr", "remover_qr_pix",
+            "apoio_pagseguro_ativo", "apoio_pagseguro", "apoio_paypal_ativo", "apoio_paypal",
+            "apoio_buymeacoffee_ativo", "apoio_buymeacoffee", "apoio_apoiase_ativo", "apoio_apoiase",
+            "apoio_kofi_ativo", "apoio_kofi", "apoio_bitcoin_ativo", "apoio_bitcoin", "apoio_ethereum_ativo", "apoio_ethereum",
+            "apoio_link_ativo", "apoio_link",
         ]
         labels = {
-            "nome_site": "Nome do site", "titulo_home": "Título da home",
-            "introducao_home": "Introdução da home", "descricao_seo": "Descrição para buscadores",
+            "nome_site": "Nome do site", "descricao_seo": "Descrição para buscadores",
             "rodape": "Rodapé", "modo_manutencao": "Colocar o site público em manutenção",
             "mensagem_manutencao": "Mensagem de manutenção",
             "apoio_ativo": "Exibir página de apoio", "apoio_texto": "Texto da página de apoio",
-            "apoio_pix": "Chave Pix pública", "apoio_pagseguro": "Link do PagSeguro",
+            "apoio_pix": "Chave Pix pública", "apoio_pagseguro": "Link do PagBank (PagSeguro)",
             "apoio_bitcoin": "Endereço Bitcoin", "apoio_ethereum": "Endereço Ethereum",
             "apoio_link": "Link adicional de apoio",
         }
         widgets = {
-            "introducao_home": EditorTexto("Introdução da home", rows=5),
+            "paleta_cor_1": forms.TextInput(attrs={"type": "color"}),
+            "paleta_cor_2": forms.TextInput(attrs={"type": "color"}),
             "rodape": EditorTexto("Rodapé", rows=3),
             "apoio_texto": EditorTexto("Texto da página de apoio", rows=4),
+            "apoio_pix": forms.TextInput(attrs={"spellcheck": "false"}),
         }
+        help_texts = {
+            "acao_publica_rotulo": "Texto que os leitores verão no botão do menu, como Visitar a loja.",
+            "acao_publica_url": "Endereço HTTPS que o botão abre. Para usar o mesmo destino ao clicar no logo, marque a opção abaixo.",
+            "acao_publica_no_logo": "Use esta opção para substituir o link do logo, que por padrão abre a página inicial.",
+            "apoio_pix": "Informe a chave cadastrada no banco, como uma chave aleatória ou um e-mail, para digitação ou cópia manual.",
+            "instagram_publico": "Limpe o endereço para ocultar o ícone no site.",
+            "facebook_publico": "Limpe o endereço para ocultar o ícone no site.",
+        }
+
+    def __init__(self, data=None, *args, **kwargs):
+        if data is not None:
+            data = data.copy()
+            instance = kwargs.get("instance") or ConfiguracaoSite()
+            for campo in (*self.campos_aparencia, *self.campos_pdf):
+                if campo not in data:
+                    data[campo] = getattr(instance, campo)
+        super().__init__(data, *args, **kwargs)
+        if not self.is_bound and not self.initial.get("nome_site"):
+            self.initial["nome_site"] = settings.OWNPAPER_SITE_NAME
+
+    @property
+    def opcoes_apoio(self):
+        return [(nome, self[f"{campo}_ativo"], self[campo]) for nome, campo in self.outros_meios_apoio]
+
+    def clean_paleta_cor_1(self):
+        return self.cleaned_data["paleta_cor_1"].lower()
+
+    def clean_paleta_cor_2(self):
+        return self.cleaned_data["paleta_cor_2"].lower()
 
     def clean_nome_site(self):
         return " ".join(self.cleaned_data["nome_site"].split())
 
-    def clean_introducao_home(self):
-        return sanitizar_html(self.cleaned_data["introducao_home"])
-
     def clean_apoio_texto(self):
         return sanitizar_html(self.cleaned_data["apoio_texto"])
 
-    def clean_apoio_pagseguro(self):
-        url = self.cleaned_data["apoio_pagseguro"]
-        return _endereco(url) if url else ""
-
-    def clean_apoio_link(self):
-        url = self.cleaned_data["apoio_link"]
-        return _endereco(url) if url else ""
+    def clean_apoio_pix(self):
+        chave = self.cleaned_data["apoio_pix"]
+        if chave.startswith("000201") and "BR.GOV.BCB.PIX" in chave.upper():
+            raise ValidationError("Informe a chave Pix cadastrada no banco.")
+        return chave
 
     def clean_rodape(self):
         return sanitizar_html(self.cleaned_data["rodape"])
+
+    def clean(self):
+        dados = super().clean()
+        campos_acao = ("acao_publica_rotulo", "acao_publica_url")
+        if all(campo in dados for campo in campos_acao) and bool(dados[campos_acao[0]]) != bool(dados[campos_acao[1]]):
+            raise ValidationError("Informe o texto e a URL para exibir o botão no cabeçalho.")
+        if dados.get("acao_publica_no_logo") and not dados.get("acao_publica_url"):
+            self.add_error("acao_publica_url", "Informe o endereço que o logo deve abrir.")
+        for campo in (*self.campos_redes, "acao_publica_url", *(campo for _, campo, _ in SERVICOS)):
+            if dados.get(campo):
+                try:
+                    _endereco(dados[campo])
+                except ValidationError as erro:
+                    self.add_error(campo, erro)
+        logo = dados.get("logo_publico_adaptavel")
+        if logo and logo.pk != self.instance.logo_publico_adaptavel_id and not dados.get("arquivo_logo_adaptavel"):
+            try:
+                validar_mascara(midias._storage().path(logo.nome_arquivo))
+            except ValidationError as erro:
+                self.add_error("logo_publico_adaptavel", erro)
+        return dados
 
 
 def _endereco(valor):
@@ -140,19 +221,75 @@ def _admin(user):
         raise PermissionDenied
 
 
+def _salvar_configuracao(form, usuario):
+    dados = {chave: form.cleaned_data[chave] for chave in form.Meta.fields
+             if not chave.startswith("arquivo_") and chave != "remover_qr_pix"}
+    if form.cleaned_data["remover_qr_pix"]:
+        dados.update(apoio_pix_qr=None, apoio_pix_codigo="")
+    uploads = [
+        (f"arquivo_logo_{tema}", f"logo_publico_{tema}", titulo, tema)
+        for tema, titulo in (("adaptavel", "Logo público · cor automática"), ("claro", "Logo público · tema claro"),
+                             ("escuro", "Logo público · tema escuro"))
+    ]
+    uploads.append(("arquivo_apoio_pix_qr", "apoio_pix_qr", "QR Code Pix da página de apoio", None))
+    arquivos = []
+    salvo = False
+    try:
+        with transaction.atomic():
+            for campo, campo_destino, titulo, modo_logo in uploads:
+                arquivo = form.cleaned_data[campo]
+                if not arquivo:
+                    continue
+                try:
+                    imagem = midias.receber(usuario, arquivo, titulo, ArquivoMidia.Tipo.IMAGEM, modo_logo=modo_logo)
+                except ValidationError as erro:
+                    form.add_error(campo, erro)
+                    transaction.set_rollback(True)
+                    return False
+                arquivos.append(imagem.nome_arquivo)
+                midias._decidir(imagem.pk, usuario, "aprovar", "Imagem enviada nas configurações do site.")
+                dados[campo_destino] = imagem
+                if campo_destino == "apoio_pix_qr":
+                    dados["apoio_pix_codigo"] = ""
+            config, _ = ConfiguracaoSite.objects.update_or_create(pk=1, defaults=dados)
+            registrar("site_configuracao_atualizada", usuario=usuario, alvo=config)
+        salvo = True
+        return salvo
+    finally:
+        if not salvo:
+            for nome in arquivos:
+                midias._storage().delete(nome)
+
+
 @painel_required
 @require_http_methods(["GET", "POST"])
 def editar(request):
     _admin(request.user)
     atual = ConfiguracaoSite.objects.filter(pk=1).first() or ConfiguracaoSite(pk=1)
-    form = ConfiguracaoForm(request.POST or None, instance=atual)
-    if request.method == "POST" and form.is_valid():
-        with transaction.atomic():
-            config, _ = ConfiguracaoSite.objects.update_or_create(pk=1, defaults=form.cleaned_data)
-            registrar("site_configuracao_atualizada", usuario=request.user, alvo=config)
+    form = ConfiguracaoForm(request.POST or None, files=request.FILES or None, instance=atual)
+    if request.method == "POST" and form.is_valid() and _salvar_configuracao(form, request.user):
         messages.success(request, "Configuração salva.")
         return redirect("editorial:configuracao")
-    return render(request, "editorial/configuracao.html", {"form": form})
+    return render(request, "editorial/configuracao.html", {
+        "form": form, "cores_predefinidas": CORES_PREDEFINIDAS,
+        "cor_primaria_padrao": COR_PRIMARIA_PADRAO, "cor_secundaria_padrao": COR_SECUNDARIA_PADRAO,
+    })
+
+
+@painel_required
+@require_safe
+def sugerir_cor(request):
+    _admin(request.user)
+    cor = request.GET.get("cor", "")
+    opcoes = {"primaria": suggest_primary, "secundaria": suggest_secondary}
+    sugerir = opcoes.get(request.GET.get("alvo", "secundaria"))
+    if not sugerir:
+        return JsonResponse({"erro": "Selecione a cor primária ou a cor secundária."}, status=400)
+    try:
+        validar_cor_hex(cor)
+    except ValidationError:
+        return JsonResponse({"erro": "Informe uma cor no formato #RRGGBB."}, status=400)
+    return JsonResponse({"cor": sugerir(cor)})
 
 
 TIPOS = {

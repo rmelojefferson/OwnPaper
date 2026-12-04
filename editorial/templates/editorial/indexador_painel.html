@@ -1,7 +1,10 @@
 {% extends "editorial/base.html" %}
 {% block title %}Indexador{% endblock %}
 {% block content %}
-  <header class="page-head"><h1>Indexador</h1></header>
+  <header class="page-head">
+    <h1>Indexador</h1>
+    <a class="button primary" href="{% url 'editorial:indexador_novo' %}">Novo registro</a>
+  </header>
   <div class="grid">
     <section class="card">
       <h2>Importar CSV</h2>
@@ -33,7 +36,7 @@
         <tbody>
           {% for item in pagina %}
             <tr>
-              <td>{% if item.ativo %}<a href="{{ item.get_absolute_url }}">{{ item.titulo }}</a>{% else %}{{ item.titulo }}{% endif %}</td>
+              <td><a href="{% url 'editorial:indexador_editar' item.pk %}">{{ item.titulo }}</a></td>
               <td>{{ item.ano_publicacao }}</td>
               <td>{% if item.ativo %}Ativo{% else %}Inativo{% endif %}</td>
             </tr>

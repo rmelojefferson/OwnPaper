@@ -1,0 +1,111 @@
+.busca-pagina { padding-block-start: 2rem; }
+.busca-pagina h1 { margin-bottom: .1rem; }
+.busca-introducao { margin-bottom: 1.5rem; }
+.busca-filtros {
+  display: grid;
+  gap: 1rem;
+  padding: 1.15rem;
+  border-radius: 16px;
+  box-shadow: 0 12px 22px rgb(15 23 42 / .07);
+}
+.busca-filtros label { display: block; margin-bottom: .65rem; font-weight: 700; }
+.busca-filtros :is(input, select), .busca-pagina .button { min-height: 42px; border-color: var(--line); border-radius: 10px; }
+.busca-pagina .button { padding-inline: 1rem; }
+.busca-filtros-grade { display: grid; gap: .85rem 1rem; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.busca-filtros-publicacoes { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+.busca-filtros-publicacoes > div { grid-column: span 4; }
+.busca-filtros-publicacoes > div:has(.busca-datepicker) { grid-column: span 3; }
+.busca-filtros-publicacoes > .busca-enviar { grid-column: span 2; align-self: end; }
+.busca-avancada {
+  padding: .95rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  box-shadow: 0 10px 18px rgb(15 23 42 / .07);
+}
+.busca-avancada summary { display: flex; justify-content: space-between; cursor: pointer; font-weight: 700; }
+.busca-avancada summary::-webkit-details-marker { display: none; }
+.busca-avancada summary::after { content: "▾"; font-size: .85em; color: var(--muted); }
+.busca-avancada[open] summary::after { content: "▴"; }
+.busca-avancada p { display: grid; align-items: end; gap: .5rem; grid-template-columns: auto 5rem auto 1fr; }
+.busca-avancada p label { margin: 0; align-self: center; }
+.busca-aviso { margin-block: .55rem; color: var(--muted); font-size: .92rem; }
+.busca-exportacoes { margin-block: 1.1rem; }
+.busca-contagem { margin-block: 1.8rem 1rem; font-size: 1rem; font-weight: 400; }
+.busca-resultados { display: grid; gap: .7rem; }
+.busca-resultados article {
+  padding: .9rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: .75rem;
+  background: var(--surface);
+  box-shadow: 0 8px 16px rgb(15 23 42 / .06);
+}
+.busca-resultados h2 { margin: 0 0 .2rem; font-size: 1rem; }
+.busca-resultados p { margin: .35rem 0 0; }
+.busca-resultado-meta { font-size: .9rem; }
+.busca-pagina .busca-resultados article { padding: 1.15rem; border-radius: 1rem; }
+.busca-pagina .busca-resultados h2 { font-weight: 400; }
+.busca-pagina .busca-resultados h2 a { color: var(--text); }
+.busca-pagina .busca-resultados article p { margin-top: .75rem; }
+
+.busca-datepicker { position: relative; }
+.busca-datepicker .busca-datepicker-input { padding-inline-end: 3.25rem; }
+.busca-datepicker-input::placeholder { color: var(--muted); opacity: 1; }
+.busca-datepicker-toggle {
+  position: absolute;
+  inset: 0 .1rem 0 auto;
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  border: 0;
+  border-radius: .55rem;
+  background: transparent;
+  color: var(--muted);
+}
+.busca-datepicker-toggle:is(:hover, :focus-visible) { color: var(--link); }
+.busca-datepicker-toggle svg { width: 1.75rem; height: 1.75rem; fill: currentColor; }
+.busca-datepicker-popover {
+  position: absolute;
+  inset: calc(100% + .45rem) auto auto 0;
+  z-index: 2;
+  width: min(292px, calc(100vw - 4rem));
+  padding: .8rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--surface);
+  box-shadow: 0 18px 34px rgb(15 23 42 / .16);
+}
+.busca-datepicker.is-open-up .busca-datepicker-popover { inset-block: auto calc(100% + .45rem); }
+.busca-datepicker-toolbar, .busca-datepicker-actions { display: flex; justify-content: space-between; align-items: center; }
+.busca-datepicker-toolbar { margin-bottom: .7rem; }
+.busca-datepicker-actions { margin-top: .7rem; }
+.busca-datepicker-month { font-size: .92rem; font-weight: 700; text-transform: capitalize; }
+.busca-datepicker-grid, .busca-datepicker-weekdays { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .15rem; }
+.busca-datepicker-weekdays { color: var(--muted); font-size: .73rem; font-weight: 700; text-align: center; text-transform: uppercase; }
+.busca-datepicker-popover button {
+  min-height: 2.1rem;
+  padding: 0 .52rem;
+  border: 1px solid var(--line);
+  border-radius: .55rem;
+  background: var(--surface);
+  color: var(--text);
+  font-size: .88rem;
+}
+.busca-datepicker-popover .busca-datepicker-day { padding: 0; border-color: transparent; }
+.busca-datepicker-day.is-outside { color: var(--muted); }
+.busca-datepicker-popover button:is(:hover, :focus-visible),
+.busca-datepicker-popover .busca-datepicker-day.is-today { border-color: var(--link); }
+.busca-datepicker-popover .busca-datepicker-day.is-selected { background: var(--brand); color: var(--on-brand); }
+.busca-datepicker-day:disabled { opacity: .35; cursor: not-allowed; }
+.busca-datepicker-input.is-invalid { border-color: #dc2626; }
+
+@media (max-width: 640px) {
+  .busca-filtros-grade { grid-template-columns: minmax(0, 1fr); }
+  .busca-filtros-publicacoes > div,
+  .busca-filtros-publicacoes > div:has(.busca-datepicker),
+  .busca-filtros-publicacoes > .busca-enviar { grid-column: 1; }
+  .busca-avancada p { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
+}
+
+@media (641px <= width <= 960px) {
+  [data-date-role="to"] .busca-datepicker-popover { inset-inline: auto 0; }
+}

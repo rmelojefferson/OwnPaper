@@ -161,18 +161,37 @@ class AutoriaForm(AcaoEditorialForm):
 
 
 class BuscaPublicaForm(forms.Form):
-    q = forms.CharField(label="Palavras-chave", max_length=250, required=False)
-    autor = forms.CharField(label="Autor, nome de usuário ou ORCID", max_length=150, required=False)
-    categoria = forms.SlugField(label="Categoria", max_length=255, required=False)
-    tag = forms.SlugField(label="Tag", max_length=255, required=False)
+    q = forms.CharField(label="Termo", label_suffix="", max_length=250, required=False,
+                        widget=forms.TextInput(attrs={"type": "search"}))
+    autor = forms.CharField(label="Autor", label_suffix="", max_length=150, required=False)
+    categoria = forms.SlugField(label="Categoria", label_suffix="", max_length=255, required=False)
+    tag = forms.SlugField(label="Tag", label_suffix="", max_length=255, required=False)
     data_de = forms.DateField(
-        label="De", required=False, input_formats=["%Y-%m-%d", "%d/%m/%Y"],
-        widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
+        label="Data de", required=False, input_formats=["%Y-%m-%d", "%d/%m/%Y"],
     )
     data_ate = forms.DateField(
-        label="Até", required=False, input_formats=["%Y-%m-%d", "%d/%m/%Y"],
-        widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
+        label="Data até", required=False, input_formats=["%Y-%m-%d", "%d/%m/%Y"],
     )
+    ordem = forms.ChoiceField(label="Ordenar por", label_suffix="", required=False, choices=[
+        ("recentes", "Mais recentes"), ("antigos", "Mais antigos"),
+        ("titulo_az", "Título A-Z"), ("titulo_za", "Título Z-A"),
+    ])
+
+    def preparar_filtros(self, *, categorias, autores, tags):
+        for nome, itens, rotulo in (
+            ("categoria", categorias, "Todas as categorias"), ("autor", autores, "Todos os autores"),
+            ("tag", tags, "Todas as tags"),
+        ):
+            opcoes = [("", rotulo), *((item.slug, str(item)) for item in itens)]
+            atual = self.data.get(nome, "")
+            if atual and atual not in dict(opcoes):
+                opcoes.append((atual, atual))
+            self.fields[nome].widget = forms.Select(choices=opcoes)
+        for nome in ("data_de", "data_ate"):
+            self.fields[nome].widget = forms.DateInput(format="%d/%m/%Y", attrs={
+                "class": "busca-datepicker-input", "placeholder": "dd/mm/aaaa", "inputmode": "numeric",
+                "autocomplete": "off", "data-datepicker-input": "",
+            })
 
 
 class ComentarioRevisaoForm(AcaoEditorialForm):

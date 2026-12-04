@@ -1,8 +1,11 @@
 from django.conf import settings
 from django.urls import reverse
+from django.utils.html import format_html
 
 from .html import sanitizar_html
+from .models import PaginaInstitucional
 from .privacidade import consentimento
+from .oauth_leitor import provedores_habilitados
 from .siteconfig import site_do_request
 from .permissoes import GRUPO_AUTOR, GRUPO_OPERADOR, GRUPO_REVISOR, tem_papel
 
@@ -26,7 +29,7 @@ def _grupos_painel(request):
         editorial.extend([
             link("Comentários", "comentarios_painel", "comentario_moderar"),
             link("Páginas", "paginas", "pagina_nova", "pagina_editar"),
-            link("Indexador", "indexador_painel"),
+            link("Indexador", "indexador_painel", "indexador_novo", "indexador_editar"),
         ])
     grupos = [("Editorial", editorial)]
 
@@ -45,7 +48,7 @@ def _grupos_painel(request):
 
     if admin:
         grupos.append(("Operação", [
-            link("Configurações do site", "configuracao", "config_lista", "config_novo", "config_item"),
+            link("Configurações do site", "configuracao", "config_home", "config_lista", "config_novo", "config_item"),
             link("Privacidade", "pedidos_privacidade"),
             link("Estatísticas", "metricas"),
             link("Saúde operacional", "saude"),
@@ -60,10 +63,29 @@ def _grupos_painel(request):
 
 def identidade(request):
     site = site_do_request(request)
+    publico = not request.path.startswith(("/admin/", "/account/"))
+    paginas = {}
+    paginas_rodape = []
+    if publico:
+        caminhos_rodape = ("sobre", "privacidade", "termos-de-uso", "termos")
+        paginas = {
+            pagina.caminho: pagina for pagina in PaginaInstitucional.objects.select_related("versao_publica").filter(
+                caminho__in=caminhos_rodape, versao_publica__isnull=False,
+            )
+        }
+        paginas_rodape = [paginas[caminho] for caminho in caminhos_rodape if caminho in paginas]
+    pagina_privacidade = paginas.get("privacidade")
+    rodape = sanitizar_html(site.configuracao.rodape) if site.configuracao else ""
+    rodape = rodape.lstrip().removeprefix(str(format_html("<p>{}</p>", site.nome)))
     return {
         "site_config": site.configuracao,
-        "menu_site": site.menu if not request.path.startswith(("/admin/", "/account/")) else (),
-        "rodape_site": sanitizar_html(site.configuracao.rodape) if site.configuracao else "",
+        "paleta_site": site.paleta if publico else None,
+        "menu_site": site.menu if publico else (),
+        "logos_publicos": site.logos if publico else {},
+        "rodape_site": rodape,
+        "paginas_rodape": paginas_rodape,
+        "pagina_cookies_url": reverse("editorial:cookies"),
+        "pagina_privacidade_url": pagina_privacidade.get_absolute_url() if pagina_privacidade else "",
         "site_name": site.nome,
         "painel_nome": settings.OWNPAPER_SITE_NAME.strip() or "OwnPaper",
         "grupos_painel": _grupos_painel(request),
@@ -73,4 +95,7 @@ def identidade(request):
         "newsletter_ativa": settings.OWNPAPER_NEWSLETTER_ATIVA,
         "submissoes_ativas": settings.OWNPAPER_SUBMISSOES_ATIVAS,
         "quiz_ativo": settings.OWNPAPER_QUIZ_ATIVO,
+        "estatisticas_publicas": settings.OWNPAPER_ANALYTICS_ATIVO,
+        "turnstile_site_key": settings.OWNPAPER_TURNSTILE_SITE_KEY,
+        "provedores_leitor": provedores_habilitados() if publico else {},
     }

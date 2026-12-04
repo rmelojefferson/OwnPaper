@@ -1,0 +1,26 @@
+{% with autores=versao.assinaturas %}
+  {% if autores %}
+    <section class="autores-publicacao-dados" aria-labelledby="sobre-autoria">
+      <h2 id="sobre-autoria">{% if autores|length > 1 %}Sobre os autores{% else %}Sobre o autor{% endif %}</h2>
+      {% for autor in autores %}
+        <article class="card publicacao-autor-card">
+          <header>
+            <a href="{{ autor.get_absolute_url }}" aria-label="Perfil de {{ autor.assinatura_publica }}">
+              {% if autor.foto.situacao == "aprovada" and not autor.foto.confidencial %}
+                <img src="{% url 'editorial:midia_publica' autor.foto_id %}" alt="" width="72" height="72" loading="lazy">
+              {% else %}
+                <span class="publicacao-autor-inicial" aria-hidden="true">{{ autor.assinatura_publica|first|upper }}</span>
+              {% endif %}
+            </a>
+            <div>
+              <h3><a href="{{ autor.get_absolute_url }}">{{ autor.assinatura_publica }}</a></h3>
+              {% if autor.orcid %}<p>ORCID <a href="https://orcid.org/{{ autor.orcid }}" target="_blank" rel="noopener noreferrer">{{ autor.orcid }}</a></p>{% endif %}
+              <a href="{{ autor.get_absolute_url }}">Outras publicações do autor</a>
+            </div>
+          </header>
+          {% if autor.mini_bio %}<p class="preserve">{{ autor.mini_bio }}</p>{% endif %}
+        </article>
+      {% endfor %}
+    </section>
+  {% endif %}
+{% endwith %}

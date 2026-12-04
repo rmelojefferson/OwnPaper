@@ -1,22 +1,137 @@
-{% extends "editorial/base.html" %}
+{% extends "editorial/configuracao_base.html" %}
 {% load static %}
-{% block title %}Configurações do site{% endblock %}
-{% block scripts %}
+{% block scripts_configuracao %}
   {% if editor_disponivel %}<script type="module" src="{% static 'editorial/editor.js' %}"></script>{% endif %}
+  <script defer src="{% static 'editorial/paleta.js' %}"></script>
 {% endblock %}
-{% block content %}
-  <header class="page-head">
-    <h1>Configurações do site</h1>
-    <div class="actions">
-      <a class="button" href="{% url 'editorial:config_lista' 'menu' %}">Menu do site</a>
-      <a class="button" href="{% url 'editorial:config_lista' 'redirecionamentos' %}">Redirecionamentos</a>
-    </div>
-  </header>
+{% block configuracao_conteudo %}
   <div class="card">
-    <form class="stack" method="post">
+    <form class="stack" method="post" enctype="multipart/form-data">
       {% csrf_token %}
-      {{ form.as_p }}
+      {{ form.non_field_errors }}
+      <fieldset class="stack config-paleta" id="aparencia" data-paleta="{% url 'editorial:config_sugerir_cor' %}">
+        <legend>Tema e paleta do site público</legend>
+        <p class="muted">O padrão do OwnPaper usa azul-marinho {{ cor_primaria_padrao }} e azul {{ cor_secundaria_padrao }}.</p>
+        <div class="paleta-opcoes">
+          {% include "editorial/campo_paleta.html" with campo=form.paleta_cor_1 tipo_cor="primaria" cor_padrao=cor_primaria_padrao %}
+          {% include "editorial/campo_paleta.html" with campo=form.paleta_cor_2 tipo_cor="secundaria" cor_padrao=cor_secundaria_padrao %}
+          <div class="paleta-tema">{{ form.tema_padrao_site.as_field_group }}</div>
+        </div>
+        <div><button type="button" class="button" data-paleta-restaurar-padrao aria-haspopup="dialog" aria-controls="restaurar-paleta" hidden="hidden">Restaurar cores do OwnPaper</button></div>
+        <div class="paleta-sugestao" data-paleta-sugestao hidden="hidden">
+          <div class="paleta-controle" role="status">
+            <span class="paleta-amostra" data-paleta-amostra aria-hidden="true"></span>
+            <div><strong data-paleta-titulo></strong><br><code data-paleta-valor></code></div>
+          </div>
+          <div class="actions">
+            <button type="button" class="button primary" data-paleta-aplicar>Aplicar sugestão</button>
+            <button type="button" class="button" data-paleta-manter>Manter cor atual</button>
+          </div>
+        </div>
+      </fieldset>
+      <fieldset class="stack" id="configuracao-cabecalho">
+        <legend>Cabeçalho do site público</legend>
+        <p class="muted">Para cor automática, use um SVG ou PNG com fundo transparente. O logo acompanha o tema e tem prioridade sobre as imagens por tema. Para preservar as cores originais, use os campos de tema claro e escuro. Aceitam SVG, PNG, JPG e WebP.</p>
+        {% for campo in form %}
+          {% if campo.name in form.campos_logo %}<div>{{ campo.as_field_group }}</div>{% endif %}
+        {% endfor %}
+        <fieldset class="stack config-grupo">
+          <legend>Redes sociais</legend>
+          <div>{{ form.instagram_publico.as_field_group }}</div>
+          <div>{{ form.facebook_publico.as_field_group }}</div>
+        </fieldset>
+        <fieldset class="stack config-grupo">
+          <legend>Botão do cabeçalho</legend>
+          <div>{{ form.acao_publica_rotulo.as_field_group }}</div>
+          <div>{{ form.acao_publica_url.as_field_group }}</div>
+          <div>{{ form.acao_publica_no_logo.as_field_group }}</div>
+        </fieldset>
+      </fieldset>
+      <fieldset class="stack" id="layout-pdf">
+        <legend>Layout dos PDFs de publicações</legend>
+        <div class="pdf-opcoes">
+          {% for campo in form %}
+            {% if campo.name in form.campos_pdf %}<div>{{ campo.as_field_group }}</div>{% endif %}
+          {% endfor %}
+        </div>
+      </fieldset>
+      <fieldset class="stack" id="configuracao-apoio">
+        <legend>Apoio e doações</legend>
+        <p class="muted">Os links iniciais levam às páginas oficiais. Substitua-os pelos links de recebimento da publicação. Desmarque um meio de doação para ocultá-lo sem apagar sua configuração.</p>
+        <div class="config-checkbox">{{ form.apoio_ativo }}{{ form.apoio_ativo.label_tag }}</div>
+        <div>{{ form.apoio_texto.as_field_group }}</div>
+        <fieldset class="stack config-grupo">
+          <legend>Pix</legend>
+          <div class="config-checkbox">{{ form.apoio_pix_ativo }}{{ form.apoio_pix_ativo.label_tag }}</div>
+          <div>{{ form.apoio_pix.as_field_group }}</div>
+          <div>{{ form.arquivo_apoio_pix_qr.as_field_group }}</div>
+          {% if form.instance.apoio_pix_qr or form.instance.apoio_pix_codigo %}
+            {% if form.instance.apoio_pix_qr %}<a href="{% url 'editorial:midia_visualizar' form.instance.apoio_pix_qr_id %}" target="_blank" rel="noopener">Ver imagem cadastrada</a>{% endif %}
+            <div class="config-checkbox">{{ form.remover_qr_pix }}{{ form.remover_qr_pix.label_tag }}</div>
+          {% endif %}
+        </fieldset>
+        <div class="config-meios-apoio">
+          {% for nome, ativo, valor in form.opcoes_apoio %}
+            <fieldset class="stack config-grupo">
+              <legend>{{ nome }}</legend>
+              <div class="config-checkbox">{{ ativo }}{{ ativo.label_tag }}</div>
+              <div>{{ valor.as_field_group }}</div>
+            </fieldset>
+          {% endfor %}
+        </div>
+      </fieldset>
+      {% for campo in form %}
+        {% if campo.name not in form.campos_aparencia and campo.name not in form.campos_cabecalho and campo.name not in form.campos_pdf and campo.name not in form.campos_apoio %}
+          <div>{{ campo.as_field_group }}</div>
+        {% endif %}
+      {% endfor %}
       <div><button type="submit" class="button primary">Salvar configurações</button></div>
     </form>
   </div>
+  <dialog class="paleta-dialogo" id="seletor-paleta" aria-labelledby="seletor-paleta-titulo" data-paleta-seletor>
+    <form method="dialog" class="stack">
+      <h2 id="seletor-paleta-titulo">Escolher cor</h2>
+      <div class="paleta-plano" data-paleta-plano role="group" tabindex="0" autofocus
+        aria-label="Saturação e brilho" aria-describedby="seletor-paleta-instrucoes">
+        <span data-paleta-cursor aria-hidden="true"></span>
+      </div>
+      <p class="muted" id="seletor-paleta-instrucoes">Arraste o cursor ou use as setas para ajustar a cor.</p>
+      <div class="paleta-matiz">
+        <label for="seletor-paleta-matiz">Matiz</label>
+        <input type="range" min="0" max="359" id="seletor-paleta-matiz" data-paleta-matiz>
+      </div>
+      <div class="paleta-controle">
+        <span class="paleta-amostra" data-paleta-previa aria-hidden="true"></span>
+        <label for="seletor-paleta-hex">Hexadecimal</label>
+        <input type="text" id="seletor-paleta-hex" class="paleta-hex" data-paleta-previa-hex spellcheck="false"
+          autocomplete="off" maxlength="7" pattern="#[0-9a-fA-F]{6}" title="Formato #RRGGBB" required>
+      </div>
+      <fieldset class="paleta-predefinidas">
+        <legend>Cores predefinidas</legend>
+        <div class="paleta-amostras">
+          {% for nome, cor in cores_predefinidas %}
+            <button type="button" class="paleta-cor" style="--cor: {{ cor }}" data-paleta-cor="{{ cor }}"
+              aria-label="{{ nome }} {{ cor }}" aria-pressed="false" title="{{ nome }} {{ cor }}"></button>
+          {% endfor %}
+        </div>
+      </fieldset>
+      <div class="actions">
+        <button type="button" class="button" data-paleta-restaurar>Voltar à cor inicial</button>
+      </div>
+      <div class="actions">
+        <button class="button" value="cancelar" formnovalidate>Cancelar</button>
+        <button class="button primary" value="confirmar" data-paleta-confirmar>OK</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog class="paleta-dialogo" id="restaurar-paleta" aria-labelledby="restaurar-paleta-titulo" data-paleta-confirmar-padrao>
+    <form method="dialog" class="stack">
+      <h2 id="restaurar-paleta-titulo">Restaurar as duas cores?</h2>
+      <p>O formulário receberá azul-marinho {{ cor_primaria_padrao }} e azul {{ cor_secundaria_padrao }}. Para publicar as cores, salve as configurações.</p>
+      <div class="actions">
+        <button class="button" value="cancelar" autofocus>Cancelar</button>
+        <button class="button primary" value="restaurar">Restaurar as duas cores</button>
+      </div>
+    </form>
+  </dialog>
 {% endblock %}
