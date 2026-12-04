@@ -10,11 +10,13 @@
       
       
       
+        <link rel="canonical" href="https://rmelojefferson.github.io/OwnPaper/deployment/email-and-forms-hardening/">
+      
       
         <link rel="prev" href="../homologacao-checklist/">
       
       
-        <link rel="next" href="../shlink/">
+        <link rel="next" href="../https-reverse-proxy/">
       
       
       <link rel="icon" href="../../assets/brand/ownpaper-logo.svg">
@@ -76,7 +78,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#reforco-de-seguranca-para-e-mails-e-formularios" class="md-skip">
+        <a href="#smtp-autenticacao-publica-e-formularios" class="md-skip">
           Pular para conteúdo
         </a>
       
@@ -278,28 +280,6 @@
   
   
     <li class="md-nav__item">
-      <a href="../../visual-tour/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    Tour visual
-    
-  </span>
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
       <a href="../../demo-local/" class="md-nav__link">
         
   
@@ -319,16 +299,34 @@
       
   
   
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reconstrucao/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Arquitetura e migração
     
+  </span>
   
+
+      </a>
+    </li>
   
-  
-    
+
     
       
-        
       
-        
+  
+  
+    
+  
+  
+  
+    
+    
       
         
       
@@ -531,81 +529,36 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#0-use-o-arquivo-de-ambiente-de-producao" class="md-nav__link">
+  <a href="#e-mail" class="md-nav__link">
     <span class="md-ellipsis">
-      0. Use o arquivo de ambiente de produção
+      E-mail
     </span>
   </a>
   
 </li>
       
         <li class="md-nav__item">
-  <a href="#1-ative-o-cloudflare-turnstile" class="md-nav__link">
+  <a href="#turnstile" class="md-nav__link">
     <span class="md-ellipsis">
-      1. Ative o Cloudflare Turnstile
+      Turnstile
     </span>
   </a>
   
 </li>
       
         <li class="md-nav__item">
-  <a href="#2-configure-smtp-e-identidade-do-remetente" class="md-nav__link">
+  <a href="#google-e-orcid" class="md-nav__link">
     <span class="md-ellipsis">
-      2. Configure SMTP e identidade do remetente
+      Google e ORCID
     </span>
   </a>
   
 </li>
       
         <li class="md-nav__item">
-  <a href="#3-publique-spf-dkim-e-dmarc" class="md-nav__link">
+  <a href="#revisao-operacional" class="md-nav__link">
     <span class="md-ellipsis">
-      3. Publique SPF, DKIM e DMARC
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#4-ajuste-limites-e-retentativas" class="md-nav__link">
-    <span class="md-ellipsis">
-      4. Ajuste limites e retentativas
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#5-limites-de-entrada" class="md-nav__link">
-    <span class="md-ellipsis">
-      5. Limites de entrada
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#6-rotina-de-retencao-para-mensagens-de-contato" class="md-nav__link">
-    <span class="md-ellipsis">
-      6. Rotina de retenção para mensagens de contato
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#7-logs-de-eventos-de-seguranca" class="md-nav__link">
-    <span class="md-ellipsis">
-      7. Logs de eventos de segurança
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#8-comando-de-validacao-para-producao" class="md-nav__link">
-    <span class="md-ellipsis">
-      8. Comando de validação para produção
+      Revisão operacional
     </span>
   </a>
   
@@ -615,29 +568,6 @@
   
 </nav>
       
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../shlink/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    Shlink
-    
-  </span>
-  
-
-      </a>
     </li>
   
 
@@ -679,29 +609,6 @@
   
   <span class="md-ellipsis">
     Fluxo de implementação
-    
-  </span>
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../feature-backlog/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    Lista de recursos planejados
     
   </span>
   
@@ -1334,6 +1241,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -1355,7 +1266,7 @@
   
   
   <span class="md-ellipsis">
-    Skills
+    Linha Wagtail
     
   </span>
   
@@ -1365,6 +1276,129 @@
         
         <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
           <label class="md-nav__title" for="__nav_8">
+            <span class="md-nav__icon md-icon"></span>
+            Linha Wagtail
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../visual-tour/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Tour visual anterior
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../shlink/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Shlink
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../feature-backlog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Planejamento anterior
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_9" >
+        
+          
+          <label class="md-nav__link" for="__nav_9" id="__nav_9_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    Skills
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_9_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_9">
             <span class="md-nav__icon md-icon"></span>
             Skills
           </label>
@@ -1427,81 +1461,36 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#0-use-o-arquivo-de-ambiente-de-producao" class="md-nav__link">
+  <a href="#e-mail" class="md-nav__link">
     <span class="md-ellipsis">
-      0. Use o arquivo de ambiente de produção
+      E-mail
     </span>
   </a>
   
 </li>
       
         <li class="md-nav__item">
-  <a href="#1-ative-o-cloudflare-turnstile" class="md-nav__link">
+  <a href="#turnstile" class="md-nav__link">
     <span class="md-ellipsis">
-      1. Ative o Cloudflare Turnstile
+      Turnstile
     </span>
   </a>
   
 </li>
       
         <li class="md-nav__item">
-  <a href="#2-configure-smtp-e-identidade-do-remetente" class="md-nav__link">
+  <a href="#google-e-orcid" class="md-nav__link">
     <span class="md-ellipsis">
-      2. Configure SMTP e identidade do remetente
+      Google e ORCID
     </span>
   </a>
   
 </li>
       
         <li class="md-nav__item">
-  <a href="#3-publique-spf-dkim-e-dmarc" class="md-nav__link">
+  <a href="#revisao-operacional" class="md-nav__link">
     <span class="md-ellipsis">
-      3. Publique SPF, DKIM e DMARC
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#4-ajuste-limites-e-retentativas" class="md-nav__link">
-    <span class="md-ellipsis">
-      4. Ajuste limites e retentativas
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#5-limites-de-entrada" class="md-nav__link">
-    <span class="md-ellipsis">
-      5. Limites de entrada
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#6-rotina-de-retencao-para-mensagens-de-contato" class="md-nav__link">
-    <span class="md-ellipsis">
-      6. Rotina de retenção para mensagens de contato
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#7-logs-de-eventos-de-seguranca" class="md-nav__link">
-    <span class="md-ellipsis">
-      7. Logs de eventos de segurança
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#8-comando-de-validacao-para-producao" class="md-nav__link">
-    <span class="md-ellipsis">
-      8. Comando de validação para produção
+      Revisão operacional
     </span>
   </a>
   
@@ -1526,90 +1515,34 @@
   
 
 
-<h1 id="reforco-de-seguranca-para-e-mails-e-formularios">Reforço de segurança para e-mails e formulários</h1>
-<p>Este guia cobre ajustes recomendados para produção nos fluxos de contato, newsletter e formulários públicos.</p>
-<h2 id="0-use-o-arquivo-de-ambiente-de-producao">0. Use o arquivo de ambiente de produção</h2>
-<pre><code class="language-bash">cp .env.production.example .env
-</code></pre>
-<p>Depois substitua os valores de exemplo, como domínio, credenciais SMTP, chaves do Turnstile e segredos.</p>
-<h2 id="1-ative-o-cloudflare-turnstile">1. Ative o Cloudflare Turnstile</h2>
-<p>Configure as duas variáveis no <code>.env</code>:</p>
-<pre><code class="language-text">TURNSTILE_SITE_KEY=...
-TURNSTILE_SECRET_KEY=...
-</code></pre>
-<p>Quando as duas variáveis estão presentes, o OwnPaper ativa o Turnstile automaticamente nos formulários públicos compatíveis.</p>
-<h2 id="2-configure-smtp-e-identidade-do-remetente">2. Configure SMTP e identidade do remetente</h2>
-<p>Configure as credenciais SMTP:</p>
-<pre><code class="language-text">DJANGO_EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend
-DJANGO_EMAIL_HOST=...
-DJANGO_EMAIL_PORT=587
-DJANGO_EMAIL_HOST_USER=...
-DJANGO_EMAIL_HOST_PASSWORD=...
-DJANGO_EMAIL_USE_TLS=true
-DJANGO_DEFAULT_FROM_EMAIL=no-reply@seudominio.com
-</code></pre>
-<h2 id="3-publique-spf-dkim-e-dmarc">3. Publique SPF, DKIM e DMARC</h2>
-<p>No DNS do domínio remetente:</p>
-<ul>
-<li>SPF: autorize o provedor SMTP a enviar e-mails em nome do domínio.</li>
-<li>DKIM: publique as chaves dos seletores DKIM fornecidos pelo provedor.</li>
-<li>DMARC: comece em modo de monitoramento (<code>p=none</code>) e avance para política mais restritiva depois de validar os envios.</li>
-</ul>
-<p>Exemplo inicial de registro DMARC:</p>
-<pre><code class="language-text">Host: _dmarc.seudominio.com
-Tipo: TXT
-Valor: v=DMARC1; p=none; rua=mailto:dmarc@seudominio.com; adkim=s; aspf=s
-</code></pre>
-<h2 id="4-ajuste-limites-e-retentativas">4. Ajuste limites e retentativas</h2>
-<p>Os padrões são adequados para a maioria dos sites editoriais pequenos. Ajuste apenas se houver necessidade operacional:</p>
-<pre><code class="language-text">OWNPAPER_FORM_RATE_LIMIT_WINDOW_SECONDS=600
-OWNPAPER_FORM_RATE_LIMIT_MAX_ATTEMPTS_IP=5
-OWNPAPER_FORM_RATE_LIMIT_MAX_ATTEMPTS_EMAIL=3
-OWNPAPER_FORM_RATE_LIMIT_BACKOFF_BASE_SECONDS=120
-OWNPAPER_FORM_RATE_LIMIT_BACKOFF_MAX_SECONDS=3600
-</code></pre>
-<h2 id="5-limites-de-entrada">5. Limites de entrada</h2>
-<pre><code class="language-text">OWNPAPER_CONTACT_MAX_NOME_LENGTH=120
-OWNPAPER_CONTACT_MAX_MENSAGEM_LENGTH=5000
-OWNPAPER_NEWSLETTER_MAX_EMAIL_LENGTH=254
-</code></pre>
-<h2 id="6-rotina-de-retencao-para-mensagens-de-contato">6. Rotina de retenção para mensagens de contato</h2>
-<p>Limpeza manual:</p>
-<pre><code class="language-bash">docker compose exec web python manage.py limpar_mensagens_contato --dias 365
-</code></pre>
-<p>Exemplo de cron recomendado, diariamente às 03:00:</p>
-<pre><code class="language-cron">0 3 * * * cd /caminho/para/OwnPaper &amp;&amp; docker compose exec -T web python manage.py limpar_mensagens_contato --dias 365
-</code></pre>
-<h2 id="7-logs-de-eventos-de-seguranca">7. Logs de eventos de segurança</h2>
-<p>Abusos e falhas em formulários são registrados pelo logger <code>conteudo.forms_security</code>.</p>
-<p>Controle o nível de detalhamento com:</p>
-<pre><code class="language-text">OWNPAPER_FORMS_SECURITY_LOG_LEVEL=INFO
-</code></pre>
-<h2 id="8-comando-de-validacao-para-producao">8. Comando de validação para produção</h2>
-<p>Execute uma validação guiada:</p>
-<pre><code class="language-bash">docker compose exec -T web python manage.py validar_producao_ownpaper
-</code></pre>
-<p>Modo estrito, falhando também em avisos:</p>
-<pre><code class="language-bash">docker compose exec -T web python manage.py validar_producao_ownpaper --strict
-</code></pre>
-<p>Verificações reais úteis:</p>
-<pre><code class="language-bash"># conexão SMTP real
-docker compose exec -T web python manage.py validar_producao_ownpaper --smtp-connect
-
-# teste real de envio SMTP
-docker compose exec -T web python manage.py validar_producao_ownpaper --smtp-send-test-to seu-email@dominio.com
-
-# verificação de token Turnstile gerado no frontend
-docker compose exec -T web python manage.py validar_producao_ownpaper --turnstile-token &quot;&lt;token&gt;&quot;
-
-# simulação de restauração usando o backup mais recente
-docker compose exec -T web python manage.py validar_producao_ownpaper --backup-latest
-</code></pre>
-<p>Observações:</p>
-<ul>
-<li>O comando informa <code>OK</code>, <code>Aviso</code> e <code>Erro</code>.</li>
-<li>Use <code>--strict</code> para falhar também quando houver avisos.</li>
-</ul>
+<h1 id="smtp-autenticacao-publica-e-formularios">SMTP, autenticação pública e formulários</h1>
+<h2 id="e-mail">E-mail</h2>
+<p>Configure <code>DJANGO_EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend</code>, o servidor, a porta, as credenciais e <code>DJANGO_DEFAULT_FROM_EMAIL</code>. Use TLS ou SSL de acordo com o provedor. O serviço <code>tarefas</code> consome a fila. Antes do corte, valide entrega, confirmação, retorno, recuperação de conta e envio de newsletter com destinatários autorizados.</p>
+<h2 id="turnstile">Turnstile</h2>
+<p>Configure <code>OWNPAPER_TURNSTILE_SITE_KEY</code> e <code>OWNPAPER_TURNSTILE_SECRET_KEY</code> juntas. O backend verifica o token, a ação e o domínio da origem pública nos formulários que integram o serviço. Aplique os testes com as chaves e o domínio da instalação.</p>
+<h2 id="google-e-orcid">Google e ORCID</h2>
+<p>O login de leitor por e-mail usa código. Para habilitar provedores externos, cadastre as credenciais correspondentes e use o retorno HTTPS do próprio site.</p>
+<table>
+<thead>
+<tr>
+<th>Provedor</th>
+<th>Caminho de retorno</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Google</td>
+<td><code>/leitor/retorno/google/</code></td>
+</tr>
+<tr>
+<td>ORCID</td>
+<td><code>/leitor/retorno/orcid/</code></td>
+</tr>
+</tbody>
+</table>
+<p>No provedor, registre a URL exata que resulta da origem pública mais o caminho. O painel da equipe usa credenciais próprias e TOTP. <a href="../configuration/">Variáveis de ambiente</a></p>
+<h2 id="revisao-operacional">Revisão operacional</h2>
+<p>Teste permissões, mensagens de erro, moderação, limites de formulário e sanitização nos fluxos habilitados. Para uploads, confira a aprovação e a entrega restrita pelo backend. O <a href="../homologacao-checklist/">checklist de homologação</a> organiza os pontos para o corte.</p>
 
 
 

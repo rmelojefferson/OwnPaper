@@ -10,11 +10,13 @@
       
       
       
+        <link rel="canonical" href="https://rmelojefferson.github.io/OwnPaper/deployment/implementation-flow/">
+      
       
         <link rel="prev" href="../https-reverse-proxy/">
       
       
-        <link rel="next" href="../feature-backlog/">
+        <link rel="next" href="../github-publication/">
       
       
       <link rel="icon" href="../../assets/brand/ownpaper-logo.svg">
@@ -76,7 +78,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#fluxo-de-implementacao-sem-revisao-por-pares" class="md-skip">
+        <a href="#fluxo-de-desenvolvimento-e-implantacao" class="md-skip">
           Pular para conteúdo
         </a>
       
@@ -278,28 +280,6 @@
   
   
     <li class="md-nav__item">
-      <a href="../../visual-tour/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    Tour visual
-    
-  </span>
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
       <a href="../../demo-local/" class="md-nav__link">
         
   
@@ -319,16 +299,34 @@
       
   
   
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reconstrucao/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Arquitetura e migração
     
+  </span>
   
+
+      </a>
+    </li>
   
-  
-    
+
     
       
-        
       
-        
+  
+  
+    
+  
+  
+  
+    
+    
       
         
       
@@ -504,29 +502,6 @@
   
   
     <li class="md-nav__item">
-      <a href="../shlink/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    Shlink
-    
-  </span>
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
       <a href="../https-reverse-proxy/" class="md-nav__link">
         
   
@@ -559,19 +534,6 @@
         
       
       
-        <label class="md-nav__link md-nav__link--active" for="__toc">
-          
-  
-  
-  <span class="md-ellipsis">
-    Fluxo de implementação
-    
-  </span>
-  
-
-          <span class="md-nav__icon md-icon"></span>
-        </label>
-      
       <a href="./" class="md-nav__link md-nav__link--active">
         
   
@@ -584,180 +546,6 @@
 
       </a>
       
-        
-
-<nav class="md-nav md-nav--secondary" aria-label="Índice">
-  
-  
-  
-    
-  
-  
-    <label class="md-nav__title" for="__toc">
-      <span class="md-nav__icon md-icon"></span>
-      Índice
-    </label>
-    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
-      
-        <li class="md-nav__item">
-  <a href="#escopo-desta-fase" class="md-nav__link">
-    <span class="md-ellipsis">
-      Escopo desta fase
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#entregas-ja-implementadas-no-codigo" class="md-nav__link">
-    <span class="md-ellipsis">
-      Entregas já implementadas no código
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#ajustes-recentes-rodada-atual" class="md-nav__link">
-    <span class="md-ellipsis">
-      Ajustes recentes (rodada atual)
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#ordem-de-homologacao-recomendada" class="md-nav__link">
-    <span class="md-ellipsis">
-      Ordem de homologação recomendada
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#pendencias-restantes-nao-codigo-ou-validacao-manual" class="md-nav__link">
-    <span class="md-ellipsis">
-      Pendências restantes (não-código ou validação manual)
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#execucao-rapida-de-validacao-tecnica" class="md-nav__link">
-    <span class="md-ellipsis">
-      Execução rápida de validação técnica
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#validacao-guiada-de-producao" class="md-nav__link">
-    <span class="md-ellipsis">
-      Validação guiada de produção
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#regra-operacional-obrigatoria-para-implantacao-limpeza-e-reversao" class="md-nav__link">
-    <span class="md-ellipsis">
-      Regra operacional obrigatória para implantação, limpeza e reversão
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="Regra operacional obrigatória para implantação, limpeza e reversão">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#regra-de-sync-no-container" class="md-nav__link">
-    <span class="md-ellipsis">
-      Regra de sync no container
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#interpretacao-obrigatoria-de-limpar-reverter-e-nao-deixar-nada-antigo" class="md-nav__link">
-    <span class="md-ellipsis">
-      Interpretação obrigatória de “limpar”, “reverter” e “não deixar nada antigo”
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#anti-padrao-proibido" class="md-nav__link">
-    <span class="md-ellipsis">
-      Anti-padrão proibido
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#segredos-de-integracoes-externas" class="md-nav__link">
-    <span class="md-ellipsis">
-      Segredos de integrações externas
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#shlink-no-empacotamento" class="md-nav__link">
-    <span class="md-ellipsis">
-      Shlink no empacotamento
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#backlog-pausado-decisao-de-produto" class="md-nav__link">
-    <span class="md-ellipsis">
-      Backlog pausado (decisão de produto)
-    </span>
-  </a>
-  
-</li>
-      
-    </ul>
-  
-</nav>
-      
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../feature-backlog/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    Lista de recursos planejados
-    
-  </span>
-  
-
-      </a>
     </li>
   
 
@@ -1385,6 +1173,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -1406,7 +1198,7 @@
   
   
   <span class="md-ellipsis">
-    Skills
+    Linha Wagtail
     
   </span>
   
@@ -1416,6 +1208,129 @@
         
         <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
           <label class="md-nav__title" for="__nav_8">
+            <span class="md-nav__icon md-icon"></span>
+            Linha Wagtail
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../visual-tour/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Tour visual anterior
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../shlink/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Shlink
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../feature-backlog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Planejamento anterior
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_9" >
+        
+          
+          <label class="md-nav__link" for="__nav_9" id="__nav_9_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    Skills
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_9_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_9">
             <span class="md-nav__icon md-icon"></span>
             Skills
           </label>
@@ -1471,146 +1386,6 @@
     
   
   
-    <label class="md-nav__title" for="__toc">
-      <span class="md-nav__icon md-icon"></span>
-      Índice
-    </label>
-    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
-      
-        <li class="md-nav__item">
-  <a href="#escopo-desta-fase" class="md-nav__link">
-    <span class="md-ellipsis">
-      Escopo desta fase
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#entregas-ja-implementadas-no-codigo" class="md-nav__link">
-    <span class="md-ellipsis">
-      Entregas já implementadas no código
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#ajustes-recentes-rodada-atual" class="md-nav__link">
-    <span class="md-ellipsis">
-      Ajustes recentes (rodada atual)
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#ordem-de-homologacao-recomendada" class="md-nav__link">
-    <span class="md-ellipsis">
-      Ordem de homologação recomendada
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#pendencias-restantes-nao-codigo-ou-validacao-manual" class="md-nav__link">
-    <span class="md-ellipsis">
-      Pendências restantes (não-código ou validação manual)
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#execucao-rapida-de-validacao-tecnica" class="md-nav__link">
-    <span class="md-ellipsis">
-      Execução rápida de validação técnica
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#validacao-guiada-de-producao" class="md-nav__link">
-    <span class="md-ellipsis">
-      Validação guiada de produção
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#regra-operacional-obrigatoria-para-implantacao-limpeza-e-reversao" class="md-nav__link">
-    <span class="md-ellipsis">
-      Regra operacional obrigatória para implantação, limpeza e reversão
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="Regra operacional obrigatória para implantação, limpeza e reversão">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#regra-de-sync-no-container" class="md-nav__link">
-    <span class="md-ellipsis">
-      Regra de sync no container
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#interpretacao-obrigatoria-de-limpar-reverter-e-nao-deixar-nada-antigo" class="md-nav__link">
-    <span class="md-ellipsis">
-      Interpretação obrigatória de “limpar”, “reverter” e “não deixar nada antigo”
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#anti-padrao-proibido" class="md-nav__link">
-    <span class="md-ellipsis">
-      Anti-padrão proibido
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#segredos-de-integracoes-externas" class="md-nav__link">
-    <span class="md-ellipsis">
-      Segredos de integrações externas
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#shlink-no-empacotamento" class="md-nav__link">
-    <span class="md-ellipsis">
-      Shlink no empacotamento
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#backlog-pausado-decisao-de-produto" class="md-nav__link">
-    <span class="md-ellipsis">
-      Backlog pausado (decisão de produto)
-    </span>
-  </a>
-  
-</li>
-      
-    </ul>
-  
 </nav>
                   </div>
                 </div>
@@ -1628,198 +1403,16 @@
   
 
 
-<h1 id="fluxo-de-implementacao-sem-revisao-por-pares">Fluxo de Implementação (sem revisão por pares)</h1>
-<h2 id="escopo-desta-fase">Escopo desta fase</h2>
-<ul>
-<li>Implementar e estabilizar todas as recursos combinadas.</li>
-<li><strong>Fora de escopo por enquanto:</strong> revisão por pares/auditoria independente editorial.</li>
-</ul>
-<h2 id="entregas-ja-implementadas-no-codigo">Entregas já implementadas no código</h2>
-<ul>
-<li>Convites de usuário, aceite com definição de senha e reset de senha.</li>
-<li>Perfis administrativos (<code>admin</code>, <code>autor/escritor</code>) com ajustes de acesso no painel.</li>
-<li>Reset administrativo de 2FA e backup codes para recuperação.</li>
-<li>Caixa de entrada de contato no admin com atribuição/encaminhamento/interações.</li>
-<li>Disparo de e-mail em massa (manual), modelos e métricas básicas.</li>
-<li>Notificações de publicações por e-mail (imediato e periódico).</li>
-<li>Feed RSS (<code>/rss.xml</code> e <code>/feed/</code>).</li>
-<li>Audit log com exportação CSV.</li>
-<li>Backups com execução manual/agendada, validação de integridade e histórico.</li>
-<li>Gestão de navegação (menu + rodapé) com configuração no admin.</li>
-<li>Busca global com filtros e exportação CSV.</li>
-<li>Quiz por publicação e página de quiz de estudos.</li>
-<li>Guia de leitura + zoom tipográfico na publicação.</li>
-<li>Fluxo editorial com envio de publicação para aprovação de admin.</li>
-<li>Explorado do admin em tela inicial (ícones/pastas) com zoom.</li>
-<li>Tema claro/escuro no admin e no site.</li>
-</ul>
-<h2 id="ajustes-recentes-rodada-atual">Ajustes recentes (rodada atual)</h2>
-<ul>
-<li>Tema do site padronizado para <code>claro/escuro</code> (sem modo <code>sistema</code> no comportamento ativo).</li>
-<li>CSS do explorador do admin limpo para remover variações baseadas em <code>data-theme="auto"</code>.</li>
-<li>Cobertura de teste adicionada para RSS (content-type XML + item no feed).</li>
-</ul>
-<h2 id="ordem-de-homologacao-recomendada">Ordem de homologação recomendada</h2>
+<h1 id="fluxo-de-desenvolvimento-e-implantacao">Fluxo de desenvolvimento e implantação</h1>
 <ol>
-<li>Acesso e segurança: convite, criação de senha forte, login, 2FA, backup codes, reset de senha.</li>
-<li>Operação editorial: criação por autor, fila de aprovação, publicação por admin.</li>
-<li>Comunicação: contato inbox, resposta, atribuição e disparos em massa.</li>
-<li>Newsletter: inscrição, cancelamento, privacidade e notificações automáticas de publicações.</li>
-<li>Navegação e leitura: menu/rodapé configuráveis, busca global, zoom e guia de leitura.</li>
-<li>Continuidade: backup/validação/restauração e auditoria de logs.</li>
+<li>Identifique a rota, o template, os dados e o processo que servem o comportamento.</li>
+<li>Faça a mudança na aplicação nativa e preserve os fluxos existentes. Quando necessário, mantenha migrações e comandos de importação compatíveis com instalações anteriores.</li>
+<li>Valide a mudança em SQLite e PostgreSQL descartáveis. Verifique os fluxos públicos e administrativos relevantes no navegador.</li>
+<li>Construa a imagem nativa para homologação. Aplique migrações, reinicie o serviço necessário e confirme os hashes dos arquivos estáticos na URL real.</li>
+<li>Valide o backup e a estratégia de reversão antes de aplicar a mudança em produção.</li>
+<li>Atualize os guias afetados e publique o código e a documentação após a conferência.</li>
 </ol>
-<h2 id="pendencias-restantes-nao-codigo-ou-validacao-manual">Pendências restantes (não-código ou validação manual)</h2>
-<ul>
-<li>Revisão visual em desktop real (Chrome/Firefox/Safari).</li>
-<li>Revisão visual em mobile real (Android/iOS).</li>
-<li>Validação com SMTP real e Turnstile com chaves de produção.</li>
-<li>Teste de envio real de campanhas.</li>
-<li>Teste de restauração real de backup em ambiente separado.</li>
-</ul>
-<h2 id="execucao-rapida-de-validacao-tecnica">Execução rápida de validação técnica</h2>
-<ul>
-<li>Comando único: <code>python manage.py homologar_ownpaper --keepdb</code></li>
-<li>Local do comando: <code>conteudo/management/commands/homologar_ownpaper.py</code></li>
-<li>O comando valida:</li>
-<li><code>check</code> do Django,</li>
-<li>migrações pendentes,</li>
-<li>suíte <code>conteudo</code>,</li>
-<li>smoke de rotas principais (<code>/</code>, <code>/busca/</code>, <code>/rss.xml</code>, <code>/feed/</code>, <code>/account/login/</code>, <code>/admin/</code>).</li>
-</ul>
-<h2 id="validacao-guiada-de-producao">Validação guiada de produção</h2>
-<ul>
-<li>Comando: <code>python manage.py validar_producao_ownpaper</code></li>
-<li>Local do comando: <code>conteudo/management/commands/validar_producao_ownpaper.py</code></li>
-<li>Cobertura:</li>
-<li>baseline de segurança (<code>SECURE_*</code>, cookies, HSTS, hosts),</li>
-<li>configuração SMTP (e testes reais opcionais),</li>
-<li>Turnstile (e validação remota opcional de token),</li>
-<li>simulação de restauração de backup (arquivo específico ou último disponível),</li>
-<li>consistência de configurações por site.</li>
-</ul>
-<h2 id="regra-operacional-obrigatoria-para-implantacao-limpeza-e-reversao">Regra operacional obrigatória para implantação, limpeza e reversão</h2>
-<p>No OwnPaper, <strong>editar o repositório local não basta</strong>.</p>
-<p>Qualquer trabalho que toque:
-- modelos
-- CSS
-- JS
-- páginas públicas
-- publicação
-- admin
-- estáticos
-- Docker
-- implantação</p>
-<p>deve seguir este fluxo mínimo obrigatório:</p>
-<ol>
-<li>ajustar os arquivos no workspace local</li>
-<li>sincronizar no container <code>web</code> os arquivos tocados</li>
-<li>se houver dúvida de divergência, sincronizar o diretório inteiro do bloco afetado</li>
-<li>executar <code>python manage.py check</code></li>
-<li>executar <code>python manage.py collectstatic --clear --noinput</code> quando houver estáticos</li>
-<li>reiniciar o serviço <code>web</code> quando houver:</li>
-<li>template</li>
-<li>JS</li>
-<li>CSS</li>
-<li>manifest</li>
-<li>suspeita de cache em processo</li>
-<li>validar o runtime real por rota, não só o source</li>
-</ol>
-<h3 id="regra-de-sync-no-container">Regra de sync no container</h3>
-<p>Ao usar <code>docker compose cp</code>, não copie um diretório de topo para um destino
-existente com o mesmo nome.</p>
-<p>Exemplos proibidos:
-- <code>docker compose cp config web:/app/config</code>
-- <code>docker compose cp conteudo web:/app/conteudo</code>
-- <code>docker compose cp home web:/app/home</code></p>
-<p>Esse padrão aninha o source dentro do destino e cria resíduos como:
-- <code>/app/config/config</code>
-- <code>/app/conteudo/conteudo</code>
-- <code>/app/home/home</code></p>
-<p>Esses resíduos contaminam:
-- imports Python
-- modelos
-- <code>collectstatic</code>
-- runtime servido</p>
-<p>Fluxo correto:
-1. preferir copiar os arquivos tocados individualmente para o caminho final
-2. se precisar copiar um bloco, copiar o conteúdo do diretório, nunca o diretório
-   de topo para ele mesmo
-3. após qualquer sync amplo, verificar explicitamente se não surgiram diretórios
-   aninhados antes de validar a entrega</p>
-<h3 id="interpretacao-obrigatoria-de-limpar-reverter-e-nao-deixar-nada-antigo">Interpretação obrigatória de “limpar”, “reverter” e “não deixar nada antigo”</h3>
-<p>Quando for pedido:
-- limpar
-- reverter
-- restaurar
-- rebuildar
-- não deixar nada antigo</p>
-<p>isso significa limpar a trilha inteira:</p>
-<ol>
-<li>workspace local</li>
-<li>source dentro do container</li>
-<li>manifest/static buildado</li>
-<li>processo <code>web</code></li>
-<li>runtime servido</li>
-</ol>
-<p>Não considerar a tarefa encerrada antes desses 5 pontos.</p>
-<h3 id="anti-padrao-proibido">Anti-padrão proibido</h3>
-<p>É proibido considerar uma mudança concluída apenas porque:
-- o arquivo local mudou
-- o git diff parece correto
-- o template no repositório parece correto</p>
-<p>No OwnPaper, a validação final sempre é:
-- asset/runtime real
-- rota real
-- comportamento real servido pelo <code>web</code></p>
-<h2 id="segredos-de-integracoes-externas">Segredos de integrações externas</h2>
-<ul>
-<li>Para instalações novas, prefira manter segredos fora do banco e do painel.</li>
-<li>Padrão recomendado:</li>
-<li><code>client_id</code> e <code>base_url</code>: podem ficar em variável de ambiente ou no painel</li>
-<li><code>client_secret</code> e <code>API key</code>: preferir variável de ambiente</li>
-<li>Variáveis suportadas pelo runtime:</li>
-<li><code>OWNPAPER_SHLINK_BASE_URL</code></li>
-<li><code>OWNPAPER_SHLINK_API_KEY</code></li>
-<li><code>OWNPAPER_OAUTH_ORCID_CLIENT_ID</code></li>
-<li><code>OWNPAPER_OAUTH_ORCID_CLIENT_SECRET</code></li>
-<li><code>OWNPAPER_OAUTH_GITHUB_CLIENT_ID</code></li>
-<li><code>OWNPAPER_OAUTH_GITHUB_CLIENT_SECRET</code></li>
-<li><code>OWNPAPER_OAUTH_GOOGLE_CLIENT_ID</code></li>
-<li><code>OWNPAPER_OAUTH_GOOGLE_CLIENT_SECRET</code></li>
-<li><code>OWNPAPER_OAUTH_CODEBERG_CLIENT_ID</code></li>
-<li><code>OWNPAPER_OAUTH_CODEBERG_CLIENT_SECRET</code></li>
-<li><code>OWNPAPER_OAUTH_CODEBERG_BASE_URL</code></li>
-<li><code>OWNPAPER_OAUTH_GITLAB_CLIENT_ID</code></li>
-<li><code>OWNPAPER_OAUTH_GITLAB_CLIENT_SECRET</code></li>
-<li><code>OWNPAPER_OAUTH_GITLAB_BASE_URL</code></li>
-<li>Regra de precedência:</li>
-<li>variável de ambiente</li>
-<li>valor salvo no painel</li>
-<li>Isso preserva compatibilidade com instalações existentes e evita usar o admin como fonte primária de segredos operacionais.</li>
-</ul>
-<h2 id="shlink-no-empacotamento">Shlink no empacotamento</h2>
-<ul>
-<li>O projeto já possui integração funcional com a API do Shlink no runtime.</li>
-<li>O empacotamento agora deve tratar o Shlink como <strong>serviço opcional</strong> da stack.</li>
-<li>O <code>docker-compose.yml</code> inclui perfil opcional <code>shlink</code>, com:</li>
-<li><code>shlink</code></li>
-<li><code>shlink-db</code></li>
-<li>O site continua funcionando sem o perfil ativo:</li>
-<li>se o Shlink estiver desativado ou falhar, os botões usam a URL longa</li>
-<li>Para instalações novas, o caminho recomendado é:</li>
-<li>subir <code>docker compose --profile shlink up -d</code></li>
-<li>definir <code>SHLINK_INITIAL_API_KEY</code></li>
-<li>repetir o valor em <code>OWNPAPER_SHLINK_API_KEY</code></li>
-<li>apontar <code>OWNPAPER_SHLINK_BASE_URL</code> para a URL interna real do Shlink, por exemplo <code>http://shlink:8080/go</code> quando houver <code>base path</code></li>
-<li>ativar <code>shlink_ativo</code> no painel</li>
-<li>O domínio curto e o HTTPS do Shlink continuam sendo responsabilidade do proxy reverso da instalação.</li>
-<li>Referência operacional:</li>
-<li><a href="../shlink/">shlink.md</a></li>
-</ul>
-<h2 id="backlog-pausado-decisao-de-produto">Backlog pausado (decisão de produto)</h2>
-<ul>
-<li>Revisão por pares (entidades/fluxo/selo público): <strong>pausado</strong> até definição final.</li>
-</ul>
+<p>Consulte <a href="../../smoke-tests/">Testes rápidos</a>, <a href="../homologacao-checklist/">Homologação</a> e <a href="../github-publication/">Publicação no GitHub</a>.</p>
 
 
 

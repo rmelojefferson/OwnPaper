@@ -10,11 +10,13 @@
       
       
       
+        <link rel="canonical" href="https://rmelojefferson.github.io/OwnPaper/dependency-inventory/">
+      
       
         <link rel="prev" href="../licensing-third-party/">
       
       
-        <link rel="next" href="../skills/ownpaper-standard-rollout.SKILL/">
+        <link rel="next" href="../visual-tour/">
       
       
       <link rel="icon" href="../assets/brand/ownpaper-logo.svg">
@@ -76,7 +78,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#inventario-de-dependencias-python" class="md-skip">
+        <a href="#inventario-de-dependencias" class="md-skip">
           Pular para conteúdo
         </a>
       
@@ -278,28 +280,6 @@
   
   
     <li class="md-nav__item">
-      <a href="../visual-tour/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    Tour visual
-    
-  </span>
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
       <a href="../demo-local/" class="md-nav__link">
         
   
@@ -321,12 +301,30 @@
   
   
   
+    <li class="md-nav__item">
+      <a href="../reconstrucao/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Arquitetura e migração
     
+  </span>
+  
+
+      </a>
+    </li>
+  
+
     
       
-        
       
-        
+  
+  
+  
+  
+    
+    
       
         
       
@@ -502,29 +500,6 @@
   
   
     <li class="md-nav__item">
-      <a href="../deployment/shlink/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    Shlink
-    
-  </span>
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
       <a href="../deployment/https-reverse-proxy/" class="md-nav__link">
         
   
@@ -554,29 +529,6 @@
   
   <span class="md-ellipsis">
     Fluxo de implementação
-    
-  </span>
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../deployment/feature-backlog/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    Lista de recursos planejados
     
   </span>
   
@@ -1221,6 +1173,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -1242,7 +1198,7 @@
   
   
   <span class="md-ellipsis">
-    Skills
+    Linha Wagtail
     
   </span>
   
@@ -1252,6 +1208,129 @@
         
         <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
           <label class="md-nav__title" for="__nav_8">
+            <span class="md-nav__icon md-icon"></span>
+            Linha Wagtail
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../visual-tour/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Tour visual anterior
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../deployment/shlink/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Shlink
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../deployment/feature-backlog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Planejamento anterior
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_9" >
+        
+          
+          <label class="md-nav__link" for="__nav_9" id="__nav_9_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    Skills
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_9_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_9">
             <span class="md-nav__icon md-icon"></span>
             Skills
           </label>
@@ -1324,360 +1403,43 @@
   
 
 
-<h1 id="inventario-de-dependencias-python">Inventário de dependências Python</h1>
-<p>Este inventário foi gerado a partir do ambiente Python instalado no container <code>web</code>.
-Ele complementa <code>THIRD_PARTY_NOTICES.md</code> e deve ser regenerado após atualizações de dependências.</p>
+<h1 id="inventario-de-dependencias">Inventário de dependências</h1>
+<p>A edição Django usa:</p>
 <table>
 <thead>
 <tr>
-<th>Pacote</th>
-<th style="text-align: right;">Versão</th>
-<th>Licença declarada</th>
+<th>Origem</th>
+<th>Componentes</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>anyascii</td>
-<td style="text-align: right;">0.3.3</td>
-<td>OSI Approved :: ISC License (ISCL)</td>
+<td><code>requirements.native.txt</code></td>
+<td>Django, django-otp e django-two-factor-auth, Gunicorn, WhiteNoise, Psycopg, phonenumberslite, Pillow, nh3, Pypdf, xhtml2pdf e ColorAide</td>
 </tr>
 <tr>
-<td>arabic-reshaper</td>
-<td style="text-align: right;">3.0.1</td>
-<td>MIT</td>
+<td><code>editorial/frontend/package-lock.json</code></td>
+<td>Tiptap, ProseMirror, extensões do editor e esbuild</td>
 </tr>
 <tr>
-<td>asgiref</td>
-<td style="text-align: right;">3.11.1</td>
-<td>BSD-3-Clause</td>
+<td><code>Dockerfile.native</code></td>
+<td>Python, Node no estágio do editor, FFmpeg e librsvg</td>
 </tr>
 <tr>
-<td>asn1crypto</td>
-<td style="text-align: right;">1.5.1</td>
-<td>MIT</td>
+<td><code>compose.native.yaml</code></td>
+<td>PostgreSQL 16 em Alpine e os serviços OwnPaper</td>
 </tr>
 <tr>
-<td>beautifulsoup4</td>
-<td style="text-align: right;">4.15.0</td>
-<td>MIT License</td>
-</tr>
-<tr>
-<td>certifi</td>
-<td style="text-align: right;">2026.6.17</td>
-<td>MPL-2.0</td>
-</tr>
-<tr>
-<td>cffi</td>
-<td style="text-align: right;">2.0.0</td>
-<td>MIT</td>
-</tr>
-<tr>
-<td>charset-normalizer</td>
-<td style="text-align: right;">3.4.7</td>
-<td>MIT</td>
-</tr>
-<tr>
-<td>coloraide</td>
-<td style="text-align: right;">3.3.1</td>
-<td>MIT</td>
-</tr>
-<tr>
-<td>cryptography</td>
-<td style="text-align: right;">48.0.1</td>
-<td>Apache-2.0 OR BSD-3-Clause</td>
-</tr>
-<tr>
-<td>cssselect2</td>
-<td style="text-align: right;">0.9.0</td>
-<td>OSI Approved :: BSD License</td>
-</tr>
-<tr>
-<td>defusedxml</td>
-<td style="text-align: right;">0.7.1</td>
-<td>PSFL</td>
-</tr>
-<tr>
-<td>Django</td>
-<td style="text-align: right;">5.2.15</td>
-<td>BSD-3-Clause</td>
-</tr>
-<tr>
-<td>django-filter</td>
-<td style="text-align: right;">25.2</td>
-<td>OSI Approved :: BSD License</td>
-</tr>
-<tr>
-<td>django-formtools</td>
-<td style="text-align: right;">2.6.1</td>
-<td>BSD</td>
-</tr>
-<tr>
-<td>django-modelcluster</td>
-<td style="text-align: right;">6.5</td>
-<td>BSD-3-Clause</td>
-</tr>
-<tr>
-<td>django-otp</td>
-<td style="text-align: right;">1.7.0</td>
-<td>Unlicense</td>
-</tr>
-<tr>
-<td>django-permissionedforms</td>
-<td style="text-align: right;">0.1</td>
-<td>BSD</td>
-</tr>
-<tr>
-<td>django-phonenumber-field</td>
-<td style="text-align: right;">8.4.0</td>
-<td>MIT</td>
-</tr>
-<tr>
-<td>django-stubs-ext</td>
-<td style="text-align: right;">6.0.5</td>
-<td>MIT</td>
-</tr>
-<tr>
-<td>django-taggit</td>
-<td style="text-align: right;">6.1.0</td>
-<td>BSD</td>
-</tr>
-<tr>
-<td>django-tasks</td>
-<td style="text-align: right;">0.12.0</td>
-<td>BSD-3-Clause</td>
-</tr>
-<tr>
-<td>django-treebeard</td>
-<td style="text-align: right;">5.2.2</td>
-<td>Apache-2.0</td>
-</tr>
-<tr>
-<td>django-two-factor-auth</td>
-<td style="text-align: right;">1.17.0</td>
-<td>MIT</td>
-</tr>
-<tr>
-<td>djangorestframework</td>
-<td style="text-align: right;">3.17.1</td>
-<td>BSD-3-Clause</td>
-</tr>
-<tr>
-<td>draftjs_exporter</td>
-<td style="text-align: right;">5.2.0</td>
-<td>MIT</td>
-</tr>
-<tr>
-<td>et_xmlfile</td>
-<td style="text-align: right;">2.0.0</td>
-<td>MIT</td>
-</tr>
-<tr>
-<td>filetype</td>
-<td style="text-align: right;">1.2.0</td>
-<td>MIT</td>
-</tr>
-<tr>
-<td>gunicorn</td>
-<td style="text-align: right;">23.0.0</td>
-<td>MIT</td>
-</tr>
-<tr>
-<td>html5lib</td>
-<td style="text-align: right;">1.1</td>
-<td>MIT License</td>
-</tr>
-<tr>
-<td>idna</td>
-<td style="text-align: right;">3.18</td>
-<td>BSD-3-Clause</td>
-</tr>
-<tr>
-<td>laces</td>
-<td style="text-align: right;">0.1.2</td>
-<td>OSI Approved :: BSD License</td>
-</tr>
-<tr>
-<td>lxml</td>
-<td style="text-align: right;">6.1.1</td>
-<td>BSD-3-Clause</td>
-</tr>
-<tr>
-<td>modelsearch</td>
-<td style="text-align: right;">1.3.1</td>
-<td>BSD-3-Clause</td>
-</tr>
-<tr>
-<td>openpyxl</td>
-<td style="text-align: right;">3.1.5</td>
-<td>MIT</td>
-</tr>
-<tr>
-<td>oscrypto</td>
-<td style="text-align: right;">1.3.0</td>
-<td>MIT</td>
-</tr>
-<tr>
-<td>packaging</td>
-<td style="text-align: right;">26.2</td>
-<td>Apache-2.0 OR BSD-2-Clause</td>
-</tr>
-<tr>
-<td>phonenumberslite</td>
-<td style="text-align: right;">9.0.32</td>
-<td>Apache-2.0</td>
-</tr>
-<tr>
-<td>pillow</td>
-<td style="text-align: right;">12.2.0</td>
-<td>MIT-CMU</td>
-</tr>
-<tr>
-<td>pillow_heif</td>
-<td style="text-align: right;">1.4.0</td>
-<td>BSD-3-Clause</td>
-</tr>
-<tr>
-<td>pip</td>
-<td style="text-align: right;">26.1.2</td>
-<td>MIT</td>
-</tr>
-<tr>
-<td>psycopg</td>
-<td style="text-align: right;">3.2.13</td>
-<td>LGPL-3.0-only</td>
-</tr>
-<tr>
-<td>psycopg-binary</td>
-<td style="text-align: right;">3.2.13</td>
-<td>LGPL-3.0-only</td>
-</tr>
-<tr>
-<td>pycparser</td>
-<td style="text-align: right;">3.0</td>
-<td>BSD-3-Clause</td>
-</tr>
-<tr>
-<td>pyHanko</td>
-<td style="text-align: right;">0.35.1</td>
-<td>MIT</td>
-</tr>
-<tr>
-<td>pyhanko-certvalidator</td>
-<td style="text-align: right;">0.31.1</td>
-<td>MIT</td>
-</tr>
-<tr>
-<td>pypdf</td>
-<td style="text-align: right;">6.13.3</td>
-<td>BSD-3-Clause</td>
-</tr>
-<tr>
-<td>pypng</td>
-<td style="text-align: right;">0.20220715.0</td>
-<td>MIT</td>
-</tr>
-<tr>
-<td>python-bidi</td>
-<td style="text-align: right;">0.6.10</td>
-<td>OSI Approved :: GNU Library or Lesser General Public License (LGPL)</td>
-</tr>
-<tr>
-<td>PyYAML</td>
-<td style="text-align: right;">6.0.3</td>
-<td>MIT</td>
-</tr>
-<tr>
-<td>qrcode</td>
-<td style="text-align: right;">7.4.2</td>
-<td>BSD</td>
-</tr>
-<tr>
-<td>reportlab</td>
-<td style="text-align: right;">4.5.1</td>
-<td>BSD license (see license.txt for details), Copyright (c) 2000-2025, ReportLab Inc.</td>
-</tr>
-<tr>
-<td>requests</td>
-<td style="text-align: right;">2.34.2</td>
-<td>Apache-2.0</td>
-</tr>
-<tr>
-<td>six</td>
-<td style="text-align: right;">1.17.0</td>
-<td>MIT</td>
-</tr>
-<tr>
-<td>soupsieve</td>
-<td style="text-align: right;">2.8.4</td>
-<td>MIT</td>
-</tr>
-<tr>
-<td>sqlparse</td>
-<td style="text-align: right;">0.5.5</td>
-<td>OSI Approved :: BSD License</td>
-</tr>
-<tr>
-<td>svglib</td>
-<td style="text-align: right;">2.0.2</td>
-<td>LGPL-3.0-or-later</td>
-</tr>
-<tr>
-<td>telepath</td>
-<td style="text-align: right;">0.3.1</td>
-<td>BSD</td>
-</tr>
-<tr>
-<td>tinycss2</td>
-<td style="text-align: right;">1.5.1</td>
-<td>OSI Approved :: BSD License</td>
-</tr>
-<tr>
-<td>typing_extensions</td>
-<td style="text-align: right;">4.15.0</td>
-<td>PSF-2.0</td>
-</tr>
-<tr>
-<td>tzlocal</td>
-<td style="text-align: right;">5.4.3</td>
-<td>MIT</td>
-</tr>
-<tr>
-<td>uritools</td>
-<td style="text-align: right;">6.1.2</td>
-<td>MIT</td>
-</tr>
-<tr>
-<td>urllib3</td>
-<td style="text-align: right;">2.7.0</td>
-<td>MIT</td>
-</tr>
-<tr>
-<td>wagtail</td>
-<td style="text-align: right;">7.4.2</td>
-<td>BSD-3-Clause</td>
-</tr>
-<tr>
-<td>webencodings</td>
-<td style="text-align: right;">0.5.1</td>
-<td>BSD</td>
-</tr>
-<tr>
-<td>whitenoise</td>
-<td style="text-align: right;">6.11.0</td>
-<td>MIT</td>
-</tr>
-<tr>
-<td>Willow</td>
-<td style="text-align: right;">1.12.0</td>
-<td>OSI Approved :: BSD License</td>
-</tr>
-<tr>
-<td>xhtml2pdf</td>
-<td style="text-align: right;">0.2.17</td>
-<td>Apache License</td>
+<td><code>docs/requirements.txt</code></td>
+<td>MkDocs e Material for MkDocs</td>
 </tr>
 </tbody>
 </table>
+<p>Use o relatório da instalação para saber as versões efetivamente resolvidas:</p>
+<pre><code class="language-bash">docker compose -f compose.native.yaml --env-file .env.native exec web python -m pip freeze
+npm --prefix editorial/frontend ls --all
+</code></pre>
+<p>A linha Wagtail usa <code>requirements.txt</code>. Consulte os <a href="https://github.com/rmelojefferson/OwnPaper/blob/main/THIRD_PARTY_NOTICES.md">avisos de terceiros</a> para redistribuição.</p>
 
 
 
