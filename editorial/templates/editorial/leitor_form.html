@@ -1,29 +1,61 @@
-<div data-acesso-leitor-etapa>
-  {% if etapa != 'codigo' and etapa != 'cadastro' and not vinculo_provedor and provedores_leitor %}
-    <div class="actions" aria-label="Provedores de acesso">
-      {% for provedor, rotulo in provedores_leitor.items %}
-        <form method="post" action="{% url 'editorial:oauth_leitor_iniciar' provedor %}">
-          {% csrf_token %}<input type="hidden" name="next" value="{{ next }}">
-          <button class="button" type="submit">Continuar com {{ rotulo }}</button>
+<div data-acesso-leitor-etapa="{{ etapa|default:'entrada' }}">
+  {% if etapa == 'codigo' or etapa == 'cadastro' or etapa == 'perfil' %}
+    {% if etapa == 'codigo' %}
+      <p class="leitor-instrucao">Informe o código recebido por e-mail. Ele expira em 15 minutos.</p>
+    {% elif etapa == 'cadastro' %}
+      <p class="leitor-instrucao">Confirme seu nome completo e escolha como você vai aparecer nos comentários.</p>
+    {% endif %}
+    <form class="stack leitor-form" method="post" action="{{ acao_leitor }}" data-codigo-leitor>
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ next }}">
+      {{ form.as_p }}
+      <button class="button primary" type="submit">{% if etapa == 'codigo' %}Confirmar acesso{% elif etapa == 'perfil' %}Salvar perfil{% else %}Concluir cadastro{% endif %}</button>
+      {% if etapa == 'perfil' %}
+        {% if token_ficha_autoria %}<a href="{% url 'editorial:ficha_autor_leitor' token_ficha_autoria %}">Minha ficha de autor</a>{% endif %}
+        <a href="{% url 'editorial:autorias_leitor' %}">Minhas autorias</a>
+        <a href="{% url 'editorial:coautorias_leitor' %}">Minhas coautorias</a>
+        <a href="{{ next }}">Voltar</a>
+      {% endif %}
+    </form>
+    {% if etapa == 'perfil' %}
+      <p>{% if email_leitor %}E-mail associado · {{ email_leitor }} {% endif %}<a href="{% url 'editorial:alterar_email_leitor' %}">{% if email_leitor %}Alterar e-mail{% else %}Adicionar e-mail{% endif %}</a></p>
+      {% if orcid_vinculado %}<p>ORCID vinculado · {{ orcid_vinculado }}</p>{% endif %}
+      {% if pode_vincular_orcid %}
+        <form method="post" action="{% url 'editorial:oauth_leitor_iniciar' 'orcid' %}" data-oauth-leitor="ORCID">
+          {% csrf_token %}
+          <input type="hidden" name="vincular" value="1">
+          <input type="hidden" name="next" value="{{ destino_orcid }}">
+          <button class="button" type="submit">Vincular meu ORCID</button>
         </form>
-      {% endfor %}
+      {% endif %}
+    {% endif %}
+  {% else %}
+    <div class="leitor-metodos" aria-label="Opções de acesso">
+      {% if not vinculo_provedor %}
+        {% for provedor, rotulo in provedores_leitor.items %}
+          <form method="post" action="{% url 'editorial:oauth_leitor_iniciar' provedor %}" data-oauth-leitor="{{ rotulo }}">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ next }}">
+            <button class="button leitor-metodo" type="submit">Continuar com {{ rotulo }}</button>
+          </form>
+        {% endfor %}
+      {% endif %}
+      <details class="leitor-email"{% if not provedores_leitor or vinculo_provedor or form.errors %} open{% endif %}>
+        <summary class="button leitor-metodo">Continuar com e-mail</summary>
+        <form class="stack leitor-form" method="post" action="{{ acao_leitor }}" data-codigo-leitor>
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{{ next }}">
+          {% if vinculo_provedor %}<p class="leitor-instrucao">Confirme seu e-mail uma vez para vincular o acesso pelo {{ vinculo_provedor }}.</p>{% endif %}
+          {{ form.non_field_errors }}
+          <div>{{ form.email.as_field_group }}</div>
+          <div>
+            {{ form.consentimento.errors }}
+            <div class="leitor-consentimento">{{ form.consentimento }} {{ form.consentimento.label_tag }}</div>
+          </div>
+          {% include "editorial/turnstile.html" with acao_turnstile="entrar_leitor" %}
+          <button class="button primary" type="submit">Enviar código</button>
+        </form>
+      </details>
     </div>
   {% endif %}
-  <p>{% if etapa == 'codigo' %}Informe o código recebido por e-mail. Ele expira em 15 minutos.{% elif etapa == 'cadastro' %}Seu e-mail foi confirmado. Escolha o nome que aparecerá nos seus comentários.{% elif vinculo_provedor %}Confirme seu e-mail uma vez para vincular o acesso pelo {{ vinculo_provedor }}.{% else %}Entre com um código por e-mail. No primeiro acesso, você poderá escolher um nome para exibição.{% endif %}</p>
-  <form class="stack" method="post" action="{{ acao_leitor }}" data-codigo-leitor>
-    {% csrf_token %}
-    <input type="hidden" name="next" value="{{ next }}">
-    {% if etapa == 'codigo' or etapa == 'cadastro' %}
-      {{ form.as_p }}
-    {% else %}
-      {{ form.non_field_errors }}
-      <div>{{ form.email.as_field_group }}</div>
-      <div>
-        {{ form.consentimento.errors }}
-        <div class="leitor-consentimento">{{ form.consentimento }} {{ form.consentimento.label_tag }}</div>
-      </div>
-      {% include "editorial/turnstile.html" with acao_turnstile="entrar_leitor" %}
-    {% endif %}
-    <div><button class="button primary" type="submit">{% if etapa == 'codigo' %}Confirmar acesso{% elif etapa == 'cadastro' %}Concluir cadastro{% else %}Enviar código{% endif %}</button></div>
-  </form>
 </div>

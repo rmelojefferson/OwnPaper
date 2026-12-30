@@ -3,7 +3,10 @@
 {% block content %}
   <header class="page-head"><h1>Mensagens de contato</h1></header>
   <form class="filter" method="get" role="search">
-    <p><label for="q">Nome, e-mail ou assunto</label><input id="q" type="search" name="q" value="{{ termo }}"></p>
+    <div class="busca-linha">
+      <p class="busca-entrada"><label for="q">Nome, e-mail ou assunto</label><input id="q" type="search" name="q" value="{{ termo }}"></p>
+      <button class="button" type="submit">Buscar</button>
+    </div>
     <p>
       <label for="contato-status">Situação</label>
       <select id="contato-status" name="status">
@@ -11,7 +14,6 @@
         {% for valor, rotulo in estados %}<option value="{{ valor }}"{% if valor == status %} selected{% endif %}>{{ rotulo }}</option>{% endfor %}
       </select>
     </p>
-    <button class="button" type="submit">Buscar</button>
   </form>
   <div class="card flush">
     <div class="table-wrap">

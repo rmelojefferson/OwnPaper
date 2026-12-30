@@ -40,6 +40,9 @@ class OwnPaperSecurityHeadersMiddleware(MiddlewareMixin):
     NATIVE_PUBLIC_CONTENT_SECURITY_POLICY = PUBLIC_CONTENT_SECURITY_POLICY.replace(
         "script-src 'self' 'unsafe-inline' https:", "script-src 'self' https://challenges.cloudflare.com",
     ) + "; form-action 'self' https://accounts.google.com https://orcid.org"
+    NATIVE_ADMIN_CONTENT_SECURITY_POLICY = ADMIN_CONTENT_SECURITY_POLICY.replace(
+        "script-src 'self' 'unsafe-inline' 'unsafe-eval' https:", "script-src 'self'",
+    ) + "; form-action 'self'"
 
     PERMISSIONS_POLICY = ", ".join(
         [
@@ -67,8 +70,12 @@ class OwnPaperSecurityHeadersMiddleware(MiddlewareMixin):
             if path.startswith(("/admin/", "/account/"))
             else self.PUBLIC_CONTENT_SECURITY_POLICY
         )
-        if csp == self.PUBLIC_CONTENT_SECURITY_POLICY and settings.ROOT_URLCONF == "config.urls_native":
-            csp = self.NATIVE_PUBLIC_CONTENT_SECURITY_POLICY
+        if settings.ROOT_URLCONF == "config.urls_native":
+            csp = (
+                self.NATIVE_ADMIN_CONTENT_SECURITY_POLICY
+                if csp == self.ADMIN_CONTENT_SECURITY_POLICY
+                else self.NATIVE_PUBLIC_CONTENT_SECURITY_POLICY
+            )
         response.headers.setdefault("Content-Security-Policy", csp)
         response.headers.setdefault("Permissions-Policy", self.PERMISSIONS_POLICY)
         response.headers.setdefault("Cross-Origin-Opener-Policy", "same-origin")

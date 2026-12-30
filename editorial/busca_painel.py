@@ -77,7 +77,7 @@ def _fontes(user):
         ),
         "autores": Fonte(
             "Autores", Autor.objects.select_related("usuario"), "assinatura_publica", ("mini_bio",),
-            filtro=lambda termo: Q(pk__in=autores_com_termo(termo)),
+            filtro=lambda termo: Q(pk__in=autores_com_termo(termo, publico=not admin)),
         ),
         "categorias": Fonte(
             "Categorias", Categoria.objects.filter(situacao=Categoria.Situacao.APROVADA), "nome",

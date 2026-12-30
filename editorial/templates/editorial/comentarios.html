@@ -15,8 +15,8 @@
   {% endif %}
   {% for item in comentarios %}
     <article class="card comentario-publicado" id="comentario-{{ item.pk }}">
-      <strong>{{ item.autor.nome|default:"Leitor" }}</strong>
-      <br><small>{{ item.criado_em|date:"d/m/Y H:i" }}{% if item.resposta_a.estado == 'aprovado' %} · <a href="#comentario-{{ item.resposta_a_id }}">Em resposta a {{ item.resposta_a.autor.nome|default:"Leitor" }}</a>{% endif %}</small>
+      <strong>{{ item.autor.nome_publico|default:"Leitor" }}</strong>
+      <br><small>{{ item.criado_em|date:"d/m/Y H:i" }}{% if item.resposta_a.estado == 'aprovado' %} · <a href="#comentario-{{ item.resposta_a_id }}">Em resposta a {{ item.resposta_a.autor.nome_publico|default:"Leitor" }}</a>{% endif %}</small>
       <p class="preserve">{{ item.texto }}</p>
       {% if comentarios_ativos %}<button type="button" class="button" data-responder-comentario="{{ item.pk }}" hidden="hidden">Responder</button>{% endif %}
     </article>
@@ -31,10 +31,6 @@
     </nav>
   {% endif %}
   {% if leitor %}
-    <form method="post" action="{% url 'editorial:sair_leitor' %}">
-      {% csrf_token %}
-      <input type="hidden" name="next" value="{{ publicacao.get_absolute_url }}">
-      <button type="submit" class="link">Sair da conta de leitor</button>
-    </form>
+    <a href="{% url 'editorial:perfil_leitor' %}?next={{ publicacao.get_absolute_url|urlencode }}%23comentarios">Meu perfil de leitor</a>
   {% endif %}
 </section>

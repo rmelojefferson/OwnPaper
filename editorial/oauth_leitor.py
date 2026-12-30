@@ -1,13 +1,14 @@
 import base64
 import hashlib
 import json
-import re
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
+
+from .orcid import normalizar_orcid
 
 PROVEDORES = {
     "google": ("Google", "https://accounts.google.com/o/oauth2/v2/auth", "https://oauth2.googleapis.com/token", "openid email profile"),
@@ -53,7 +54,11 @@ def perfil(provedor, codigo, retorno, verificador):
         raise ValueError("Token inválido")
     if provedor == "orcid":
         sujeito = token.get("orcid")
-        if not isinstance(sujeito, str) or not re.fullmatch(r"[0-9]{4}-[0-9]{4}-[0-9]{4}-[0-9]{3}[0-9X]", sujeito):
+        try:
+            sujeito = normalizar_orcid(sujeito) if isinstance(sujeito, str) else ""
+        except ValidationError as erro:
+            raise ValueError("ORCID inválido") from erro
+        if not sujeito:
             raise ValueError("ORCID inválido")
         return {"sujeito": sujeito, "nome": str(token.get("name") or "")[:150], "email": ""}
 

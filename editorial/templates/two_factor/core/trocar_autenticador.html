@@ -1,0 +1,21 @@
+{% extends "two_factor/_base.html" %}
+{% block content %}
+  <h1>Trocar autenticador</h1>
+  {% if aviso %}<p class="notice error" role="alert">{{ aviso }}</p>{% endif %}
+  {% if qr %}
+    <p>Escaneie o QR Code no novo aplicativo e confirme o código que ele gerar. O autenticador atual funciona até essa confirmação.</p>
+    <img class="factor-qr" src="data:image/png;base64,{{ qr }}" width="215" height="215" alt="QR Code do novo autenticador">
+    <details><summary>Digitar a chave manualmente</summary><code>{{ chave }}</code></details>
+  {% else %}
+    <p>Informe sua senha e o código de recuperação que guardou ao preparar o autenticador anterior.</p>
+  {% endif %}
+  <form method="post" class="stack">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <div class="actions">
+      <button class="button primary" type="submit">{% if qr %}Ativar novo autenticador{% else %}Continuar{% endif %}</button>
+      {% if qr %}<button class="button" type="submit" name="acao" value="cancelar" formnovalidate>Cancelar</button>{% endif %}
+    </div>
+  </form>
+  {% if not qr %}<a href="{% url 'two_factor:login' %}">Voltar para o login</a>{% endif %}
+{% endblock %}

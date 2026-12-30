@@ -3,19 +3,30 @@
 {% block scripts %}
   <script defer src="{% static 'editorial/complementos.js' %}"></script>
   {% if editor_disponivel %}<script type="module" src="{% static 'editorial/editor.js' %}"></script>{% endif %}
+  {% if campos_sugestao_seo %}<script defer src="{% static 'editorial/seo.js' %}"></script>{% endif %}
 {% endblock %}
 {% block title %}{% if publicacao %}Editar publicação{% else %}Nova publicação{% endif %}{% endblock %}
 {% block content %}
   <header class="page-head">
     <h1>{% if publicacao %}Editar publicação{% else %}Nova publicação{% endif %}</h1>
+    {% if proposta %}<a class="button" href="{% url 'editorial:submissao_detalhe' proposta.pk %}">Arquivos da proposta</a>{% endif %}
     {% if publicacao %}<a class="button" href="{% url 'editorial:detalhe_painel' publicacao.pk %}">Cancelar</a>{% endif %}
   </header>
   <div class="card">
-    <form method="post" class="stack">
+    <form method="post" class="stack"{% if campos_sugestao_seo %} data-sugestao-seo="{% url 'editorial:sugestao_seo' %}" data-publicacao="{{ publicacao.pk|default:'' }}"{% endif %}>
       {% csrf_token %}
-      {{ form.as_p }}
+      {{ form.non_field_errors }}
+      {% for campo in form.hidden_fields %}{{ campo.errors }}{{ campo }}{% endfor %}
+      {% for campo in form.visible_fields %}
+        {% if campo.name in campos_sugestao_seo %}
+          {% include "editorial/campo_sugestao_seo.html" %}
+        {% else %}
+          <div>{{ campo.as_field_group }}</div>
+        {% endif %}
+      {% endfor %}
       <fieldset class="stack" data-formset="complementos">
         <legend>Notas, referências e créditos</legend>
+        <p class="muted">Cadastre o complemento aqui. Depois, selecione o trecho no resumo ou no texto e escolha Nota, Referência ou Crédito na barra do editor.</p>
         {{ complemento_forms.management_form }}
         {{ complemento_forms.non_form_errors }}
         <div data-formset-itens>

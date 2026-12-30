@@ -13,6 +13,7 @@
       <a class="button" href="{% url 'editorial:config_home' %}"{% if rota == 'config_home' %} aria-current="page"{% endif %}>Página inicial</a>
       <a class="button" href="{% url 'editorial:config_lista' 'menu' %}"{% if tipo == 'menu' %} aria-current="page"{% endif %}>Menu do site</a>
       <a class="button" href="{% url 'editorial:config_lista' 'redirecionamentos' %}"{% if tipo == 'redirecionamentos' %} aria-current="page"{% endif %}>Redirecionamentos</a>
+      <a class="button" href="{% url 'editorial:config_submissoes' %}"{% if rota == 'config_submissoes' %} aria-current="page"{% endif %}>Submissões</a>
     </nav>
   {% endwith %}
   {% block configuracao_conteudo %}{% endblock %}

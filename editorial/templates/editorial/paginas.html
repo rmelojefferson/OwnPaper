@@ -5,6 +5,10 @@
     <h1>Páginas</h1>
     <a class="button primary" href="{% url 'editorial:pagina_nova' %}">Nova página</a>
   </header>
+  <form class="filter" method="get" role="search">
+    <p class="busca-entrada"><label for="paginas-q">Título ou endereço</label><input id="paginas-q" name="q" type="search" maxlength="150" value="{{ termo }}"></p>
+    <button type="submit" class="button">Buscar</button>
+  </form>
   <div class="card flush">
     <div class="table-wrap">
       <table>

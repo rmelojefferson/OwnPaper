@@ -7,6 +7,7 @@
   {% include "editorial/introducao_pagina.html" %}
     <section class="card public-formulario">
       <h2>Inscrever-se na newsletter</h2>
+      <p>Sua inscrição fica ativa ao enviar o formulário.</p>
       <form class="stack" method="post">
         {% csrf_token %}
         {{ formas.inscrever.non_field_errors }}
@@ -14,7 +15,7 @@
         <div class="campo-consentimento">
           {{ formas.inscrever.consentimento.errors }}
           {{ formas.inscrever.consentimento }}
-          <label for="{{ formas.inscrever.consentimento.id_for_label }}">Concordo em receber comunicações por e-mail e posso cancelar a inscrição a qualquer momento{% if pagina_privacidade_url %}, conforme a <a href="{{ pagina_privacidade_url }}">Política de Privacidade</a>{% endif %}.</label>
+          <label for="{{ formas.inscrever.consentimento.id_for_label }}">Quero receber a newsletter por e-mail. Posso cancelar a qualquer momento. <a href="{{ pagina_privacidade_url }}">Como meus dados são usados</a>.</label>
         </div>
         {% include "editorial/turnstile.html" with acao_turnstile="newsletter_inscrever" %}
         <div><button class="button primary" name="acao" value="inscrever" type="submit">Inscrever-se</button></div>

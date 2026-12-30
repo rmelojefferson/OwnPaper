@@ -1,0 +1,21 @@
+{% extends "editorial/base_publica.html" %}
+{% block title %}Alterar e-mail · {{ site_name }}{% endblock %}
+{% block meta %}<meta name="robots" content="noindex,nofollow">{% endblock %}
+{% block scripts %}{% if not em_confirmacao %}{% include "editorial/turnstile_script.html" %}{% endif %}{% endblock %}
+{% block content %}
+  <section class="card reading">
+    <h1>{% if em_confirmacao %}Confirme o novo e-mail{% else %}Alterar e-mail{% endif %}</h1>
+    <p>E-mail associado · {{ email_atual }}</p>
+    {% if em_confirmacao %}<p>Informe o código enviado a {{ email_novo }}. Ele vale por 15 minutos.</p>{% endif %}
+    {% if exige_painel %}
+      <p>Entre no painel com a autenticação em dois fatores e volte aqui para alterar o e-mail da sua conta.</p>
+      <p><a class="button" href="{% url 'editorial:painel' %}">Entrar no painel</a></p>
+    {% else %}<form class="stack" method="post">
+      {% csrf_token %}
+      {{ form.as_p }}
+      {% if not em_confirmacao %}{% include "editorial/turnstile.html" with acao_turnstile="alterar_email_leitor" %}{% endif %}
+      <div><button class="button primary" type="submit">{% if em_confirmacao %}Confirmar novo e-mail{% else %}Enviar código{% endif %}</button></div>
+    </form>{% endif %}
+    <p><a href="{% url 'editorial:perfil_leitor' %}">Voltar ao meu perfil</a></p>
+  </section>
+{% endblock %}

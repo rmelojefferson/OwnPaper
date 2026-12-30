@@ -12,7 +12,8 @@
   margin-bottom: 1.05rem;
 }
 .publicacao-autores, .publicacao-estatisticas { display: flex; flex-wrap: wrap; gap: .85rem; }
-.publicacao-autores a { display: inline-flex; align-items: center; gap: .7rem; color: var(--text); }
+.publicacao-autor-assinatura { display: inline-flex; align-items: center; gap: .7rem; color: var(--text); }
+.publicacao-autor-assinatura a { color: inherit; }
 .publicacao-autores img, .publicacao-autor-inicial {
   flex: none;
   width: 56px;
@@ -113,10 +114,10 @@
   font-size: 1.2rem;
   margin-bottom: .85rem;
 }
-.avaliacao-publicacao { padding-block: .85rem; border-block: 1px solid var(--line); }
+.avaliacao-publicacao { padding-block: .85rem; border-block: 1px solid var(--line); text-align: center; }
 .avaliacao-resumo { color: var(--muted); font-size: .92rem; }
 .avaliacao-resumo span { margin-inline: .25rem; }
-.avaliacao-estrelas { display: flex; align-items: center; gap: .18rem; margin-block: .25rem; }
+.avaliacao-estrelas { display: flex; justify-content: center; align-items: center; gap: .18rem; margin-block: .25rem; }
 .avaliacao-estrela {
   position: relative;
   display: inline-grid;
@@ -136,8 +137,9 @@
   color: #966014;
 }
 :root[data-theme="dark"] .avaliacao-estrela-cor { color: #f5bb55; }
-.avaliacao-acoes { display: flex; align-items: center; gap: .65rem; }
-.avaliacao-acoes output, .avaliacao-acoes span { color: var(--muted); font-size: .95rem; }
+.avaliacao-acoes { display: flex; justify-content: center; align-items: center; gap: .65rem; }
+.avaliacao-acoes output { color: var(--muted); font-size: .95rem; }
+[data-avaliacao-campo] { max-width: 14rem; margin-inline: auto; }
 
 .quiz-etapa { margin-bottom: 1rem; }
 .quiz-pergunta { border: 0; margin: 0; padding: 0; }

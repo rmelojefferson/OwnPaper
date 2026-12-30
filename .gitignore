@@ -4,6 +4,7 @@
 !.env.example
 !.env.production.example
 !.env.native.example
+!.env.native.db.example
 
 # Python
 __pycache__/
@@ -19,6 +20,11 @@ env/
 /private_media/
 /static/
 /runtime/
+
+# Comunicações privadas por instalação
+/docs/DIRECIONAL_GESTAO_*.md
+/docs/DIRECIONAL_SEGURANCA_*.md
+/docs/RETORNO_*.md
 
 # Editors and OS files
 .DS_Store

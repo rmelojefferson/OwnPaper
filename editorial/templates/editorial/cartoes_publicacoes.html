@@ -21,7 +21,7 @@
             {% endif %}
             {% with autores=versao.assinaturas %}
               {% if autores %}
-                <div>Por {% for autor in autores %}<a href="{{ autor.get_absolute_url }}">{{ autor.assinatura_publica }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</div>
+                <div>Por {% for autor in autores %}{% include "editorial/assinatura_autor.html" %}{% if not forloop.last %}, {% endif %}{% endfor %}</div>
               {% endif %}
             {% endwith %}
             {% if arquivo and versao.categoria.situacao == 'aprovada' %}

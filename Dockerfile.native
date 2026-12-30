@@ -11,7 +11,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     DJANGO_SETTINGS_MODULE=config.settings.native
 WORKDIR /app
 RUN apt-get update -qq \
-    && apt-get install -y -qq --no-install-recommends ffmpeg librsvg2-bin \
+    && apt-get upgrade -y -qq --no-install-recommends \
+    && apt-get install -y -qq --no-install-recommends ffmpeg librsvg2-bin pandoc \
     && rm -rf /var/lib/apt/lists/*
 COPY requirements.native.txt ./
 RUN pip install --no-cache-dir -r requirements.native.txt

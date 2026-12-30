@@ -1,0 +1,27 @@
+{% extends "editorial/base_publica.html" %}
+{% block title %}Minhas autorias · {{ site_name }}{% endblock %}
+{% block meta %}<meta name="robots" content="noindex,nofollow">{% endblock %}
+{% block content %}
+  <section class="card reading">
+    <h1>Minhas autorias</h1>
+    <p><a href="{% url 'editorial:perfil_leitor' %}">Voltar ao meu perfil de leitor</a></p>
+    <h2>Propostas que enviei</h2>
+    {% if pagina %}
+      <ul>
+        {% for proposta in pagina %}
+          <li><a href="{% url 'editorial:submissao_complementar' proposta.token %}">{{ proposta.titulo }}</a>
+            · {{ proposta.get_estado_display }} · {{ proposta.criada_em|date:"d/m/Y" }}</li>
+        {% endfor %}
+      </ul>
+      {% include "editorial/paginacao.html" %}
+    {% else %}
+      <p>Suas propostas aparecerão aqui após o envio.</p>
+    {% endif %}
+    <h2>Matérias no ar</h2>
+    {% if publicacoes %}
+      <ul>{% for materia in publicacoes %}<li><a href="{{ materia.get_absolute_url }}">{{ materia.versao_publica.titulo }}</a></li>{% endfor %}</ul>
+    {% else %}
+      <p>Suas matérias publicadas aparecerão aqui.</p>
+    {% endif %}
+  </section>
+{% endblock %}

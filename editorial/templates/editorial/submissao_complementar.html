@@ -1,15 +1,27 @@
 {% extends "editorial/base_publica.html" %}
+{% load static %}
 {% block title %}Completar proposta · {{ site_name }}{% endblock %}
 {% block meta %}<meta name="robots" content="noindex,nofollow">{% endblock %}
+{% block scripts %}{% include "editorial/turnstile_script.html" %}<script defer src="{% static 'editorial/submissoes.js' %}"></script>{% endblock %}
 {% block content %}
   <section class="card reading">
     <h1>{{ submissao.titulo }}</h1>
+    <p><a href="{% url 'editorial:autorias_leitor' %}">Voltar às minhas autorias</a></p>
     <p><span class="badge">{{ submissao.get_estado_display }}</span></p>
     {% if submissao.observacao %}<p class="preserve">{{ submissao.observacao }}</p>{% endif %}
-    <form class="stack" method="post">
+    {% if token_ficha_autoria %}<p><a href="{% url 'editorial:ficha_autor_leitor' token_ficha_autoria %}">Preencher minha ficha de autor</a></p>{% endif %}
+    <ul>
+      <li><a href="{% url 'editorial:submissao_original_autor' submissao.token %}">Arquivo original</a></li>
+      {% for item in arquivos %}
+        <li><a href="{% url 'editorial:submissao_arquivo_autor' submissao.token item.arquivo_id %}">{{ item.get_tipo_display }}</a> · {{ item.criado_em|date:"d/m/Y H:i" }}</li>
+      {% endfor %}
+    </ul>
+    {% if form %}<form class="stack" method="post" enctype="multipart/form-data" data-progresso-envio>
       {% csrf_token %}
       {{ form.as_p }}
-      <div><button type="submit" class="button primary">Salvar ficha e texto</button></div>
-    </form>
+      {% include "editorial/turnstile.html" with acao_turnstile="submissao_complemento" %}
+      <div><button type="submit" class="button primary">Salvar informações da proposta</button></div>
+      <span role="status" data-andamento="Salvando as informações da proposta. Aguarde…"></span>
+    </form>{% endif %}
   </section>
 {% endblock %}

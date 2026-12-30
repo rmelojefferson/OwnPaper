@@ -1,15 +1,65 @@
 {% extends "editorial/base_publica.html" %}
-{% block title %}Enviar proposta · {{ site_name }}{% endblock %}
-{% block scripts %}{% include "editorial/turnstile_script.html" %}{% endblock %}
+{% load static %}
+{% block title %}{% if confirmacao %}Proposta recebida{% else %}Enviar proposta{% endif %} · {{ site_name }}{% endblock %}
+{% block scripts %}{% if not confirmacao %}{% include "editorial/turnstile_script.html" %}<script defer src="{% static 'editorial/submissoes.js' %}"></script>{% endif %}{% endblock %}
 {% block content %}
+  {% if confirmacao %}
+    <section class="card reading" aria-labelledby="proposta-recebida">
+      <h1 id="proposta-recebida">Proposta recebida</h1>
+      {% if confirmacao.agradecimento %}{{ confirmacao.agradecimento|linebreaks }}{% endif %}
+      {% if confirmacao.canal_resposta or confirmacao.prazo_resposta %}
+        <dl>
+          {% if confirmacao.canal_resposta %}
+            <dt><strong>Canal de resposta</strong></dt>
+            <dd>{{ confirmacao.canal_resposta }}</dd>
+          {% endif %}
+          {% if confirmacao.prazo_resposta %}
+            <dt><strong>Prazo estimado</strong></dt>
+            <dd>{{ confirmacao.prazo_resposta }}</dd>
+          {% endif %}
+        </dl>
+      {% endif %}
+      <div class="actions">
+        <a class="button" href="{% url 'editorial:home' %}">Voltar ao site</a>
+        <a class="button" href="{% url 'editorial:submissao_enviar' %}">Enviar outra proposta</a>
+      </div>
+    </section>
+  {% else %}
   <section class="card reading">
     <h1>Enviar proposta</h1>
-    <p>Envie o texto em PDF para avaliação editorial.</p>
-    <form class="stack" method="post" enctype="multipart/form-data">
+    <p>Envie seu manuscrito em Word ou Writer e anexe as imagens separadamente. A equipe poderá devolver um arquivo com comentários e sugestões por e-mail.</p>
+    {% if revisao_cega %}<p>A equipe editorial prepara uma cópia sem identificação para os revisores.</p>{% endif %}
+    {% if orcid_faltando %}
+      <p class="notice">Esta revista exige ORCID na conta de toda a autoria. <a href="{% url 'editorial:perfil_leitor' %}?next={{ request.path|urlencode }}">Vincular ORCID no meu perfil de leitor</a></p>
+    {% endif %}
+    {% if orientacoes %}
+      <section aria-labelledby="orientacoes-manuscrito">
+        <h2 id="orientacoes-manuscrito">Como preparar o manuscrito</h2>
+        {{ orientacoes|linebreaks }}
+      </section>
+    {% endif %}
+    <form class="stack" method="post" enctype="multipart/form-data" data-progresso-envio>
       {% csrf_token %}
-      {{ form.as_p }}
+      {{ form.non_field_errors }}
+      {% for campo in form %}
+        {% if campo.name == 'coautores' %}
+          <div class="stack" data-busca-coautores="{% url 'editorial:submissao_buscar_coautores' %}" hidden="hidden">
+            <label for="buscar-coautor">Buscar coautores por nome de usuário ou ORCID</label>
+            <div class="actions">
+              <input type="search" id="buscar-coautor" maxlength="100" placeholder="Parte do nome de usuário ou ORCID" aria-describedby="buscar-coautor-ajuda">
+              <button type="button" class="button">Buscar</button>
+            </div>
+            <small id="buscar-coautor-ajuda">Digite ao menos três caracteres do nome de usuário ou seis dígitos do ORCID.</small>
+            <p role="status" data-busca-status></p>
+            <div class="actions" data-busca-resultados></div>
+          </div>
+        {% endif %}
+        <div>{{ campo.as_field_group }}</div>
+      {% endfor %}
       {% include "editorial/turnstile.html" with acao_turnstile="submissao" %}
       <div><button type="submit" class="button primary">Enviar proposta</button></div>
+      <span role="status" data-andamento="Enviando proposta e verificando os arquivos. Aguarde…"></span>
     </form>
   </section>
+  {% endif %}
 {% endblock %}

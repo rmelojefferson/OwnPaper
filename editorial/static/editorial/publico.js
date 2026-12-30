@@ -85,4 +85,24 @@
   window.addEventListener("scroll", updateTop, { passive: true });
   top.addEventListener("click", () => header.querySelector(".brand").focus({ preventScroll: true }));
   updateTop();
+
+  const cookies = document.querySelector("[data-consentimento]");
+  if (cookies) {
+    let botaoOrigem;
+
+    for (const link of document.querySelectorAll("[data-gerenciar-cookies]")) {
+      link.addEventListener("click", evento => {
+        if (evento.ctrlKey || evento.metaKey || evento.shiftKey || evento.altKey) return;
+        evento.preventDefault();
+        botaoOrigem = link;
+        cookies.hidden = false;
+        cookies.focus();
+      });
+    }
+    cookies.addEventListener("keydown", evento => {
+      if (evento.key !== "Escape") return;
+      cookies.hidden = true;
+      botaoOrigem?.focus({preventScroll: true});
+    });
+  }
 })();

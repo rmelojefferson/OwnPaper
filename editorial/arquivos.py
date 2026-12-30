@@ -1,6 +1,7 @@
 import io
 import json
 import subprocess
+from functools import lru_cache
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
@@ -14,6 +15,7 @@ FORMATOS_IMAGEM = {
     "PNG": ({"png"}, "png", "image/png"),
     "WEBP": ({"webp"}, "webp", "image/webp"),
 }
+LIMITE_PIXELS_IMAGEM = 35_000_000
 FORMATOS_VIDEO = {
     "mp4": ("mov", "mp4", "video/mp4"),
     "webm": ("matroska", "webm", "video/webm"),
@@ -35,18 +37,33 @@ def imagem(entrada, saida, extensao):
             formato = origem.format
             if formato not in FORMATOS_IMAGEM or extensao not in FORMATOS_IMAGEM[formato][0]:
                 raise ValidationError("Formato de imagem inválido. Use JPG, PNG ou WebP.")
-            if origem.width * origem.height > 35_000_000 or getattr(origem, "n_frames", 1) != 1:
+            if origem.width * origem.height > LIMITE_PIXELS_IMAGEM or getattr(origem, "n_frames", 1) != 1:
                 raise ValidationError("A imagem excede o limite de pixels ou contém animação.")
             orientada = ImageOps.exif_transpose(origem)
             alfa = formato != "JPEG" and ("A" in orientada.getbands() or "transparency" in orientada.info)
             sa = orientada.convert("RGBA" if alfa else "RGB")
             sa.info.clear()
-            opcoes = {"quality": 90} if formato in {"JPEG", "WEBP"} else {"optimize": True}
+            opcoes = {"compress_level": 3} if formato == "PNG" else {"quality": 90}
             sa.save(saida, format=formato, **opcoes)
     except (UnidentifiedImageError, Image.DecompressionBombError, OSError) as erro:
         raise ValidationError("Não foi possível validar a imagem.") from erro
     _, extensao_final, mime = FORMATOS_IMAGEM[formato]
     return extensao_final, mime
+
+
+@lru_cache(maxsize=32)
+def previa_imagem(caminho):
+    # Cada arquivo recebido tem um caminho único e conteúdo imutável.
+    try:
+        with Image.open(caminho, formats=tuple(FORMATOS_IMAGEM)) as origem:
+            if origem.width * origem.height > LIMITE_PIXELS_IMAGEM:
+                raise ValueError("A imagem excede o limite de pixels.")
+            origem.thumbnail((1024, 1024))
+            buffer = io.BytesIO()
+            origem.save(buffer, format="WEBP", quality=78, method=1)
+        return buffer.getvalue()
+    except Image.DecompressionBombError as erro:
+        raise ValueError("A imagem excede o limite de pixels.") from erro
 
 
 def validar_mascara(caminho):

@@ -6,7 +6,19 @@
       <summary class="button">Tabela</summary>
       <div class="editor-tabela-acoes" data-editor-tabela-acoes></div>
     </details>
+    {% if editor_complementos %}
+      <button class="button" type="button" data-editor-vincular="n" aria-expanded="false">Nota</button>
+      <button class="button" type="button" data-editor-vincular="r" aria-expanded="false">Referência</button>
+      <button class="button" type="button" data-editor-vincular="c" aria-expanded="false">Crédito</button>
+    {% endif %}
   </div>
+  {% if editor_complementos %}
+    <div class="editor-link actions" data-editor-complemento-menu hidden="hidden">
+      <select aria-label="Complemento a vincular"></select>
+      <button class="button" type="button" data-editor-complemento-aplicar>Vincular</button>
+      <button class="button" type="button" data-editor-complemento-cancelar>Cancelar</button>
+    </div>
+  {% endif %}
   <div class="editor-link actions" data-editor-link hidden="hidden">
     <input aria-label="Endereço do link" type="text" inputmode="url" autocomplete="off">
     <button class="button" type="button" data-editor-link-save>Aplicar</button>

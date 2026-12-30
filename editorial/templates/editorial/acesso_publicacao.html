@@ -1,9 +1,12 @@
 {% if form_acesso_leitor %}
   {% url 'editorial:entrar_leitor' as acesso_url %}
   {% with destino=publicacao.get_absolute_url|add:"#comentarios" %}
-    <dialog class="complemento-modal" data-acesso-leitor aria-labelledby="acesso-leitor-titulo">
+    <dialog class="complemento-modal leitor-modal" data-acesso-leitor aria-labelledby="acesso-leitor-titulo"
+      data-acesso-leitor-progresso="{% url 'editorial:oauth_leitor_progresso' %}"
+      data-acesso-leitor-cadastro="{% url 'editorial:cadastro_leitor' %}"
+      data-acesso-leitor-entrada="{% url 'editorial:entrar_leitor' %}">
       <header class="complemento-modal-topo">
-        <h2 id="acesso-leitor-titulo">Acesso de leitor</h2>
+        <h2 id="acesso-leitor-titulo" data-acesso-leitor-titulo>Acesso de leitor</h2>
         <form method="dialog"><button class="button complemento-modal-fechar" aria-label="Fechar">×</button></form>
       </header>
       <div data-acesso-leitor-conteudo>

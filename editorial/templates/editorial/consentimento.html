@@ -1,9 +1,11 @@
-<aside class="consentimento card" aria-labelledby="consentimento-titulo">
-  <p id="consentimento-titulo">Usamos cookies essenciais para o acesso e os formulários. Você pode permitir cookies opcionais para estatísticas. <a href="{{ pagina_cookies_url }}">Saiba mais sobre cookies</a>.</p>
+<aside id="gerenciar-cookies" class="consentimento card" data-consentimento tabindex="-1"
+  aria-label="Gerenciar cookies{% if consentimento_cookies == 'todos' %}. Cookies opcionais aceitos.{% elif consentimento_cookies == 'essencial' %}. Apenas cookies essenciais.{% endif %}"
+  {% if not abrir_gerenciamento %}{% if consentimento_cookies or request.resolver_match.url_name == "privacidade_publica" %}hidden="hidden"{% endif %}{% endif %}>
+  <p>Usamos cookies essenciais para o acesso e os formulários. Você pode permitir cookies opcionais para estatísticas. <a href="{{ pagina_cookies_url }}">Saiba mais sobre cookies</a>.</p>
   <form class="actions" method="post" action="{% url 'editorial:preferencias_privacidade' %}">
     {% csrf_token %}
-    <input type="hidden" name="next" value="{{ request.get_full_path }}">
-    <button class="button" type="submit" name="escolha" value="essencial">Recusar opcionais</button>
-    <button class="button" type="submit" name="escolha" value="todos">Aceitar tudo</button>
+    <input type="hidden" name="next" value="{% if request.resolver_match.url_name == 'privacidade_publica' %}{{ pagina_cookies_url }}{% else %}{{ request.get_full_path }}{% endif %}">
+    <button class="button" type="submit" name="escolha" value="essencial"{% if consentimento_cookies == 'essencial' %} aria-current="true"{% endif %}>Recusar opcionais</button>
+    <button class="button" type="submit" name="escolha" value="todos"{% if consentimento_cookies == 'todos' %} aria-current="true"{% endif %}>Aceitar tudo</button>
   </form>
 </aside>

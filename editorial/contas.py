@@ -7,7 +7,7 @@ from django import forms
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import get_user_model
-from django.contrib.auth.forms import SetPasswordForm
+from django.contrib.auth.forms import PasswordResetForm, SetPasswordForm
 from django.contrib.auth.views import INTERNAL_RESET_SESSION_TOKEN, PasswordResetConfirmView, PasswordResetView, redirect_to_login
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.signing import BadSignature, TimestampSigner
@@ -15,6 +15,7 @@ from django.db import IntegrityError, transaction
 from django.db.models import Value
 from django.db.models.functions import Lower
 from django.shortcuts import redirect, render
+from django.template import loader
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
 from django.utils.crypto import constant_time_compare, salted_hmac
@@ -24,7 +25,10 @@ from django.views.decorators.http import require_http_methods
 from django_otp.plugins.otp_totp.models import TOTPDevice
 
 from .auditoria import registrar
-from .models import Autor, PerfilPainel
+from .identidade_conta import sincronizar_leitor
+from .limites import consumir
+from .models import Autor, EmailFila, Leitor, PerfilPainel
+from .orcid import normalizar_orcid
 from .permissoes import GRUPO_AUTOR, GRUPO_REVISOR, tem_papel, usuario_painel
 from .rede import ip_da_requisicao
 from .siteconfig import nome_site
@@ -105,7 +109,10 @@ def validar_username(username, usuario):
     if username.lower() == "admin" and usuario.username.lower() != "admin":
         raise ValidationError("O nome de usuário 'admin' é reservado.")
     ocupado = user_model.objects.exclude(pk=usuario.pk).alias(username_ci=Lower("username"))
-    if ocupado.filter(username_ci=Lower(Value(username))).exists():
+    if (
+        ocupado.filter(username_ci=Lower(Value(username))).exists()
+        or Leitor.objects.filter(usuario__isnull=True, nome_usuario__iexact=username).exists()
+    ):
         raise ValidationError("Este nome de usuário já está em uso.")
     return username
 
@@ -116,6 +123,8 @@ class IdentificacaoForm(forms.Form):
     identificacao_publica = forms.ChoiceField(
         label="Exibir nas assinaturas e no perfil", choices=Autor.Identificacao.choices,
     )
+    orcid = forms.CharField(label="ORCID", required=False, max_length=60, help_text="Informe o número ou o link do seu registro ORCID.")
+    exibir_orcid = forms.BooleanField(label="Exibir meu ORCID no perfil público e nas publicações", required=False)
 
     def __init__(self, user, *args, **kwargs):
         self.user = user
@@ -125,10 +134,21 @@ class IdentificacaoForm(forms.Form):
             nome=user.get_full_name(),
             username=user.username,
             identificacao_publica=autor.identificacao_publica if autor else Autor.Identificacao.NOME,
+            orcid=autor.orcid if autor else "",
+            exibir_orcid=bool(autor and autor.exibir_orcid),
         )
 
     def clean_username(self):
         return validar_username(self.cleaned_data["username"], self.user)
+
+    def clean_orcid(self):
+        return normalizar_orcid(self.cleaned_data["orcid"])
+
+    def clean(self):
+        dados = super().clean()
+        if dados.get("exibir_orcid") and "orcid" in dados and not dados["orcid"]:
+            self.add_error("orcid", "Informe o ORCID que deseja exibir.")
+        return dados
 
     def aplicar(self, user):
         user.first_name = self.cleaned_data["nome"]
@@ -148,6 +168,8 @@ class IdentificacaoForm(forms.Form):
         if autor is not None:
             autor.nome_completo = user.get_full_name()
             autor.identificacao_publica = self.cleaned_data["identificacao_publica"]
+            autor.orcid = self.cleaned_data["orcid"]
+            autor.exibir_orcid = self.cleaned_data["exibir_orcid"]
             autor.save()
 
 
@@ -170,6 +192,7 @@ def minha_conta(request):
                 user = get_user_model().objects.select_for_update().get(pk=request.user.pk)
                 form.aplicar(user)
                 user.save(update_fields=["username", "first_name", "last_name"])
+                sincronizar_leitor(user)
                 form.atualizar_autor(user)
                 registrar("usuario_atualizou_perfil", usuario=user, alvo=user, request=request)
         except IntegrityError:
@@ -182,6 +205,13 @@ def minha_conta(request):
     return render(request, "editorial/conta.html", {"form": form})
 
 
+def pode_emitir_primeiro_acesso(user):
+    return bool(
+        user and user.is_staff and not user.has_usable_password()
+        and (not user.is_active or getattr(user, "perfil_leitor", None))
+    )
+
+
 class PrimeiroAcessoToken:
     salt = "ownpaper.native.primeiro-acesso"
     validade = timedelta(days=3)
@@ -189,7 +219,7 @@ class PrimeiroAcessoToken:
     @staticmethod
     def pendente(user):
         return (
-            user and user.is_staff and not user.is_active and not user.has_usable_password()
+            pode_emitir_primeiro_acesso(user)
             and PerfilPainel.objects.filter(usuario=user, primeiro_acesso_pendente=True).exists()
         )
 
@@ -216,8 +246,8 @@ primeiro_acesso_token = PrimeiroAcessoToken()
 @transaction.atomic
 def emitir_primeiro_acesso(username, *, responsavel=None):
     user = get_user_model().objects.select_for_update().get(username=username)
-    if not user.is_staff or user.is_active or user.has_usable_password():
-        raise ValidationError("A conta deve estar inativa e sem senha.")
+    if not pode_emitir_primeiro_acesso(user):
+        raise ValidationError("Esta conta já possui acesso ao painel ou precisa ser habilitada por um administrador.")
     if responsavel is not None and user.is_superuser:
         raise PermissionDenied
     user.set_unusable_password()
@@ -264,6 +294,7 @@ class PrimeiroAcessoView(PasswordResetConfirmView):
                 user.is_active = True
                 form.user = user
                 form.save()
+                sincronizar_leitor(user)
                 form.atualizar_autor(user)
                 PerfilPainel.objects.filter(usuario=user).update(primeiro_acesso_pendente=False)
                 registrar("usuario_primeiro_acesso", usuario=user, alvo=user, request=self.request)
@@ -277,12 +308,26 @@ class PrimeiroAcessoView(PasswordResetConfirmView):
         return redirect(self.get_success_url())
 
 
+class RecuperarSenhaForm(PasswordResetForm):
+    def send_mail(self, subject_template_name, email_template_name, context, from_email, to_email, **kwargs):
+        assunto = "".join(loader.render_to_string(subject_template_name, context).splitlines())
+        EmailFila.objects.create(
+            destinatario=to_email,
+            assunto=assunto,
+            texto=loader.render_to_string(email_template_name, context),
+            expira_em=timezone.now() + timedelta(seconds=settings.PASSWORD_RESET_TIMEOUT),
+        )
+
+
 class RecuperarSenhaView(PasswordResetView):
+    form_class = RecuperarSenhaForm
     template_name = "editorial/password_reset.html"
     email_template_name = "editorial/password_reset_email.txt"
     subject_template_name = "editorial/password_reset_subject.txt"
 
     def form_valid(self, form):
+        if not consumir("recuperar-senha", ip_da_requisicao(self.request), form.cleaned_data["email"]):
+            return redirect(self.get_success_url())
         site = urlsplit(settings.PUBLIC_BASE_URL)
         form.save(
             domain_override=site.netloc,

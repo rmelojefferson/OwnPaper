@@ -9,15 +9,17 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_http_methods, require_safe
 
 from .auditoria import registrar
-from .contas import emitir_primeiro_acesso, painel_required, validar_username
+from .contas import emitir_primeiro_acesso, painel_required, pode_emitir_primeiro_acesso, validar_username
+from .identidade_conta import sincronizar_leitor
 from .models import PerfilPainel
-from .permissoes import GRUPO_AUTOR, GRUPO_OPERADOR, GRUPO_REVISOR
+from .permissoes import GRUPO_AUTOR, GRUPO_EDITOR_EXTERNO, GRUPO_OPERADOR, GRUPO_REVISOR
 from .paginacao import pagina_de
 
 User = get_user_model()
 PAPEIS = [
     (GRUPO_AUTOR, "Autor"),
     (GRUPO_REVISOR, "Revisor"),
+    (GRUPO_EDITOR_EXTERNO, "Editor de propostas externas"),
     (GRUPO_OPERADOR, "Operador de atendimento"),
 ]
 
@@ -29,7 +31,10 @@ class UsuarioForm(forms.Form):
     papeis = forms.MultipleChoiceField(
         label="Papéis no painel", choices=PAPEIS, widget=forms.CheckboxSelectMultiple, required=False,
     )
-    pode_publicar_direto = forms.BooleanField(label="Pode publicar diretamente", required=False)
+    pode_publicar_direto = forms.BooleanField(
+        label="Pode publicar diretamente", required=False,
+        help_text="Deixe desmarcado para que um autor encaminhe os rascunhos para revisão e publicação pela equipe.",
+    )
     ativo = forms.BooleanField(label="Conta ativa", required=False)
 
     def __init__(self, *args, usuario=None, **kwargs):
@@ -47,12 +52,18 @@ class UsuarioForm(forms.Form):
                 pode_publicar_direto=bool(perfil and perfil.pode_publicar_direto),
                 ativo=self.usuario.is_active,
             )
-            if not self.usuario.has_usable_password():
+            if self.usuario.is_staff and not self.usuario.has_usable_password() and not getattr(self.usuario, "perfil_leitor", None):
                 self.fields["ativo"].disabled = True
                 self.fields["ativo"].help_text = "O titular ativa a conta ao criar a senha pelo link de primeiro acesso."
 
     def clean_username(self):
         return validar_username(self.cleaned_data["username"], self.usuario)
+
+    def clean_email(self):
+        email = self.cleaned_data["email"].casefold()
+        if User.objects.filter(email__iexact=email).exclude(pk=self.usuario.pk).exists():
+            raise ValidationError("Este e-mail já possui uma conta. Encontre-a em Usuários para ajustar os papéis.")
+        return email
 
     def clean(self):
         dados = super().clean()
@@ -71,7 +82,7 @@ def _checar_admin(user):
 def lista(request):
     _checar_admin(request.user)
     termo = request.GET.get("q", "").strip()[:150]
-    usuarios = User.objects.filter(is_staff=True).prefetch_related("groups").order_by("username", "pk")
+    usuarios = User.objects.prefetch_related("groups").order_by("username", "pk")
     if termo:
         usuarios = usuarios.filter(
             Q(username__icontains=termo) | Q(first_name__icontains=termo) | Q(email__icontains=termo),
@@ -82,19 +93,21 @@ def lista(request):
 @transaction.atomic
 def _salvar(dados, *, usuario_id, request):
     if usuario_id is None:
-        user = User(is_staff=True, is_active=False)
+        user = User(is_active=not dados["papeis"])
         user.set_unusable_password()
     else:
-        user = get_object_or_404(User.objects.select_for_update(), pk=usuario_id, is_staff=True)
+        user = get_object_or_404(User.objects.select_for_update(), pk=usuario_id)
         if user.is_superuser:
             raise PermissionDenied
-        if user.has_usable_password():
+        if not user.is_staff or user.has_usable_password() or getattr(user, "perfil_leitor", None):
             user.is_active = dados["ativo"]
     user.username = validar_username(dados["username"], user)
     user.first_name = dados["nome"]
     user.last_name = ""
     user.email = dados["email"]
+    user.is_staff = bool(dados["papeis"])
     user.save()
+    sincronizar_leitor(user)
     conhecidos = User.groups.through.objects.filter(user=user, group__name__in=[nome for nome, _ in PAPEIS])
     conhecidos.exclude(group__name__in=dados["papeis"]).delete()
     for nome in dados["papeis"]:
@@ -115,13 +128,13 @@ def _salvar(dados, *, usuario_id, request):
 @require_http_methods(["GET", "POST"])
 def editar(request, pk=None):
     _checar_admin(request.user)
-    user = None if pk is None else get_object_or_404(User.objects.filter(is_staff=True), pk=pk)
+    user = None if pk is None else get_object_or_404(User, pk=pk)
     if user is not None and user.is_superuser:
         raise PermissionDenied
 
     form = UsuarioForm(request.POST or None, usuario=user)
     link = None
-    pendente = bool(user and not user.is_active and not user.has_usable_password())
+    pendente = pode_emitir_primeiro_acesso(user)
     if request.method == "POST":
         if request.POST.get("acao") == "emitir":
             if not pendente:
@@ -135,7 +148,7 @@ def editar(request, pk=None):
             if not pendente:
                 raise PermissionDenied
             revogar_link(user.pk, request)
-            messages.success(request, "Link revogado. A conta segue inativa.")
+            messages.success(request, "Link revogado.")
             return redirect("editorial:usuario_editar", pk=pk)
         elif form.is_valid():
             try:
@@ -143,12 +156,15 @@ def editar(request, pk=None):
             except ValidationError as erro:
                 form.add_error("username", erro)
             except IntegrityError:
-                try:
-                    validar_username(form.cleaned_data["username"], form.usuario)
-                except ValidationError as erro:
-                    form.add_error("username", erro)
+                if User.objects.filter(email__iexact=form.cleaned_data["email"]).exclude(pk=form.usuario.pk).exists():
+                    form.add_error("email", "Este e-mail já possui uma conta.")
                 else:
-                    raise
+                    try:
+                        validar_username(form.cleaned_data["username"], form.usuario)
+                    except ValidationError as erro:
+                        form.add_error("username", erro)
+                    else:
+                        raise
             else:
                 messages.success(request, "Conta salva.")
                 return redirect("editorial:usuario_editar", pk=salvo.pk)
@@ -160,7 +176,7 @@ def editar(request, pk=None):
 @transaction.atomic
 def revogar_link(pk, request):
     user = get_object_or_404(User.objects.select_for_update(), pk=pk, is_staff=True)
-    if user.is_active or user.has_usable_password() or user.is_superuser:
+    if not pode_emitir_primeiro_acesso(user) or user.is_superuser:
         raise PermissionDenied
     user.set_unusable_password()
     user.save(update_fields=["password"])

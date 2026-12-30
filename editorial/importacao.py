@@ -48,6 +48,7 @@ def importar_contas(dados):
         campos = dict(campos)
         campos["usuario_id"] = campos.pop("usuario_admin_id")
         campos["slug"] = campos.pop("username")
+        campos.setdefault("exibir_orcid", bool(campos.get("orcid")))
         Autor.objects.create(**campos)
 
     _importar_dispositivos(dados["otp"], TOTPDevice)

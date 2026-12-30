@@ -50,29 +50,153 @@
     }
   }
 
-  const modal = document.querySelector("[data-acesso-leitor]");
-  if (modal && typeof modal.showModal === "function") {
-    const area = modal.querySelector("[data-acesso-leitor-conteudo]");
-    const estado = modal.querySelector("[data-acesso-leitor-estado]");
+  const dialogo = document.querySelector("[data-acesso-leitor]");
+  const modal = typeof dialogo?.showModal === "function" ? dialogo : null;
+  const acesso = modal || document.querySelector("[data-acesso-leitor-pagina]");
+  if (acesso) {
+    const area = acesso.querySelector("[data-acesso-leitor-conteudo]");
+    const estado = acesso.querySelector("[data-acesso-leitor-estado]");
+    const titulo = acesso.querySelector("[data-acesso-leitor-titulo]");
+    const titulos = { entrada: "Acesso de leitor", codigo: "Informe o código", cadastro: "Concluir cadastro" };
+    let acompanhamento;
     let origem;
-    document.addEventListener("click", event => {
-      const link = event.target.closest("[data-acesso-leitor-abre]");
-      if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-      if (modal.open) return;
-      event.preventDefault();
-      origem = link;
-      const destino = new URL(link.href).searchParams.get("next") || location.pathname;
-      area.querySelectorAll('input[name="next"]').forEach(campo => { campo.value = destino; });
-      modal.showModal();
+
+    function avisar(texto) {
+      estado.textContent = texto;
+      estado.hidden = false;
+    }
+
+    async function esperarProvedor(canal, signal) {
+      const consulta = new URL(acesso.dataset.acessoLeitorProgresso, location.origin);
+      consulta.searchParams.set("canal", canal);
+      const expira = Date.now() + 10 * 60 * 1000;
+      while (!signal.aborted && Date.now() < expira) {
+        const resposta = await fetch(consulta, {signal, cache: "no-store"});
+        if (!resposta.ok) throw new Error("Consulta indisponível");
+        const {resultado} = await resposta.json();
+        if (resultado !== "pendente") return resultado;
+        await new Promise(resolve => setTimeout(resolve, 2000));
+      }
+      return "expirado";
+    }
+
+    function focarEtapa(trecho) {
+      if (modal) titulo.textContent = titulos[trecho.dataset.acessoLeitorEtapa] || titulos.entrada;
+      const foco = [...trecho.querySelectorAll('input[aria-invalid="true"], input:not([type="hidden"]), button, summary')];
+      const visiveis = foco.filter(campo => campo.getClientRects().length);
+      (visiveis.find(campo => campo.getAttribute("aria-invalid") === "true") || visiveis[0])?.focus();
+    }
+
+    async function continuarCadastroOuVinculo(resultado, destino, signal) {
+      const caminho = resultado === "cadastro" ? acesso.dataset.acessoLeitorCadastro : acesso.dataset.acessoLeitorEntrada;
+      const etapaUrl = new URL(caminho, location.origin);
+      etapaUrl.searchParams.set("next", destino.pathname + destino.search + destino.hash);
+      if (!modal) {
+        location.assign(etapaUrl);
+        return;
+      }
+      etapaUrl.searchParams.set("modal", "1");
+      const resposta = await fetch(etapaUrl, {signal, cache: "no-store"});
+      if (!resposta.ok) throw new Error("Etapa indisponível");
+      const pagina = new DOMParser().parseFromString(await resposta.text(), "text/html");
+      const etapa = pagina.querySelector("[data-acesso-leitor-etapa]");
+      if (!etapa) throw new Error("Formulário indisponível");
+      area.replaceChildren(etapa);
+      estado.hidden = true;
       document.dispatchEvent(new Event("ownpaper:formularios"));
-      area.querySelector("input:not([type=hidden])")?.focus();
-    });
-    modal.addEventListener("close", () => origem?.focus({ preventScroll: true }));
+      focarEtapa(etapa);
+    }
+
+    async function autenticar(event) {
+      const form = event.target;
+      const url = new URL(form.action);
+      if (url.origin !== location.origin) return;
+      event.preventDefault();
+      const largura = Math.min(500, window.screen.availWidth || 500);
+      const altura = Math.min(660, window.screen.availHeight || 660);
+      const esquerda = Math.round(window.screenX + (window.outerWidth - largura) / 2);
+      const topo = Math.round(window.screenY + (window.outerHeight - altura) / 2);
+      const janela = window.open("about:blank", "_blank",
+        `popup,width=${largura},height=${altura},left=${esquerda},top=${topo}`);
+      if (!janela) {
+        avisar("Permita pop-ups neste site e tente novamente.");
+        return;
+      }
+      janela.opener = null;
+      janela.document.title = "Acesso de leitor";
+      janela.document.body.textContent = "Abrindo a autorização…";
+      acompanhamento?.abort();
+      acompanhamento = new AbortController();
+      const {signal} = acompanhamento;
+      const dados = new FormData(form, event.submitter);
+      dados.set("modal", "1");
+      const solicitado = new URL(dados.get("next") || location.pathname, location.origin);
+      const destino = solicitado.origin === location.origin ? solicitado : new URL(location.href);
+      avisar(`Aguardando a autorização pelo ${form.dataset.oauthLeitor} na janela do navegador.`);
+      try {
+        const resposta = await fetch(url, {method: "POST", body: dados, signal});
+        if (!resposta.ok) throw new Error("Autorização indisponível");
+        const {url: endereco, canal} = await resposta.json();
+        if (new URL(endereco).protocol !== "https:" || !canal) throw new Error("Autorização inválida");
+        janela.location.replace(endereco);
+        const resultado = await esperarProvedor(canal, signal);
+        if (signal.aborted) return;
+        if (resultado === "vinculo" || resultado === "cadastro") {
+          await continuarCadastroOuVinculo(resultado, destino, signal);
+        } else if (resultado === "sucesso") {
+          if (modal) {
+            const atual = new URL(location.href);
+            if (destino.pathname === atual.pathname && destino.hash) atual.hash = destino.hash;
+            history.replaceState(history.state, "", atual);
+            location.reload();
+          } else {
+            location.assign(destino);
+          }
+        } else {
+          avisar("A autorização não foi concluída. Tente novamente ou use o acesso por e-mail.");
+        }
+      } catch {
+        janela.close();
+        if (!signal.aborted) avisar("Não foi possível concluir a autorização. Tente novamente.");
+      }
+    }
+
+    if (modal) {
+      document.addEventListener("click", event => {
+        const link = event.target.closest("[data-acesso-leitor-abre]");
+        if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        if (modal.open) return;
+        event.preventDefault();
+        origem = link;
+        const destino = new URL(link.href).searchParams.get("next") || location.pathname;
+        area.querySelectorAll('input[name="next"]').forEach(campo => { campo.value = destino; });
+        estado.hidden = true;
+        modal.showModal();
+        document.dispatchEvent(new Event("ownpaper:formularios"));
+        focarEtapa(area.querySelector("[data-acesso-leitor-etapa]"));
+      });
+      modal.addEventListener("close", () => {
+        acompanhamento?.abort();
+        origem?.focus({ preventScroll: true });
+      });
+    }
+
+    area.addEventListener("toggle", event => {
+      if (event.target.matches(".leitor-email") && event.target.open) {
+        document.dispatchEvent(new Event("ownpaper:formularios"));
+      }
+    }, true);
+
     area.addEventListener("submit", event => {
-      if (!event.target.matches("[data-codigo-leitor]")) return;
+      if (event.target.matches("[data-oauth-leitor]")) {
+        autenticar(event);
+        return;
+      }
+      if (!modal || !event.target.matches("[data-codigo-leitor]")) return;
+      acompanhamento?.abort();
       enviarEtapa(event, {
         parametro: "modal", seletor: "[data-acesso-leitor-etapa]", area, estado,
-        concluiu: trecho => trecho.querySelector("input:not([type=hidden])")?.focus(),
+        concluiu: focarEtapa,
       });
     });
   }
@@ -139,7 +263,7 @@
     }
     function mostrarNota() {
       preencher(Number(nota.value));
-      if (nota.value) valor.value = (Number(nota.value) / 2).toLocaleString("pt-BR") + "/5";
+      valor.value = nota.value ? `Sua nota ${(Number(nota.value) / 2).toLocaleString("pt-BR")}/5` : "Selecione uma nota";
     }
     estrelas.forEach(estrela => estrela.addEventListener("click", event => {
       const reta = estrela.getBoundingClientRect();

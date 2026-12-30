@@ -1,0 +1,7 @@
+<form class="actions" method="post" action="{% url 'editorial:submissao_detalhe' submissao.pk %}">
+  {% csrf_token %}
+  <input type="hidden" name="acao" value="imagem">
+  <input type="hidden" name="arquivo" value="{{ arquivo_id }}">
+  <button class="button" type="submit" name="uso" value="usar">Selecionar para a matéria</button>
+  <button class="button" type="submit" name="uso" value="recusar">Descartar para a matéria</button>
+</form>

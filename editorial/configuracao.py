@@ -19,6 +19,7 @@ from .contas import painel_required
 from .html import sanitizar_html
 from . import midias
 from .models import ArquivoMidia, ConfiguracaoSite, ItemMenu, Redirecionamento, validar_cor_hex
+from .siteconfig import site_do_request
 from .widgets import EditorTexto
 
 
@@ -143,6 +144,40 @@ class ConfiguracaoForm(forms.ModelForm):
             except ValidationError as erro:
                 self.add_error("logo_publico_adaptavel", erro)
         return dados
+
+
+class ConfiguracaoEnviosForm(forms.Form):
+    campos_texto = ("orientacoes", "agradecimento", "canal_resposta", "prazo_resposta")
+
+    orcid_obrigatorio = forms.BooleanField(
+        label="Exigir ORCID em novas propostas", required=False,
+        help_text="A autoria principal e as coautorias precisam ter ORCID na conta de leitor. Os identificadores aparecem na matéria publicada.",
+    )
+    modo_pares = forms.ChoiceField(
+        label="Atribuição de revisores por pares", choices=ConfiguracaoSite.Pares.choices, required=False,
+        help_text="O modo automático sorteia dois revisores a cada manuscrito recebido. O administrador também pode atribuir manualmente.",
+    )
+    revisao_cega = forms.BooleanField(
+        label="Ocultar a autoria das novas propostas na revisão", required=False,
+        help_text="O administrador recebe o original e libera uma cópia sem identificação. Os revisores têm acesso à cópia e aos pareceres.",
+    )
+    orientacoes = forms.CharField(
+        label="Orientações para preparar o manuscrito", required=False, max_length=8000,
+        widget=forms.Textarea(attrs={"rows": 8}),
+        help_text="Este texto aparece antes do formulário público. Adapte-o à linha editorial do site ou deixe em branco para ocultá-lo.",
+    )
+    agradecimento = forms.CharField(
+        label="Mensagem de agradecimento", required=False, max_length=1000, widget=forms.Textarea(attrs={"rows": 3}),
+        help_text="Aparece na confirmação após o envio bem-sucedido da proposta.",
+    )
+    canal_resposta = forms.CharField(
+        label="Canal de resposta informado ao autor", required=False, max_length=250,
+        help_text="Informe onde acompanhar o retorno. O OwnPaper envia as decisões registradas e seus anexos ao e-mail da conta de leitor.",
+    )
+    prazo_resposta = forms.CharField(
+        label="Prazo estimado de resposta", required=False, max_length=250,
+        help_text="Por exemplo, até 15 dias úteis a partir do recebimento.",
+    )
 
 
 def _endereco(valor):
@@ -274,6 +309,44 @@ def editar(request):
         "form": form, "cores_predefinidas": CORES_PREDEFINIDAS,
         "cor_primaria_padrao": COR_PRIMARIA_PADRAO, "cor_secundaria_padrao": COR_SECUNDARIA_PADRAO,
     })
+
+
+@painel_required
+@require_http_methods(["GET", "HEAD", "POST"])
+def editar_submissoes(request):
+    _admin(request.user)
+    site = site_do_request(request)
+    form = ConfiguracaoEnviosForm(
+        request.POST if request.method == "POST" else None,
+        initial={**site.textos_submissoes, "orcid_obrigatorio": site.submissoes_orcid_obrigatorio,
+                 "modo_pares": site.submissoes_pares, "revisao_cega": site.submissoes_revisao_cega},
+    )
+    if request.method == "POST" and form.is_valid():
+        obrigatorio = form.cleaned_data["orcid_obrigatorio"]
+        modo_pares = form.cleaned_data["modo_pares"]
+        with transaction.atomic():
+            config, _ = ConfiguracaoSite.objects.update_or_create(pk=1, defaults={"submissoes_orcid_obrigatorio": obrigatorio})
+            registrar("submissoes_orcid_configurado", usuario=request.user, alvo=config, request=request,
+                      detalhes="obrigatório" if obrigatorio else "opcional")
+            if modo_pares and config.submissoes_pares != modo_pares:
+                config.submissoes_pares = modo_pares
+                config.save(update_fields=["submissoes_pares"])
+                registrar("submissoes_pares_configurados", usuario=request.user, alvo=config, request=request, detalhes=modo_pares)
+            if config.submissoes_revisao_cega != form.cleaned_data["revisao_cega"]:
+                config.submissoes_revisao_cega = form.cleaned_data["revisao_cega"]
+                config.save(update_fields=["submissoes_revisao_cega"])
+                registrar("submissoes_revisao_cega_configurada", usuario=request.user, alvo=config, request=request,
+                          detalhes="ativada" if config.submissoes_revisao_cega else "desativada")
+            pagina = config.paginas_funcionais.setdefault("submissoes", {})
+            textos = {campo: form.cleaned_data[campo] for campo in form.campos_texto
+                      if campo in form.data and form.cleaned_data[campo] != pagina.get(campo)}
+            if textos:
+                pagina.update(textos)
+                config.save(update_fields=["paginas_funcionais"])
+                registrar("submissoes_textos_configurados", usuario=request.user, alvo=config, request=request)
+        messages.success(request, "Configuração de envios salva.")
+        return redirect("editorial:config_submissoes")
+    return render(request, "editorial/configuracao_submissoes.html", {"form": form})
 
 
 @painel_required

@@ -5,6 +5,10 @@
     <h1>{{ titulo }}</h1>
     {% if pode_criar %}<a class="button primary" href="{% url 'editorial:taxonomia_nova' tipo %}">Cadastrar termo</a>{% endif %}
   </header>
+  <form class="filter" method="get" role="search">
+    <p class="busca-entrada"><label for="taxonomia-q">Buscar em {{ titulo|lower }}</label><input id="taxonomia-q" name="q" type="search" maxlength="150" value="{{ termo }}"></p>
+    <button type="submit" class="button">Buscar</button>
+  </form>
   <div class="card flush">
     <div class="table-wrap">
       <table>

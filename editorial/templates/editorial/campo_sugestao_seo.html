@@ -1,0 +1,17 @@
+<div data-seo-campo="{{ campo.name }}">
+  <div class="actions seo-field-header">
+    {{ campo.label_tag }}
+    <div class="seo-field-feedback">
+      <button class="seo-field-action" type="button" data-seo-gerar title="{{ campo.label }}" aria-controls="{{ campo.auto_id }}_sugestao">Gerar sugestão por IA</button>
+      <span class="seo-field-status" role="status" data-seo-status></span>
+    </div>
+  </div>
+  {{ campo.errors }}
+  {{ campo }}
+  {% if campo.help_text %}<div class="helptext" id="{{ campo.auto_id }}_helptext">{{ campo.help_text }}</div>{% endif %}
+  <section class="seo-preview stack" id="{{ campo.auto_id }}_sugestao" aria-labelledby="{{ campo.auto_id }}_sugestao_titulo" data-seo-previa hidden="hidden">
+    <h2 id="{{ campo.auto_id }}_sugestao_titulo">Sugestão gerada por IA</h2>
+    <p data-seo-valor></p>
+    <div><button class="button primary" type="button" data-seo-aplicar>Aplicar sugestão</button></div>
+  </section>
+</div>

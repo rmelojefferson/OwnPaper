@@ -1,0 +1,13 @@
+<dialog class="submissao-previa-modal" id="ficha-pessoa-{{ pessoa.pk }}" aria-labelledby="titulo-ficha-{{ pessoa.pk }}">
+  <div class="actions">
+    <h3 id="titulo-ficha-{{ pessoa.pk }}">{{ pessoa.nome }}</h3>
+    <form method="dialog"><button class="button" autofocus>Fechar</button></form>
+  </div>
+  <dl>
+    {% if pessoa.nome_usuario %}<dt>Nome de usuário</dt><dd>@{{ pessoa.nome_usuario }}</dd>{% endif %}
+    <dt>E-mail</dt><dd>{{ pessoa.email }}</dd>
+    {% if pessoa.orcid_autoria %}<dt>ORCID</dt><dd>{{ pessoa.orcid_autoria }}</dd>{% endif %}
+    {% if pessoa.autor.nome_exibicao %}<dt>Nome de exibição</dt><dd>{{ pessoa.autor.nome_exibicao }}</dd>{% endif %}
+    {% if pessoa.autor.mini_bio %}<dt>Biografia</dt><dd class="preserve">{{ pessoa.autor.mini_bio }}</dd>{% endif %}
+  </dl>
+</dialog>

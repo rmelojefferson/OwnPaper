@@ -2,7 +2,9 @@
 
 ## E-mail
 
-Configure `DJANGO_EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend`, o servidor, a porta, as credenciais e `DJANGO_DEFAULT_FROM_EMAIL`. Use TLS ou SSL de acordo com o provedor. O serviço `tarefas` consome a fila. Antes do corte, valide entrega, confirmação, retorno, recuperação de conta e envio de newsletter com destinatários autorizados.
+Configure `DJANGO_EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend`, o servidor, a porta, as credenciais e `DJANGO_DEFAULT_FROM_EMAIL`. Use SSL ou STARTTLS conforme o provedor. O serviço `tarefas` consome a fila. Se a conexão SMTP falha ao abrir, a fila é preservada. O comando `python manage.py verificar_smtp` valida a conexão autenticada e criptografada sem entregar mensagens. Antes do corte, valide entrega, confirmação, retorno, recuperação de conta e envio de newsletter com destinatários autorizados.
+
+Se o servidor recusar a conexão durante uma tentativa, a mensagem volta à fila para o próximo ciclo, respeitando seu prazo de expiração. Uma falha com resultado incerto permanece registrada para conferência. O recebimento na caixa postal deve ser validado separadamente, por exemplo confirmando por IMAP uma mensagem de teste da própria fila.
 
 ## Turnstile
 

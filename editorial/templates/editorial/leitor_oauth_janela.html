@@ -1,0 +1,28 @@
+{% load static %}<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Acesso de leitor · {{ site_name }}</title>
+  <link rel="stylesheet" href="{% static 'editorial/interface.css' %}">
+  <script defer src="{% static 'editorial/leitor_oauth_janela.js' %}"></script>
+</head>
+<body>
+  <main class="main">
+    <section class="card">
+      <h1>Acesso de leitor</h1>
+      {% if resultado == 'sucesso' %}
+        <p>Acesso confirmado. Volte à página que estava aberta.</p>
+      {% elif resultado == 'vinculo' %}
+        <p>Continue no formulário que estava aberto para vincular seu e-mail.</p>
+      {% elif resultado == 'cadastro' %}
+        <p>Continue no formulário que estava aberto para concluir seu cadastro.</p>
+      {% else %}
+        <p>O acesso pelo provedor não foi concluído. Volte ao formulário para tentar novamente.</p>
+      {% endif %}
+      <button class="button" type="button" data-fechar-oauth hidden="hidden">Fechar janela</button>
+    </section>
+  </main>
+</body>
+</html>

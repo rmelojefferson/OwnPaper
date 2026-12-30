@@ -1,65 +1,96 @@
 {% extends "editorial/base_publica.html" %}
-{% block title %}Cookies · {{ site_name }}{% endblock %}
+{% block title %}Privacidade, dados e termos · {{ site_name }}{% endblock %}
 {% block classe_main %} public-main-cookies{% endblock %}
 {% block content %}
-  <article class="politica-cookies">
-    <h1>Cookies</h1>
-    <p class="muted politica-cookies-intro">Esta página explica como {{ site_name }} usa cookies e tecnologias semelhantes, para que servem e como você pode controlar suas preferências.</p>
+<article class="politica-cookies">
+  <h1>Privacidade, dados e termos</h1>
+  <nav class="actions politica-navegacao" aria-label="Nesta página">
+    <a href="#privacidade-e-dados">Privacidade e dados</a>
+    <a href="#termos-de-uso">Termos de uso</a>
+    <a href="#politica-cookies">Política de cookies</a>
+  </nav>
 
-    <section class="card public-formulario politica-preferencias" id="gerenciar-cookies" aria-labelledby="preferencias-cookies">
-      <div>
-        <h2 id="preferencias-cookies">Preferências de cookies</h2>
-        <p class="muted">Você pode revisar e alterar sua escolha a qualquer momento nesta página.</p>
-      </div>
-      <details>
-        <summary class="button">Gerenciar cookies</summary>
-        <div class="politica-escolhas">
-          <p class="muted" role="status">{% if escolha_atual == 'todos' %}Cookies opcionais aceitos.{% elif escolha_atual == 'essencial' %}Apenas cookies essenciais.{% else %}Nenhuma escolha registrada.{% endif %}</p>
-          <form class="actions" method="post" action="{% url 'editorial:preferencias_privacidade' %}">
-            {% csrf_token %}
-            <input type="hidden" name="next" value="{{ pagina_cookies_url }}#gerenciar-cookies">
-            <button class="button" type="submit" name="escolha" value="essencial">Recusar opcionais</button>
-            {% if estatisticas_publicas %}<button class="button" type="submit" name="escolha" value="todos">Aceitar opcionais</button>{% endif %}
-          </form>
-        </div>
-      </details>
-    </section>
+  <section class="card public-formulario politica-cookies-texto" aria-labelledby="privacidade-e-dados">
+    <h2 id="privacidade-e-dados">Privacidade e dados</h2>
+    {% if controlador_privacidade %}
+      <p><strong>Responsável pelo tratamento.</strong> {{ controlador_privacidade }} administra {{ site_name }} e responde pelas decisões sobre o uso de dados pessoais neste site.</p>
+    {% else %}
+      <p>A equipe responsável por {{ site_name }} atende as solicitações de privacidade relacionadas a esta instalação.</p>
+    {% endif %}
+    {% if contato_privacidade %}
+      <p>Entre em contato pelo e-mail <a href="mailto:{{ contato_privacidade|urlencode:'@' }}">{{ contato_privacidade }}</a>.</p>
+    {% elif contato_ativo %}
+      <p>Para falar com a equipe, use o <a href="{% url 'editorial:contato' %}">formulário de contato</a>.</p>
+    {% endif %}
 
-    <section class="card public-formulario politica-cookies-texto" aria-label="Política de cookies">
-    <h2>1. O que o site usa</h2>
+    <h3>Quais dados usamos e para quê</h3>
+    <dl>
+      <dt>Conta e participação</dt>
+      <dd>Nome, nome de usuário, e-mail, dados de autenticação e, quando informado ou vinculado, ORCID. Esses dados permitem proteger e recuperar o acesso, moderar comentários e avaliações e manter o vínculo com suas contribuições.</dd>
+      {% if submissoes_ativas %}<dt>Propostas e autoria</dt><dd>Manuscritos, imagens, informações de autoria e mensagens são usados para avaliar propostas, registrar decisões e preparar a publicação quando aprovada.</dd>{% endif %}
+      {% if quiz_ativo %}<dt>Quiz</dt><dd>As respostas e o histórico são usados para apresentar os resultados. Quando você salva um resultado na conta, os dados ficam vinculados a ela.</dd>{% endif %}
+      {% if contato_ativo or newsletter_ativa %}
+        <dt>Comunicações</dt>
+        <dd>{% if contato_ativo %}Usamos seu e-mail e sua mensagem para responder ao contato.{% endif %}{% if newsletter_ativa %} A newsletter usa o e-mail que você inscreveu. Você pode cancelar pelo link que acompanha as edições.{% endif %}</dd>
+      {% endif %}
+      <dt>Segurança</dt>
+      <dd>Informações técnicas de acesso e registros de operações podem ser usados para proteger contas e formulários, diagnosticar falhas e investigar abuso.</dd>
+    </dl>
+    <p>O tratamento pode se basear na execução do serviço ou em medidas solicitadas por você, no cumprimento de obrigações legais, no exercício regular de direitos ou na proteção e operação do serviço, conforme a finalidade e os requisitos aplicáveis. O consentimento é solicitado separadamente para finalidades opcionais, como estatísticas{% if newsletter_ativa %} e newsletter{% endif %}.</p>
+
+    <h3>Compartilhamento e conservação</h3>
+    <p>Dados podem ser tratados por serviços que operam a hospedagem, a entrega de e-mails e a segurança deste site. Quando você escolhe um provedor externo de acesso, ele participa da autenticação. A publicação de conteúdo pode tornar visíveis o nome, o nome de usuário, a autoria ou o ORCID conforme as opções informadas no respectivo fluxo. Quando exigido por lei, dados podem ser fornecidos à autoridade competente.</p>
+    <p>Os dados da conta são usados enquanto o serviço é prestado e podem ser conservados pelo tempo necessário às finalidades aplicáveis, ao exercício de direitos ou ao cumprimento de obrigações legais. As estatísticas e cookies têm os prazos descritos na <a href="#politica-cookies">política de cookies</a>.</p>
+
+    <h3>Como exercer seus direitos</h3>
+    <p>Você pode solicitar confirmação do tratamento, acesso e correção de dados. Conforme a LGPD, também pode pedir anonimização, bloqueio, eliminação, portabilidade, informações sobre compartilhamento e sobre a recusa do consentimento, revogar o consentimento e se opor ao tratamento nas hipóteses legais. <a href="https://planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709compilado.htm#art18">Direitos previstos no art. 18 da LGPD</a>.</p>
+    <p>Para pedir uma cópia dos dados ou solicitar a exclusão da conta de leitor, confirme o link enviado ao seu e-mail. O pedido de acesso gera um arquivo JSON. A exclusão confirmada é programada para processamento após {{ prazo_exclusao }} dia{{ prazo_exclusao|pluralize }} e pode ser cancelada antes da execução pelo link recebido por e-mail.</p>
+    <p>Ao executar a exclusão, o site desvincula da conta os comentários e outros conteúdos que permanecem publicados. Se o próprio texto ou anexo contiver informações que identifiquem você, informe o endereço ou o material à equipe para análise. A conservação de dados em casos específicos segue as bases e os prazos aplicáveis.</p>
+    <p><a class="button" href="{% url 'editorial:pedido_privacidade' %}">Solicitar acesso ou exclusão de dados</a></p>
+    {% for conteudo in complemento_privacidade %}{{ conteudo|safe }}{% endfor %}
+  </section>
+
+  <section class="card public-formulario politica-cookies-texto" aria-labelledby="termos-de-uso">
+    <h2 id="termos-de-uso">Termos de uso</h2>
+    {% if complemento_termos %}
+      {% for conteudo in complemento_termos %}{{ conteudo|safe }}{% endfor %}
+    {% else %}
+      <p>A leitura das publicações é aberta. Algumas ações, como comentar, avaliar ou acompanhar resultados, podem exigir uma conta. Use uma conta própria e proteja seus meios de acesso.</p>
+      <h3>Participação e moderação</h3>
+      <p>Respeite as demais pessoas e compartilhe materiais para os quais você tem autorização. Evite divulgar dados de terceiros, mensagens abusivas, spam ou material ilícito. A equipe pode moderar contribuições e restringir o acesso em caso de uso incompatível com estas regras.</p>
+      <h3>Autoria e republicação</h3>
+      <p>Os direitos sobre textos, imagens e demais materiais pertencem aos respectivos titulares. Siga a licença indicada na publicação e as permissões previstas em lei. Ao enviar uma contribuição para publicação, você autoriza a exibição neste site para essa finalidade e conserva os direitos que tiver sobre o material.</p>
+    {% endif %}
+  </section>
+
+  <section class="card public-formulario politica-cookies-texto" aria-labelledby="politica-cookies">
+    <h2 id="politica-cookies">Política de cookies</h2>
+    <h3>Cookies essenciais e preferências</h3>
     <dl>
       <dt>Segurança</dt>
-      <dd><code>{{ cookie_csrf }}</code> protege os formulários. Dura até {{ csrf_dias }} dias.</dd>
+      <dd><code>{{ cookie_csrf }}</code> protege os formulários e dura até {{ csrf_dias }} dias.</dd>
       <dt>Sessão</dt>
-      <dd><code>{{ cookie_sessao }}</code> mantém o acesso, as etapas do quiz e outras funções solicitadas. Dura até {{ sessao_dias }} dias. Se você aceitar estatísticas, a sessão também mantém o identificador usado na contagem.</dd>
+      <dd><code>{{ cookie_sessao }}</code> mantém o acesso e as funções solicitadas. Dura até {{ sessao_dias }} dias. Com estatísticas autorizadas, a sessão também mantém o identificador usado na contagem.</dd>
       <dt>Escolha de cookies</dt>
       <dd><code>{{ cookie_consentimento }}</code> guarda sua decisão por até {{ consentimento_dias }} dias.</dd>
-      <dt>Preferências da interface</dt>
-      <dd>O tema e as preferências de leitura são mantidos no armazenamento local do navegador até que você os altere ou limpe os dados do site.</dd>
+      <dt>Tema e leitura</dt>
+      <dd>As preferências da interface ficam no armazenamento local até que você as altere ou limpe os dados do site.</dd>
     </dl>
-    {% if quiz_ativo %}<p>As sessões de quiz de visitantes ficam disponíveis por até um dia. Ao fazer o quiz com uma conta ou salvar um resultado, as respostas ficam no histórico dessa conta.</p>{% endif %}
 
-    <h2>2. Estatísticas opcionais</h2>
+    <h3>Estatísticas opcionais</h3>
     {% if estatisticas_publicas %}
-      <p>Com sua autorização, o site registra a página acessada e a data. Um código aleatório da sessão é transformado em um código distinto a cada dia para evitar contagens repetidas da mesma página. O registro da estatística é mantido por até {{ metricas_dias }} dias e contém o código diário, a data e o endereço da página.</p>
-      <p>Os totais de visualizações nas publicações refletem essas visitas. Esta medição dispensa nome, e-mail, IP e tempo de leitura.</p>
+      <p>Com seu consentimento, o site usa um código da sessão que muda a cada dia para evitar contagens repetidas. A estatística registra o código diário, a página acessada e a data por até {{ metricas_dias }} dias. Essa contagem dispensa nome, e-mail, endereço IP e tempo de leitura.</p>
+      <p>Você pode aceitar ou recusar os cookies opcionais e mudar sua escolha a qualquer momento. Ao recusar, as novas medições param e o identificador opcional é removido da sessão.</p>
+      <p class="muted">{% if consentimento_cookies == 'todos' %}Cookies opcionais aceitos.{% elif consentimento_cookies == 'essencial' %}Apenas cookies essenciais.{% else %}Nenhuma escolha registrada.{% endif %}</p>
+      <p><a class="button" href="?gerenciar=1#gerenciar-cookies" data-gerenciar-cookies aria-controls="gerenciar-cookies">Gerenciar cookies</a></p>
     {% else %}
       <p>As estatísticas opcionais estão desativadas nesta instalação.</p>
     {% endif %}
 
-    <h2>3. Como escolher</h2>
-    <p>A navegação está disponível enquanto você decide. A opção de recusar desativa novas medições e remove o identificador opcional da sessão. Você pode mudar a sua escolha quando quiser em <a href="#gerenciar-cookies">Gerenciar cookies</a>.</p>
-
-    <h2>4. Finalidades e bases legais</h2>
-    <p>Os recursos essenciais viabilizam funções que você solicita e protegem o site. Quando há dados pessoais envolvidos, a base legal depende da finalidade do tratamento. Os recursos opcionais de estatísticas dependem do seu consentimento.</p>
-
-    <h2>5. Serviços externos</h2>
-    {% if turnstile_site_key %}<p>Alguns formulários usam o Cloudflare Turnstile para evitar envios automatizados. Quando o formulário é exibido, seu navegador se conecta à Cloudflare para realizar a verificação de segurança. <a href="https://www.cloudflare.com/pt-br/privacypolicy/">Política de privacidade da Cloudflare</a>.</p>{% endif %}
-    {% if provedores_leitor %}<p>Ao escolher um provedor externo de login, você é direcionado ao serviço selecionado para autenticar seu acesso, sujeito à política de privacidade desse provedor.</p>{% endif %}
-    <p>Publicações podem oferecer mídia incorporada. Antes de carregar um conteúdo externo, confira o serviço indicado. O provedor pode tratar dados de acesso conforme sua própria política.</p>
-
-    <h2>6. Direitos e contato</h2>
-    <p>Você pode pedir acesso ou exclusão de dados pelo <a href="{% url 'editorial:pedido_privacidade' %}">canal de privacidade</a>. {% if pagina_privacidade_url %}Consulte também a <a href="{{ pagina_privacidade_url }}">política de privacidade da instalação</a>.{% elif contato_ativo %}Use o <a href="{% url 'editorial:contato' %}">formulário de contato</a> para tirar dúvidas sobre esta política.{% endif %}</p>
-    </section>
-  </article>
+    <h3>Serviços externos</h3>
+    {% if turnstile_site_key %}<p>Alguns formulários se conectam ao Cloudflare Turnstile para verificar tentativas automatizadas. <a href="https://www.cloudflare.com/pt-br/privacypolicy/">Política de privacidade da Cloudflare</a>.</p>{% endif %}
+    {% if provedores_leitor %}<p>Quando você escolhe entrar com {{ provedores_leitor.values|join:" ou " }}, a autenticação usa o serviço e a política de privacidade do provedor escolhido.</p>{% endif %}
+    <p>Se optar por abrir uma mídia incorporada, o serviço indicado pode tratar dados de acesso conforme sua própria política.</p>
+  </section>
+</article>
 {% endblock %}

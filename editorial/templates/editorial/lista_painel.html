@@ -5,9 +5,12 @@
     <h1>Publicações</h1>
     {% if pode_criar %}<a class="button primary" href="{% url 'editorial:criar_publicacao' %}">Nova publicação</a>{% endif %}
   </header>
-  <form method="get" class="filter">
-    {{ form.as_p }}
-    <button type="submit" class="button">Filtrar</button>
+  <form method="get" class="filter" role="search">
+    <div class="busca-linha">
+      <div class="busca-entrada">{{ form.q.as_field_group }}</div>
+      <button type="submit" class="button">Buscar</button>
+    </div>
+    <div>{{ form.estado.as_field_group }}</div>
   </form>
   <div class="card flush">
     {% include "editorial/tabela_publicacoes.html" with publicacoes=pagina.object_list %}

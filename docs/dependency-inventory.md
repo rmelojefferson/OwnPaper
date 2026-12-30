@@ -6,8 +6,8 @@ A edição Django usa:
 | --- | --- |
 | `requirements.native.txt` | Django, django-otp e django-two-factor-auth, Gunicorn, WhiteNoise, Psycopg, phonenumberslite, Pillow, nh3, Pypdf, xhtml2pdf e ColorAide |
 | `editorial/frontend/package-lock.json` | Tiptap, ProseMirror, extensões do editor e esbuild |
-| `Dockerfile.native` | Python, Node no estágio do editor, FFmpeg e librsvg |
-| `compose.native.yaml` | PostgreSQL 16 em Alpine e os serviços OwnPaper |
+| `Dockerfile.native` | Python, Node no estágio do editor, FFmpeg, librsvg e Pandoc |
+| `compose.native.yaml` | PostgreSQL 16 em Alpine, os serviços OwnPaper e o Ollama no perfil opcional `seo` |
 | `docs/requirements.txt` | MkDocs e Material for MkDocs |
 
 Use o relatório da instalação para saber as versões efetivamente resolvidas:

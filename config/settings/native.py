@@ -5,7 +5,8 @@ from ipaddress import ip_network
 from urllib.parse import urlsplit
 from pathlib import Path
 
-from django.core.exceptions import ImproperlyConfigured
+from django.core.exceptions import ImproperlyConfigured, ValidationError
+from django.core.validators import validate_email
 
 BASE_DIR = Path(__file__).resolve().parents[2]
 
@@ -56,6 +57,7 @@ MIDDLEWARE = [
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
+    "editorial.middleware.LimitesEntradaPublicaMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django_otp.middleware.OTPMiddleware",
@@ -149,6 +151,8 @@ EMAIL_HOST_USER = os.getenv("DJANGO_EMAIL_HOST_USER", "")
 EMAIL_HOST_PASSWORD = os.getenv("DJANGO_EMAIL_HOST_PASSWORD", "")
 EMAIL_USE_TLS = flag("DJANGO_EMAIL_USE_TLS", True)
 EMAIL_USE_SSL = flag("DJANGO_EMAIL_USE_SSL")
+if EMAIL_BACKEND == "django.core.mail.backends.smtp.EmailBackend" and EMAIL_USE_TLS and EMAIL_USE_SSL:
+    raise ImproperlyConfigured("Use apenas um modo de criptografia no SMTP: SSL ou STARTTLS.")
 DEFAULT_FROM_EMAIL = os.getenv("DJANGO_DEFAULT_FROM_EMAIL", EMAIL_HOST_USER or "no-reply@localhost")
 
 SESSION_COOKIE_NAME = "ownpaper_native_sessionid"
@@ -156,6 +160,9 @@ CSRF_COOKIE_NAME = "ownpaper_native_csrftoken"
 SESSION_COOKIE_SECURE = flag("OWNPAPER_NATIVE_COOKIE_SECURE", not DEBUG)
 CSRF_COOKIE_SECURE = SESSION_COOKIE_SECURE
 SECURE_SSL_REDIRECT = flag("OWNPAPER_NATIVE_SSL_REDIRECT", not DEBUG)
+SECURE_HSTS_SECONDS = int(os.getenv(
+    "OWNPAPER_NATIVE_HSTS_SECONDS", "86400" if public_url.scheme == "https" and not DEBUG else "0",
+))
 if flag("OWNPAPER_NATIVE_TRUST_HTTPS_PROXY"):
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
@@ -203,3 +210,13 @@ SERIALIZATION_MODULES = {"ownpaper_json": "config.serializacao"}
 OWNPAPER_ANALYTICS_ATIVO = flag("OWNPAPER_ANALYTICS_ATIVO", True)
 OWNPAPER_ANALYTICS_RETENCAO_DIAS = max(1, int(os.getenv("OWNPAPER_ANALYTICS_RETENCAO_DIAS", "90")))
 OWNPAPER_PRIVACIDADE_PRAZO_DIAS = max(1, int(os.getenv("OWNPAPER_PRIVACIDADE_PRAZO_DIAS", "3")))
+OWNPAPER_PRIVACIDADE_CONTROLADOR = os.getenv("OWNPAPER_PRIVACIDADE_CONTROLADOR", "").strip()
+OWNPAPER_PRIVACIDADE_CONTATO = os.getenv("OWNPAPER_PRIVACIDADE_CONTATO", "").strip()
+if OWNPAPER_PRIVACIDADE_CONTATO:
+    try:
+        validate_email(OWNPAPER_PRIVACIDADE_CONTATO)
+    except ValidationError:
+        raise ImproperlyConfigured("OWNPAPER_PRIVACIDADE_CONTATO deve conter um endereço de e-mail.") from None
+
+OWNPAPER_SEO_OLLAMA_URL = os.getenv("OWNPAPER_SEO_OLLAMA_URL", "").strip().rstrip("/")
+OWNPAPER_SEO_OLLAMA_MODELO = os.getenv("OWNPAPER_SEO_OLLAMA_MODELO", "qwen2.5:0.5b")

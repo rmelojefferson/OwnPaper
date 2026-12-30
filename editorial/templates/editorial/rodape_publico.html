@@ -9,8 +9,7 @@
       {% if quiz_ativo %}<a href="{% url 'editorial:quiz_estudo' %}">Quiz</a>{% endif %}
       {% if site_config.apoio_ativo %}<a href="{% url 'editorial:apoio' %}">Apoio</a>{% endif %}
       {% if submissoes_ativas %}<a href="{% url 'editorial:submissao_enviar' %}">Enviar proposta</a>{% endif %}
-      <a href="{{ pagina_cookies_url }}">Cookies</a>
-      <a href="{% url 'editorial:preferencias_privacidade' %}">Preferências de cookies</a>
+      <a href="{{ pagina_privacidade_url }}">Privacidade, dados e termos</a>
     </nav>
     {% if rodape_site %}<div class="public-footer-copy">{{ rodape_site|safe }}</div>{% endif %}
   </div>

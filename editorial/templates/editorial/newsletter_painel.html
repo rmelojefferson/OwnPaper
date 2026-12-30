@@ -12,8 +12,8 @@
   <div class="grid">
     <section class="card flush">
       <h2>Inscrições</h2>
-      <form class="filter" method="get">
-        <p><label for="newsletter-q">E-mail</label><input id="newsletter-q" name="q" type="search" value="{{ termo }}"></p>
+      <form class="filter" method="get" role="search">
+        <p class="busca-entrada"><label for="newsletter-q">Buscar por e-mail</label><input id="newsletter-q" name="q" type="search" maxlength="150" value="{{ termo }}"></p>
         <button type="submit" class="button">Buscar</button>
       </form>
       <div class="table-wrap">
@@ -21,7 +21,12 @@
           <thead><tr><th scope="col">E-mail</th><th scope="col">Origem</th><th scope="col">Estado</th></tr></thead>
           <tbody>
             {% for item in pagina %}
-              <tr><td>{{ item.email }}</td><td>{{ item.origem }}</td><td>{% if item.ativo and item.consentimento %}Ativa{% else %}Inativa{% endif %}</td></tr>
+              <tr><td>{{ item.email }}</td><td>{{ item.origem }}</td><td>
+                {% if item.ativo and item.consentimento %}Ativa
+                {% elif item.ultimo_evento == 'inscricao_solicitada' %}Inscrição antiga sem ativação
+                {% elif item.ultimo_evento == 'cancelamento_confirmado' %}Cancelada
+                {% else %}Inativa{% endif %}
+              </td></tr>
             {% empty %}<tr><td colspan="3">Nenhuma inscrição encontrada.</td></tr>{% endfor %}
           </tbody>
         </table>
@@ -30,8 +35,9 @@
     </section>
     <section class="card">
       <h2>Campanhas recentes</h2>
+      <p>Escreva a mensagem, revise os destinatários e confirme o envio. Abra uma campanha para acompanhar a fila e ver o resultado de cada entrega.</p>
       {% for item in campanhas %}
-        <p><a href="{% url 'editorial:newsletter_campanha' item.pk %}">{{ item.titulo }}</a><br><small>{{ item.total }} destinatários</small></p>
+        <p><a href="{% url 'editorial:newsletter_campanha' item.pk %}">{{ item.titulo }}</a><br><small>{{ item.enviados }} de {{ item.total }} mensagens enviadas</small></p>
       {% empty %}<p class="muted">Nenhuma campanha cadastrada.</p>{% endfor %}
     </section>
   </div>

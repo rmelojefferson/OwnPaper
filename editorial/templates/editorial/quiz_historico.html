@@ -17,10 +17,5 @@
     {% empty %}<li>Você ainda não tem sessões salvas.</li>{% endfor %}
   </ul>
   {% include "editorial/paginacao.html" %}
-  <p><a href="{% url 'editorial:quiz_estudo' %}">Voltar ao quiz</a></p>
-  <form method="post" action="{% url 'editorial:sair_leitor' %}">
-    {% csrf_token %}
-    <input type="hidden" name="next" value="{% url 'editorial:quiz_estudo' %}">
-    <button type="submit" class="button">Sair da conta de leitor</button>
-  </form>
+  <p><a href="{% url 'editorial:quiz_estudo' %}">Voltar ao quiz</a> · <a href="{% url 'editorial:perfil_leitor' %}?next={{ request.path|urlencode }}">Meu perfil de leitor</a></p>
 {% endblock %}

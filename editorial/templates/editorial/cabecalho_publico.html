@@ -59,5 +59,22 @@
     <div class="public-header-tools">
       {% include "editorial/acoes_cabecalho_publico.html" %}
     </div>
+    <div class="public-account" aria-label="Conta de leitor">
+      {% if leitor_cabecalho %}
+        {% url 'editorial:perfil_leitor' as perfil_url %}
+        <a class="public-account-profile" href="{{ perfil_url }}{% if request.path != perfil_url %}?next={{ request.path|urlencode }}{% endif %}" aria-label="Meu perfil de leitor, sessão ativa">
+          <small>Conectado</small>
+          <span dir="auto">{{ leitor_cabecalho.nome_usuario|default:"Meu perfil" }}</span>
+        </a>
+        <form method="post" action="{% url 'editorial:sair_leitor' %}">
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{{ retorno_leitor }}">
+          <button class="button" type="submit" aria-label="Sair da conta de leitor">Sair</button>
+        </form>
+      {% else %}
+        {% url 'editorial:entrar_leitor' as leitor_url %}
+        <a class="button" href="{{ leitor_url }}{% if retorno_leitor %}?next={{ retorno_leitor|urlencode }}{% endif %}" aria-label="Entrar como leitor"{% if form_acesso_leitor %} data-acesso-leitor-abre{% endif %}>Entrar</a>
+      {% endif %}
+    </div>
   </div>
 </header>

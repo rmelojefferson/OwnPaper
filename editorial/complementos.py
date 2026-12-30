@@ -23,7 +23,7 @@ class ComplementoForm(forms.Form):
     tipo = forms.ChoiceField(choices=[("", "Selecione um tipo"), *TIPOS.items()], label="Tipo")
     marcadores = forms.CharField(
         label="Marcadores", max_length=200,
-        help_text="Separe por vírgula. No texto, use [[n:exemplo]], [[r:exemplo]] ou [[c:exemplo]].",
+        help_text="Use um identificador curto, como 1 ou estudo-2026. Separe identificadores por vírgulas. No editor visual, selecione o trecho e use Nota, Referência ou Crédito.",
     )
     titulo = forms.CharField(label="Título", max_length=500, required=False)
     texto = forms.CharField(label="Texto", max_length=8000, widget=EditorTexto("Texto do complemento", rows=3))

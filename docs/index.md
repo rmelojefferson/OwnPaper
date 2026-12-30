@@ -6,6 +6,8 @@ OwnPaper é um CMS editorial auto-hospedado com painel próprio em Django, site 
 
 ## Instalar e operar
 
+- [Guia de continuidade e migração](DIRECIONAL_MIGRACAO_OWNPAPER_2026-12-30.md).
+
 - [Instalação](deployment/installation.md) e [ambiente local](demo-local.md).
 - [Configuração por ambiente](deployment/configuration.md), [HTTPS](deployment/https-reverse-proxy.md) e [SMTP e formulários](deployment/email-and-forms-hardening.md).
 - [Backups e restauração](deployment/backup-and-restore.md), [testes](smoke-tests.md) e [documentação do GitHub](deployment/github-publication.md).

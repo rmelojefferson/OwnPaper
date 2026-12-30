@@ -1,21 +1,16 @@
 {% extends "two_factor/_base.html" %}
 {% block content %}
-  <h1>Códigos de recuperação</h1>
-  <p>Guarde os códigos em lugar seguro. Cada código permite um acesso.</p>
-  {% if codigos %}
-    <ul>
-      {% for codigo in codigos %}<li><code>{{ codigo.token }}</code></li>{% endfor %}
-    </ul>
-    <p>Gerar novos códigos revoga os anteriores.</p>
+  <h1>Código de recuperação</h1>
+  {% if codigo %}
+    <p>Guarde este código em local seguro. Ele aparece uma única vez e permite trocar de autenticador junto com a sua senha.</p>
+    <p><code>{{ codigo }}</code></p>
   {% else %}
-    <p>Você ainda não tem códigos de recuperação.</p>
+    <p>{% if tem_codigo %}Seu código já foi configurado. Emitir outro invalida o anterior.{% else %}Se você cadastrou o autenticador antes desta atualização, prepare agora um código único de recuperação.{% endif %}</p>
+    <form method="post" class="stack">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <div><button type="submit" class="button primary">{% if tem_codigo %}Substituir código{% else %}Preparar código{% endif %}</button></div>
+    </form>
   {% endif %}
-  <form method="post">
-    {% csrf_token %}
-    {{ form.as_p }}
-    <div class="actions">
-      <button type="submit" class="button primary">Gerar códigos</button>
-      <a class="button" href="{% url 'editorial:conta' %}">Voltar à minha conta</a>
-    </div>
-  </form>
+  <a class="button" href="{% url 'editorial:conta' %}">Voltar à minha conta</a>
 {% endblock %}

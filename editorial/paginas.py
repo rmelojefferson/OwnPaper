@@ -2,6 +2,7 @@ from django import forms
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, transaction
+from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_http_methods, require_safe
 
@@ -67,7 +68,10 @@ def _checar_admin(request):
 def lista(request):
     _checar_admin(request)
     paginas = PaginaInstitucional.objects.select_related("versao_atual", "versao_publica")
-    return render(request, "editorial/paginas.html", {"pagina_obj": pagina_de(request, paginas)})
+    termo = request.GET.get("q", "").strip()[:150]
+    if termo:
+        paginas = paginas.filter(Q(caminho__icontains=termo) | Q(versao_atual__titulo__icontains=termo))
+    return render(request, "editorial/paginas.html", {"pagina_obj": pagina_de(request, paginas), "termo": termo})
 
 
 def _verificar_versao(pagina, form):

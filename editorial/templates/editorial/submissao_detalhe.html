@@ -1,39 +1,180 @@
 {% extends "editorial/base.html" %}
-{% block title %}{{ submissao.titulo }}{% endblock %}
+{% load static %}
+{% block title %}{% if ocultar_autoria %}Proposta {{ submissao.pk }}{% else %}{{ submissao.titulo }}{% endif %}{% endblock %}
+{% block scripts %}<script defer src="{% static 'editorial/submissoes.js' %}"></script>{% endblock %}
 {% block content %}
   <header class="page-head">
-    <div><h1>{{ submissao.titulo }}</h1><p><span class="badge">{{ submissao.get_estado_display }}</span></p></div>
+    <div><h1>{% if ocultar_autoria %}Proposta {{ submissao.pk }}{% else %}{{ submissao.titulo }}{% endif %}</h1><p><span class="badge">{{ submissao.get_estado_display }}</span></p></div>
     <a href="{% url 'editorial:submissoes_painel' %}">Voltar às submissões</a>
   </header>
   <div class="grid">
     <section class="card">
       <h2>Proposta</h2>
-      <p>{{ submissao.leitor.nome }} · {{ submissao.leitor.email }}</p>
-      {% if submissao.orcid %}<p>ORCID {{ submissao.orcid }}</p>{% endif %}
+      {% if ocultar_autoria %}
+        <p class="muted">Revisão cega</p>
+        {% if versao_cega %}
+          <div class="actions">
+            <a class="button" href="{% url 'editorial:submissao_previa' submissao.pk %}">Visualizar cópia anônima</a>
+            <a class="button primary" href="{% url 'editorial:submissao_pdf' submissao.pk %}">Baixar cópia anônima</a>
+          </div>
+        {% else %}
+          <p>A equipe editorial ainda está preparando a cópia para revisão.</p>
+        {% endif %}
+      {% else %}
+      <p>{% if submissao.leitor %}{{ submissao.leitor.nome }} · {{ submissao.leitor.email }}{% else %}Remetente anonimizado{% endif %}</p>
+      {% if submissao.orcid %}
+        <p>ORCID {{ submissao.orcid }}{% if submissao.orcid_publicacao_obrigatorio %} · Exibição obrigatória na matéria{% endif %}</p>
+      {% endif %}
+      {% if fichas %}
+        <div class="actions">
+          {% for pessoa in fichas %}
+            <button type="button" class="button" data-abrir-ficha="ficha-pessoa-{{ pessoa.pk }}">Ver ficha de {{ pessoa.nome }}</button>
+            {% include "editorial/submissao_ficha_leitor.html" %}
+          {% endfor %}
+        </div>
+      {% endif %}
+      {% if convites %}
+        <h3>Coautores</h3>
+        <ul>{% for convite in convites %}<li>{{ convite.leitor.nome|default:"Conta desvinculada" }} · {{ convite.get_estado_display }}{% if convite.orcid %} · ORCID {{ convite.orcid }}{% endif %}</li>{% endfor %}</ul>
+      {% endif %}
       <p class="preserve">{{ submissao.resumo }}</p>
       <p class="preserve">{{ submissao.mensagem }}</p>
-      <a class="button" target="_blank" rel="noopener noreferrer" href="{% url 'editorial:submissao_pdf' submissao.pk %}">Abrir PDF privado</a>
+      <div class="actions">
+        {% if manuscrito_atual == submissao.arquivo_id %}
+          <a class="button" href="{% url 'editorial:submissao_previa' submissao.pk %}">Visualizar manuscrito</a>
+          <a class="button primary" href="{% url 'editorial:submissao_pdf' submissao.pk %}">Baixar manuscrito</a>
+        {% else %}
+          <a class="button" href="{% url 'editorial:submissao_arquivo_previa' submissao.pk manuscrito_atual %}">Visualizar versão atual</a>
+          <a class="button primary" href="{% url 'editorial:submissao_arquivo_painel' submissao.pk manuscrito_atual %}">Baixar versão atual</a>
+          <a href="{% url 'editorial:submissao_pdf' submissao.pk %}">Manuscrito original</a>
+        {% endif %}
+      </div>
+      {% if submissao.revisao_cega %}
+        <h3>Revisão cega</h3>
+        {% if form_cego %}
+          <form class="stack" method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+            {{ form_cego.as_p }}
+            <div><button class="button primary" type="submit" name="acao" value="versao_cega">Liberar cópia para revisão</button></div>
+          </form>
+        {% elif versao_cega %}
+          <p><a href="{% url 'editorial:submissao_arquivo_previa' submissao.pk versao_cega.arquivo_id %}">Ver a cópia liberada aos revisores</a></p>
+        {% endif %}
+      {% endif %}
+      {% if arquivos %}
+        <h2>Histórico de arquivos</h2>
+        <ul>
+          {% for item in arquivos %}
+            <li><a href="{% url 'editorial:submissao_arquivo_previa' submissao.pk item.arquivo_id %}">{{ item.get_tipo_display }}</a>
+              · {{ item.criado_em|date:"d/m/Y H:i" }}{% if item.envio %} · E-mail {{ item.envio.get_estado_display|lower }}{% endif %}
+              · <a href="{% url 'editorial:submissao_arquivo_painel' submissao.pk item.arquivo_id %}" aria-label="Baixar {{ item.get_tipo_display|lower }}">Baixar</a>
+            </li>
+          {% endfor %}
+        </ul>
+      {% endif %}
       {% if submissao.texto_final %}
         <h2>Texto final</h2><p class="preserve">{{ submissao.texto_final }}</p>
       {% endif %}
+      {% if imagens %}
+        <section id="imagens">
+          <h2>Imagens da proposta</h2>
+          <p>As imagens selecionadas acompanham o rascunho e passam pela aprovação do Acervo antes de aparecer no site.</p>
+          {% for item in imagens %}
+            <div class="submissao-imagem-item">
+              {% url 'editorial:submissao_arquivo_previa' submissao.pk item.arquivo_id as previa %}
+              <a href="{{ previa }}" data-previa-imagem="{{ item.arquivo_id }}" data-imagem-titulo="{{ item.arquivo.titulo }}">Visualizar {{ item.arquivo.titulo }}</a>
+              <span class="badge">{% if item.usar_na_materia is True %}Selecionada{% elif item.usar_na_materia is False %}Não selecionada{% else %}A avaliar{% endif %}</span>
+              {% if pode_selecionar_imagens %}{% include "editorial/submissao_imagem_acoes.html" with arquivo_id=item.arquivo_id %}{% endif %}
+            </div>
+          {% endfor %}
+          <dialog class="submissao-previa-modal" aria-labelledby="titulo-previa-imagem" data-modal-imagem>
+            <div class="actions">
+              <h3 id="titulo-previa-imagem" data-titulo-imagem>Prévia da imagem</h3>
+              <form method="dialog"><button class="button" autofocus>Fechar</button></form>
+            </div>
+            <p role="status" data-status-imagem></p>
+            <img class="submissao-imagem-previa" data-conteudo-imagem alt="" hidden="hidden">
+            <p><a data-imagem-original target="_blank" rel="noopener">Abrir imagem original</a></p>
+            {% if pode_selecionar_imagens %}{% include "editorial/submissao_imagem_acoes.html" with arquivo_id="" %}{% endif %}
+          </dialog>
+        </section>
+      {% endif %}
+      {% endif %}
     </section>
     <section class="card">
-      <h2>Avaliação</h2>
-      {% if submissao.observacao %}<p class="preserve">{{ submissao.observacao }}</p>{% endif %}
-      {% if estados %}
-        <form class="stack" method="post">
+      <h2>Avaliação do texto</h2>
+      {% if submissao.observacao and not ocultar_autoria %}<p class="preserve">{{ submissao.observacao }}</p>{% endif %}
+      {% if aguardando_pares %}<p class="notice">Aguardando dois revisores aptos para a revisão por pares.</p>{% endif %}
+      {% if rodada %}
+        <section id="pareceres">
+          <h3>Revisão por pares <span class="badge">{% if rodada.encerrada_em %}Encerrada{% else %}Em andamento{% endif %}</span></h3>
+          {% for parecer in pareceres %}
+            <article class="submissao-imagem-item">
+              <p><strong>{{ parecer.revisor.get_short_name|default:parecer.revisor.username }}</strong> · {{ parecer.get_estado_display|default:"Aguardando parecer" }}</p>
+              {% if parecer.observacao %}<p class="preserve">{{ parecer.observacao }}</p>{% endif %}
+              {% if parecer.arquivo_id %}<a href="{% url 'editorial:submissao_arquivo_parecer' submissao.pk parecer.pk %}">Baixar anexo do parecer</a>{% endif %}
+            </article>
+          {% endfor %}
+        </section>
+      {% endif %}
+      {% for acao, form in formularios.items %}
+        {% if acao == 'parecer' %}
+          <h3>Seu parecer</h3><p>Leia o parecer do par e registre sua posição. Quando ambos concordarem, a decisão segue ao remetente.</p>
+        {% elif acao == 'concluir_pares' %}
+          <h3>Responder aos pareceres divergentes</h3><p>Consolide a resposta ao remetente. O aceite depende da concordância dos dois revisores.</p>
+        {% else %}
+          <p>Baixe o manuscrito para comentar no seu editor. Ao registrar um aceite, pedido de ajustes ou recusa aqui, o OwnPaper coloca a resposta na fila de e-mail do remetente. Você pode anexar o arquivo anotado a um pedido de ajustes ou a uma recusa.</p>
+        {% endif %}
+        <form class="stack" method="post" enctype="multipart/form-data" data-progresso-envio>
           {% csrf_token %}
           {{ form.as_p }}
-          <div><button class="button primary" type="submit" name="acao" value="decidir">Registrar decisão</button></div>
+          <div><button class="button primary" type="submit" name="acao" value="{{ acao }}">{% if acao == 'parecer' %}Registrar parecer{% else %}Registrar decisão{% endif %}</button></div>
+          <span role="status" data-andamento="Registrando a decisão. Aguarde…"></span>
         </form>
+      {% endfor %}
+      {% if atribuicao %}
+        <details class="submissao-imagem-item"{% if atribuicao.errors %} open="open"{% endif %}>
+          <summary>Iniciar revisão por pares</summary>
+          <p>Escolha dois revisores. O próximo pedido de ajustes será encaminhado ao par para avaliação.</p>
+          <form class="stack" method="post">
+            {% csrf_token %}
+            {{ atribuicao.as_p }}
+            <div><button class="button" type="submit" name="acao" value="atribuir_pares">Atribuir revisores</button></div>
+          </form>
+        </details>
       {% endif %}
-      {% if pode_converter %}
-        <form method="post">
+      {% if pode_sortear %}
+        <form class="actions" method="post">
           {% csrf_token %}
-          <button class="button" type="submit" name="acao" value="converter">Criar rascunho editorial</button>
+          <button class="button" type="submit" name="acao" value="sortear_pares">Sortear dois revisores</button>
         </form>
       {% endif %}
-      {% if submissao.publicacao_id %}<a href="{% url 'editorial:detalhe_painel' submissao.publicacao_id %}">Ver publicação</a>{% endif %}
+      {% if form_ficha %}
+        <h3>Ficha de autor</h3>
+        <form class="stack" method="post">
+          {% csrf_token %}
+          {{ form_ficha.as_p }}
+          <div><button class="button" type="submit" name="acao" value="ficha_autoria">Salvar acesso à ficha</button></div>
+        </form>
+      {% endif %}
+      {% for leitor, ficha in fichas_coautores %}
+        <h3>Ficha de coautor · {{ leitor.nome }}</h3>
+        <form class="stack" method="post">
+          {% csrf_token %}
+          {{ ficha.as_p }}
+          <div><button class="button" type="submit" name="acao" value="ficha_autoria">Salvar acesso à ficha</button></div>
+        </form>
+      {% endfor %}
+      {% if pode_converter %}
+        <p>Abra um rascunho para montar a matéria. As imagens selecionadas entram nos anexos e ficam pendentes no Acervo.</p>
+        <form method="post" data-progresso-envio>
+          {% csrf_token %}
+          <button class="button primary" type="submit" name="acao" value="converter">Criar rascunho editorial</button>
+          <span role="status" data-andamento="Montando o rascunho editorial. Aguarde…"></span>
+        </form>
+      {% endif %}
+      {% if erro_rascunho %}<p class="notice error" role="alert">{{ erro_rascunho }}</p>{% endif %}
+      {% if submissao.publicacao_id and not ocultar_autoria %}<a href="{% url 'editorial:detalhe_painel' submissao.publicacao_id %}">Ver publicação</a>{% endif %}
     </section>
   </div>
 {% endblock %}

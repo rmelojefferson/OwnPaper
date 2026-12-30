@@ -1,6 +1,18 @@
 (() => {
   "use strict";
 
+  document.addEventListener("click", event => {
+    const campo = event.target.closest?.('input:is([type="date"], [type="datetime-local"], [type="month"], [type="week"], [type="time"])');
+    if (!campo || campo.readOnly || campo.matches(":disabled") || typeof campo.showPicker !== "function") return;
+    try {
+      campo.focus({ preventScroll: true });
+      campo.showPicker();
+      event.preventDefault();
+    } catch {
+      // O seletor nativo e a edição pelo teclado continuam disponíveis.
+    }
+  });
+
   const root = document.documentElement;
   const themeColor = document.querySelector('meta[name="theme-color"]');
   const lightColor = themeColor?.content;

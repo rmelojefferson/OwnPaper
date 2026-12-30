@@ -16,7 +16,8 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_safe
 
 from .contas import painel_required
-from .models import VisitaPublica
+from .html import sanitizar_html
+from .models import PaginaInstitucional, VisitaPublica
 
 logger = logging.getLogger(__name__)
 COOKIE = "ownpaper_consentimento_v1"
@@ -40,6 +41,10 @@ def consentimento(request):
     return escolha if escolha in OPCOES else ""
 
 
+def _url_gerenciar():
+    return reverse("editorial:privacidade_publica") + "?gerenciar=1#gerenciar-cookies"
+
+
 @never_cache
 @require_http_methods(["GET", "POST"])
 def preferencias(request):
@@ -48,7 +53,7 @@ def preferencias(request):
         if escolha in OPCOES:
             destino = request.POST.get("next", "")
             if not destino.startswith("/") or not url_has_allowed_host_and_scheme(destino, allowed_hosts=set()):
-                destino = reverse("editorial:cookies")
+                destino = reverse("editorial:privacidade_publica") + "#politica-cookies"
             resposta = redirect(destino)
             resposta.status_code = 303
             resposta.set_cookie(
@@ -58,17 +63,42 @@ def preferencias(request):
             if escolha == "essencial":
                 request.session.pop(SESSAO_VISITA, None)
             return resposta
-    return cookies(request)
+    return redirect(_url_gerenciar())
 
 
 @never_cache
 @require_safe
 def cookies(request):
+    if request.GET.get("gerenciar") == "1":
+        return redirect(_url_gerenciar())
+    return redirect(reverse("editorial:privacidade_publica") + "#politica-cookies")
+
+
+@require_safe
+def termos_publicos(request):
+    return redirect(reverse("editorial:privacidade_publica") + "#termos-de-uso")
+
+
+@never_cache
+@require_safe
+def publica(request):
+    complementos = {
+        caminho: [sanitizar_html(conteudo) for conteudo in (resumo, corpo) if conteudo]
+        for caminho, resumo, corpo in PaginaInstitucional.objects.filter(
+            caminho__in=("privacidade", "termos-de-uso", "termos"), versao_publica__isnull=False,
+        ).values_list("caminho", "versao_publica__resumo", "versao_publica__corpo")
+    }
     return render(request, "editorial/privacidade.html", {
-        "escolha_atual": consentimento(request), "cookie_consentimento": COOKIE,
+        "cookie_consentimento": COOKIE,
+        "abrir_gerenciamento": request.GET.get("gerenciar") == "1",
         "cookie_sessao": settings.SESSION_COOKIE_NAME, "cookie_csrf": settings.CSRF_COOKIE_NAME,
         "sessao_dias": settings.SESSION_COOKIE_AGE // 86400, "csrf_dias": settings.CSRF_COOKIE_AGE // 86400,
         "consentimento_dias": CONSENTIMENTO_DIAS, "metricas_dias": settings.OWNPAPER_ANALYTICS_RETENCAO_DIAS,
+        "prazo_exclusao": settings.OWNPAPER_PRIVACIDADE_PRAZO_DIAS,
+        "controlador_privacidade": settings.OWNPAPER_PRIVACIDADE_CONTROLADOR,
+        "contato_privacidade": settings.OWNPAPER_PRIVACIDADE_CONTATO,
+        "complemento_privacidade": complementos.get("privacidade"),
+        "complemento_termos": complementos.get("termos-de-uso") or complementos.get("termos"),
     })
 
 

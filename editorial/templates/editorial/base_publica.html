@@ -26,7 +26,7 @@
   </main>
   {% include "editorial/rodape_publico.html" %}
   <a class="button public-top" href="#topo" data-public-top hidden="hidden"><span aria-hidden="true">↑</span> Topo</a>
-  {% if estatisticas_publicas and not consentimento_cookies and request.resolver_match.url_name != "preferencias_privacidade" and request.resolver_match.url_name != "cookies" %}
+  {% if estatisticas_publicas %}
     {% include "editorial/consentimento.html" %}
   {% endif %}
 </body>

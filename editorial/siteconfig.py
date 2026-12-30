@@ -7,6 +7,7 @@ from config.color_palette import COR_PRIMARIA_PADRAO, COR_SECUNDARIA_PADRAO, der
 
 from .html import sanitizar_html
 from .models import ArquivoMidia, ConfiguracaoSite, ItemMenu
+from .padroes_site import CONFIRMACAO_SUBMISSOES, ORIENTACOES_SUBMISSOES
 
 
 class SiteAtual:
@@ -19,6 +20,24 @@ class SiteAtual:
     @property
     def nome(self):
         return (self.configuracao.nome_site if self.configuracao else "") or settings.OWNPAPER_SITE_NAME
+
+    @property
+    def submissoes_orcid_obrigatorio(self):
+        exigencia = getattr(self.configuracao, "submissoes_orcid_obrigatorio", None)
+        return settings.OWNPAPER_SUBMISSOES_ORCID_OBRIGATORIO if exigencia is None else exigencia
+
+    @property
+    def submissoes_pares(self):
+        return self.configuracao.submissoes_pares if self.configuracao else ConfiguracaoSite.Pares.MANUAL
+
+    @property
+    def submissoes_revisao_cega(self):
+        return bool(self.configuracao and self.configuracao.submissoes_revisao_cega)
+
+    @cached_property
+    def textos_submissoes(self):
+        paginas = self.configuracao.paginas_funcionais if self.configuracao else {}
+        return {"orientacoes": ORIENTACOES_SUBMISSOES, **CONFIRMACAO_SUBMISSOES, **paginas.get("submissoes", {})}
 
     @cached_property
     def paleta(self):

@@ -2,8 +2,10 @@
 {% block title %}{{ campanha.titulo }}{% endblock %}
 {% block content %}
   <header class="page-head"><div><h1>{{ campanha.titulo }}</h1><p>{{ campanha.assunto }}</p></div><a href="{% url 'editorial:newsletter_painel' %}">Voltar à newsletter</a></header>
+  <p>O serviço de e-mail processa a fila em segundo plano. Recarregue a página para atualizar os números.</p>
   <div class="stats">
     <div class="stat"><span>Pendentes</span><strong>{{ contagem.pendente }}</strong></div>
+    <div class="stat"><span>Em envio</span><strong>{{ contagem.enviando }}</strong></div>
     <div class="stat"><span>Enviados</span><strong>{{ contagem.enviado }}</strong></div>
     <div class="stat"><span>Falhas</span><strong>{{ contagem.falhou }}</strong></div>
     <div class="stat"><span>Cancelados</span><strong>{{ contagem.cancelado }}</strong></div>

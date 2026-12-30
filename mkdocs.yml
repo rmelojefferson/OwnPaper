@@ -31,8 +31,15 @@ theme:
 extra_css:
   - assets/stylesheets/ownpaper-20260619.css
 
+# Comunicações operacionais locais não fazem parte do site de documentação.
+exclude_docs: |
+  /DIRECIONAL_GESTAO_*.md
+  /DIRECIONAL_SEGURANCA_*.md
+  /RETORNO_*.md
+
 nav:
   - Início: index.md
+  - Continuidade e migração: DIRECIONAL_MIGRACAO_OWNPAPER_2026-12-30.md
   - Demonstração local: demo-local.md
   - Arquitetura e migração: reconstrucao.md
   - Instalação e operação:

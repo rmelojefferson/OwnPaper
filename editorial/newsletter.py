@@ -7,7 +7,7 @@ from django.contrib import messages
 from django.core import signing
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
-from django.db.models import Count, Q
+from django.db.models import Count, OuterRef, Q, Subquery
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -24,10 +24,12 @@ from .limites import consumir
 from .models import CampanhaNewsletter, EmailFila, EventoNewsletter, InscritoNewsletter
 from .rede import ip_da_requisicao
 from .paginacao import pagina_de
+from .siteconfig import nome_site, pagina_funcional
 from .widgets import EditorTexto
 
 SAL = "ownpaper.newsletter"
-from .siteconfig import nome_site, pagina_funcional
+SAL_CAMPANHA = "ownpaper.newsletter.campanha"
+CONSENTIMENTO_VERSAO = "inscricao_consentimento_v1"
 
 
 class SolicitarForm(forms.Form):
@@ -40,13 +42,18 @@ class InscreverForm(SolicitarForm):
 
 class CampanhaForm(forms.ModelForm):
     idempotencia = forms.UUIDField(widget=forms.HiddenInput, initial=uuid4)
+    origem = forms.ChoiceField(label="Destinatários", required=False)
 
     class Meta:
         model = CampanhaNewsletter
         fields = ["titulo", "assunto", "origem", "corpo"]
-        labels = {"titulo": "Nome da campanha", "origem": "Origem da inscrição"}
-        help_texts = {"origem": "Deixe em branco para enviar a todos os inscritos que confirmaram o consentimento."}
+        labels = {"titulo": "Nome interno da campanha"}
         widgets = {"corpo": EditorTexto("Mensagem", rows=12)}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        origens = InscritoNewsletter.objects.exclude(origem="").order_by("origem").values_list("origem", flat=True).distinct()
+        self.fields["origem"].choices = [("", "Todas as inscrições ativas"), *[(origem, origem) for origem in origens]]
 
     def clean_assunto(self):
         assunto = self.cleaned_data["assunto"]
@@ -69,14 +76,13 @@ def _link(inscrito, acao):
 
 def _inscrever(email):
     inscrito, _ = InscritoNewsletter.objects.select_for_update().get_or_create(email=email, defaults={"origem": "site"})
-    if not inscrito.ativo:
-        link = _link(inscrito, "inscrever")
-        EmailFila.objects.create(
-            destinatario=email,
-            assunto=f"Confirme sua inscrição em {nome_site()}",
-            texto=f"Use o link abaixo para confirmar o recebimento da newsletter.\n\n{link}",
-        )
-        EventoNewsletter.objects.create(inscrito=inscrito, tipo="inscricao_solicitada")
+    if inscrito.ativo and inscrito.consentimento:
+        return
+    inscrito.ativo = inscrito.consentimento = True
+    inscrito.confirmado_em = timezone.now()
+    inscrito.revisao = uuid4()
+    inscrito.save(update_fields=["ativo", "consentimento", "confirmado_em", "revisao", "atualizado_em"])
+    EventoNewsletter.objects.create(inscrito=inscrito, tipo=CONSENTIMENTO_VERSAO)
 
 
 def _cancelar(email):
@@ -87,6 +93,7 @@ def _cancelar(email):
             destinatario=email,
             assunto=f"Cancelar a newsletter de {nome_site()}",
             texto=f"Abra este link para cancelar sua inscrição.\n\n{link}",
+            expira_em=timezone.now() + timedelta(days=365),
         )
         EventoNewsletter.objects.create(inscrito=inscrito, tipo="cancelamento_solicitado")
 
@@ -95,11 +102,12 @@ def _cancelar(email):
 def _solicitar(request, acao, email):
     email = email.casefold()
     if not consumir("newsletter", ip_da_requisicao(request), email):
-        return
+        return False
     if acao == "inscrever":
         _inscrever(email)
     else:
         _cancelar(email)
+    return True
 
 
 @require_http_methods(["GET", "POST"])
@@ -112,8 +120,12 @@ def publica(request):
         "cancelar": SolicitarForm(request.POST if acao == "cancelar" else None, prefix="cancelar"),
     }
     if acao in formas and formas[acao].is_valid() and turnstile.verificar(formas[acao], request, "newsletter_" + acao):
-        _solicitar(request, acao, formas[acao].cleaned_data["email"])
-        messages.success(request, "Se o endereço puder receber esta operação, você receberá um link por e-mail.")
+        if not _solicitar(request, acao, formas[acao].cleaned_data["email"]):
+            messages.warning(request, "Limite de solicitações atingido. Tente novamente em alguns minutos.")
+        elif acao == "inscrever":
+            messages.success(request, "Inscrição ativa. Você pode cancelar a qualquer momento pelo link nas edições.")
+        else:
+            messages.success(request, "Se o endereço estiver inscrito, você receberá um link de cancelamento por e-mail.")
         return redirect("editorial:newsletter")
     return render(request, "editorial/newsletter.html", {
         "formas": formas, "titulo": "Newsletter", "pagina_funcional": pagina_funcional(request, "newsletter"),
@@ -178,14 +190,26 @@ def _checar_admin(user):
 def painel(request):
     _checar_admin(request.user)
     termo = request.GET.get("q", "").strip()[:150]
-    inscritos = InscritoNewsletter.objects.all()
+    ultimo_evento = EventoNewsletter.objects.filter(
+        inscrito_id=OuterRef("pk"),
+        tipo__in=("inscricao_solicitada", "cancelamento_confirmado"),
+    ).order_by("-pk").values("tipo")[:1]
+    inscritos = InscritoNewsletter.objects.annotate(ultimo_evento=Subquery(ultimo_evento))
     if termo:
         inscritos = inscritos.filter(email__icontains=termo)
     return render(request, "editorial/newsletter_painel.html", {
         "pagina": pagina_de(request, inscritos),
         "termo": termo,
-        "campanhas": CampanhaNewsletter.objects.annotate(total=Count("envios")).order_by("-pk")[:10],
+        "campanhas": CampanhaNewsletter.objects.annotate(
+            total=Count("envios"),
+            enviados=Count("envios", filter=Q(envios__estado=EmailFila.Estado.ENVIADO)),
+        ).order_by("-pk")[:10],
     })
+
+
+def _elegiveis(origem):
+    inscritos = InscritoNewsletter.objects.filter(ativo=True, consentimento=True)
+    return inscritos.filter(origem=origem) if origem else inscritos
 
 
 @transaction.atomic
@@ -202,12 +226,9 @@ def _enfileirar(form, usuario):
         if campanha.responsavel_id != usuario.pk:
             raise PermissionDenied
         return campanha
-    inscritos = InscritoNewsletter.objects.filter(ativo=True, consentimento=True)
-    if campanha.origem:
-        inscritos = inscritos.filter(origem=campanha.origem)
     total = 0
     lote = []
-    for inscrito in inscritos.iterator(chunk_size=500):
+    for inscrito in _elegiveis(campanha.origem).iterator(chunk_size=500):
         link = _link(inscrito, "cancelar")
         html = campanha.corpo + str(format_html('<p><a href="{}">Cancelar inscrição</a></p>', link))
         lote.append(EmailFila(
@@ -229,11 +250,38 @@ def _enfileirar(form, usuario):
 @require_http_methods(["GET", "POST"])
 def campanha_nova(request):
     _checar_admin(request.user)
-    form = CampanhaForm(request.POST or None)
-    if request.method == "POST" and form.is_valid():
-        campanha = _enfileirar(form, request.user)
-        messages.success(request, "Campanha registrada na fila.")
-        return redirect("editorial:newsletter_campanha", pk=campanha.pk)
+    if request.method == "GET":
+        return render(request, "editorial/newsletter_campanha_nova.html", {"form": CampanhaForm()})
+    if "revisao" in request.POST:
+        try:
+            revisao = signing.loads(request.POST["revisao"], max_age=timedelta(minutes=30), salt=SAL_CAMPANHA)
+            if revisao["usuario"] != request.user.pk:
+                raise signing.BadSignature
+        except signing.BadSignature:
+            messages.error(request, "A revisão expirou. Preencha a campanha para revisá-la novamente.")
+            return redirect("editorial:newsletter_campanha_nova")
+        if request.POST.get("acao") == "editar":
+            return render(request, "editorial/newsletter_campanha_nova.html", {
+                "form": CampanhaForm(initial=revisao["campos"]),
+            })
+        form = CampanhaForm(revisao["campos"])
+        if request.POST.get("acao") == "enfileirar" and form.is_valid():
+            campanha = _enfileirar(form, request.user)
+            if campanha.envios.exists():
+                messages.success(request, "Campanha registrada na fila de envio.")
+            else:
+                messages.warning(request, "A campanha ficou sem destinatários elegíveis no momento da confirmação.")
+            return redirect("editorial:newsletter_campanha", pk=campanha.pk)
+    else:
+        form = CampanhaForm(request.POST)
+        if form.is_valid():
+            campos = {**form.cleaned_data, "idempotencia": str(form.cleaned_data["idempotencia"])}
+            total = _elegiveis(campos["origem"]).count()
+            return render(request, "editorial/newsletter_campanha_nova.html", {
+                "campanha": campos,
+                "total": total,
+                "revisao": signing.dumps({"usuario": request.user.pk, "campos": campos}, salt=SAL_CAMPANHA, compress=True),
+            })
     return render(request, "editorial/newsletter_campanha_nova.html", {"form": form})
 
 

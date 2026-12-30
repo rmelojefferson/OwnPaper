@@ -10,4 +10,8 @@ O painel **Operação → Backups** permite solicitar um pacote com ou sem mídi
 4. Rode `python manage.py verificar_auditoria` e confira arquivos, login, publicações, referências e URLs.
 5. Teste a passagem do tráfego e mantenha um caminho de volta para o ambiente anterior.
 
+Para carregar um pacote JSON anterior à migração `0049_identidade_unica`, primeiro restaure o pacote em uma instância na versão que o gerou. Em seguida, aplique as migrações até a versão atual para que o vínculo das contas seja preenchido a partir dos e-mails preservados.
+
 Guarde separadamente os segredos externos necessários à operação. Consulte [configuração do ambiente](configuration.md) e [testes](../smoke-tests.md).
+
+Para restaurar um dump do PostgreSQL que inclui permissões, prepare o papel `ownpaper_app` no destino antes do `pg_restore`. Outra opção é restaurar com `--no-acl` e rodar o serviço `migrations` para recriar as permissões da aplicação antes de iniciar o site e as tarefas.

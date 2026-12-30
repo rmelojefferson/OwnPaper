@@ -12,6 +12,7 @@ from django.views.decorators.http import require_http_methods, require_safe
 from . import apoio as doacoes
 from . import busca, home as pagina_inicial, interacoes
 from . import publicacao as fluxo
+from .autoria import creditos_autoria
 from .complementos import ComplementoFormSet, renderizar
 from .contas import painel_required
 from .forms import (
@@ -29,13 +30,16 @@ from .forms import (
 from .midias import _responder_arquivo, midias_no_texto
 from .html import sanitizar_html
 from .idiomas import IdiomasFormSet, selecionar_idioma
+from .limites import limitar_exportacao_publica
 from .paginacao import pagina_de
 from .privacidade import registrar_visita
 from .models import Autor, Categoria, Coautoria, ComentarioRevisao, Publicacao, RegistroIndexador, Revisao, Tag, VisitaPublica
+from .seo import INSTRUCOES_CAMPO
 from .siteconfig import pagina_funcional, site_do_request
-from .permissoes import GRUPO_AUTOR, GRUPO_REVISOR, pode_editar, pode_publicar, publicacoes_visiveis, tem_papel
+from .permissoes import GRUPO_AUTOR, GRUPO_REVISOR, contas_da_autoria, pode_editar, pode_publicar, publicacoes_visiveis, tem_papel
 
 Estado = Publicacao.Estado
+NO_AR = Q(versao_publica__isnull=False)
 
 
 @painel_required
@@ -46,7 +50,7 @@ def painel(request):
         rascunhos=Count("pk", filter=Q(estado=Estado.RASCUNHO), distinct=True),
         revisao=Count("pk", filter=Q(estado=Estado.EM_REVISAO), distinct=True),
         agendadas=Count("pk", filter=Q(estado=Estado.AGENDADA), distinct=True),
-        no_ar=Count("pk", filter=Q(versao_publica__isnull=False), distinct=True),
+        no_ar=Count("pk", filter=NO_AR, distinct=True),
     )
     return render(request, "editorial/painel.html", {
         "numeros": numeros,
@@ -64,7 +68,7 @@ def publicacoes_painel(request):
         if termo := form.cleaned_data["q"]:
             publicacoes = publicacoes.filter(versao_atual__titulo__icontains=termo)
         if estado := form.cleaned_data["estado"]:
-            publicacoes = publicacoes.filter(estado=estado)
+            publicacoes = publicacoes.filter(NO_AR if estado == BuscaForm.NO_AR else Q(estado=estado))
     return render(request, "editorial/lista_painel.html", {
         "pagina": pagina_de(request, publicacoes),
         "form": form,
@@ -116,6 +120,8 @@ def editar_publicacao(request, pk=None):
             return redirect("editorial:detalhe_painel", pk=salva.pk)
     return render(request, "editorial/editar_publicacao.html", {
         "publicacao": publicacao, "form": form, "complemento_forms": complementos, "idioma_forms": idiomas,
+        "proposta": getattr(publicacao, "submissao", None),
+        "campos_sugestao_seo": INSTRUCOES_CAMPO.keys() if settings.OWNPAPER_SEO_OLLAMA_URL else (),
     })
 
 
@@ -124,7 +130,9 @@ def _acoes(request, publicacao):
     versao = publicacao.versao_atual
     editavel = pode_editar(user, publicacao)
     acoes = {}
-    if versao.coautorias.filter(autor__usuario=user, estado=Coautoria.Estado.PENDENTE).exists():
+    if publicacao.versao_publica_id != versao.pk and fluxo.autorias_da_conta(user.pk).filter(
+        versao=versao, estado=Coautoria.Estado.PENDENTE,
+    ).exists():
         acoes["autoria"] = (AutoriaForm, "Responder à atribuição de autoria")
     if editavel and publicacao.estado == Estado.RASCUNHO:
         acoes["enviar"] = (AcaoEditorialForm, "Enviar para revisão")
@@ -139,7 +147,7 @@ def _acoes(request, publicacao):
             acoes["comentar_revisao"] = (ComentarioRevisaoForm, "Comentar a revisão")
         if user.is_superuser:
             acoes["atribuir"] = (AtribuicaoForm, "Atribuir revisores")
-        if tem_papel(user, GRUPO_REVISOR) and versao.revisoes.filter(
+        if tem_papel(user, GRUPO_REVISOR) and user.pk not in contas_da_autoria(publicacao) and versao.revisoes.filter(
             revisor=user, decisao=Revisao.Decisao.PENDENTE,
         ).exists():
             acoes["decidir"] = (DecisaoForm, "Registrar decisão")
@@ -187,7 +195,7 @@ def detalhe_painel(request, pk):
     for nome, (classe, rotulo) in acoes.items():
         kwargs = {"initial": {"versao": versao.pk}}
         if nome == "atribuir":
-            kwargs["responsavel_id"] = publicacao.responsavel_id
+            kwargs["autoria"] = contas_da_autoria(publicacao)
         if nome == "resolver_comentario":
             kwargs["publicacao_id"] = publicacao.pk
         form = classe(request.POST if nome == escolhida else None, **kwargs)
@@ -220,9 +228,11 @@ def detalhe_painel(request, pk):
 def publicacoes_publicas(*, com_metricas=False):
     publicacoes = Publicacao.objects.filter(versao_publica__isnull=False).select_related(
         "versao_publica", "versao_publica__autor", "versao_publica__autor__usuario",
-        "versao_publica__autor__foto", "versao_publica__categoria", "versao_publica__imagem_capa",
+        "versao_publica__autor__foto", "versao_publica__autor__leitor", "versao_publica__categoria", "versao_publica__imagem_capa",
+        "submissao",
     ).prefetch_related(
-        "versao_publica__coautorias__autor__usuario", "versao_publica__coautorias__autor__foto", "versao_publica__anexos",
+        "versao_publica__coautorias__autor__usuario", "versao_publica__coautorias__autor__foto",
+        "versao_publica__coautorias__autor__leitor", "versao_publica__anexos",
     ).order_by("-publicada_em", "-pk")
     if com_metricas and settings.OWNPAPER_ANALYTICS_ATIVO:
         endereco = Concat(Value("/publicacoes/"), OuterRef("slug"), Value("/"), output_field=CharField())
@@ -270,6 +280,7 @@ def publicacao_publica(request, slug):
         **opcoes_idioma, "canonical": canonical, "url_base_publicacao": base,
         "publicacao": publicacao,
         "versao": versao,
+        "creditos_autoria": creditos_autoria(publicacao, versao),
         "relacionadas": relacionadas,
         **interacoes.contexto(request, publicacao),
         **renderizar(versao.corpo, versao.complementos, resumo=versao.resumo,
@@ -284,10 +295,12 @@ def busca_publica(request):
     avancada = any(termo for _, termo, _ in termos)
     publicacoes = publicacoes_publicas()
     exportacao = request.GET.get("export")
-    if exportacao == "csv_all":
-        return busca.exportar_publicacoes(busca.filtrar(publicacoes, {}, ()).prefetch_related("versao_publica__tags"))
-    if exportacao == "csv" and form.is_valid():
-        resultados = busca.filtrar(publicacoes, form.cleaned_data, termos).prefetch_related("versao_publica__tags")
+    if exportacao == "csv_all" or (exportacao == "csv" and form.is_valid()):
+        bloqueio = limitar_exportacao_publica(request, "exportacao_csv", 10)
+        if bloqueio is not None:
+            return bloqueio
+        dados, argumentos = ({}, ()) if exportacao == "csv_all" else (form.cleaned_data, termos)
+        resultados = busca.filtrar(publicacoes, dados, argumentos).prefetch_related("versao_publica__tags")
         return busca.exportar_publicacoes(resultados)
     form.preparar_filtros(
         categorias=busca.itens_publicados(publicacoes, "categoria"),
@@ -309,7 +322,8 @@ def busca_publica(request):
 
 @require_safe
 def autor_publico(request, slug):
-    autor = get_object_or_404(Autor.objects.select_related("usuario", "foto"), slug=slug)
+    perfis = busca.perfis_publicos(publicacoes_publicas()).select_related("usuario", "foto", "leitor")
+    autor = get_object_or_404(perfis, slug=slug)
     return render(request, "editorial/autor_publico.html", {
         "autor": autor,
         "pagina": pagina_de(request, publicacoes_publicas(com_metricas=True).filter(
@@ -329,7 +343,10 @@ _TAXONOMIAS = {
 @require_safe
 def lista_pessoas_taxonomias(request, tipo):
     _, titulo, _ = _TAXONOMIAS[tipo]
-    itens = busca.itens_publicados(publicacoes_publicas(), tipo)
+    publicacoes = publicacoes_publicas()
+    itens = busca.itens_publicados(publicacoes, tipo)
+    if tipo == "autor":
+        itens = itens.filter(pk__in=busca.perfis_publicos(publicacoes).values("pk"))
     return render(request, "editorial/lista_itens.html", {
         "titulo": titulo, "tipo": tipo, "pagina": pagina_de(request, itens),
     })
@@ -340,7 +357,7 @@ def taxonomia_publica(request, slug, tipo):
     modelo, _, campo = _TAXONOMIAS[tipo]
     if modelo is Autor:
         raise Http404
-    objeto = get_object_or_404(modelo, slug=slug)
+    objeto = get_object_or_404(modelo, slug=slug, situacao=modelo.Situacao.APROVADA)
     return render(request, "editorial/lista_publica.html", {
         "titulo": objeto.nome,
         "descricao": objeto.descricao,

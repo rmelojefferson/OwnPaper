@@ -261,7 +261,7 @@ class Command(BaseCommand):
                 PaginaInstitucionalPage,
                 {
                     "title": "Privacidade e dados",
-                    "resumo": "Informe como dados pessoais são tratados nesta instalação, quais solicitações o usuário pode fazer e como a política respeita a LGPD.",
+                    "resumo": "",
                     "corpo": "",
                 },
                 "pagina_privacidade",

@@ -3,11 +3,12 @@ from django.urls import reverse
 from django.utils.html import format_html
 
 from .html import sanitizar_html
+from .leitores import leitor_atual
 from .models import PaginaInstitucional
 from .privacidade import consentimento
 from .oauth_leitor import provedores_habilitados
 from .siteconfig import site_do_request
-from .permissoes import GRUPO_AUTOR, GRUPO_OPERADOR, GRUPO_REVISOR, tem_papel
+from .permissoes import GRUPO_AUTOR, GRUPO_OPERADOR, GRUPO_REVISOR, pode_tratar_submissoes, tem_papel
 
 
 def _grupos_painel(request):
@@ -23,7 +24,7 @@ def _grupos_painel(request):
     admin = request.user.is_superuser
     revisor = tem_papel(request.user, GRUPO_REVISOR)
     editorial = [link("Publicações", "lista_painel", "criar_publicacao", "editar_publicacao", "detalhe_painel")]
-    if revisor:
+    if pode_tratar_submissoes(request.user):
         editorial.append(link("Submissões", "submissoes_painel", "submissao_detalhe"))
     if admin:
         editorial.extend([
@@ -38,7 +39,7 @@ def _grupos_painel(request):
             link("Mídia", "midias", "midia_enviar", "midia_detalhe"),
             link("Categorias", "taxonomias", "taxonomia_nova", tipo="categoria"),
             link("Tags", "taxonomias", "taxonomia_nova", tipo="tag"),
-            link("Perguntas do quiz", "quiz_catalogo", "quiz_pergunta", "quiz_pergunta_nova"),
+            link("Perguntas do quiz", "quiz_catalogo", "quiz_pergunta", "quiz_pergunta_nova", "quiz_pergunta_editar"),
         ]))
     if tem_papel(request.user, GRUPO_OPERADOR):
         comunicacao = [link("Contato", "contatos", "contato_detalhe")]
@@ -48,7 +49,7 @@ def _grupos_painel(request):
 
     if admin:
         grupos.append(("Operação", [
-            link("Configurações do site", "configuracao", "config_home", "config_lista", "config_novo", "config_item"),
+            link("Configurações do site", "configuracao", "config_home", "config_submissoes", "config_lista", "config_novo", "config_item"),
             link("Privacidade", "pedidos_privacidade"),
             link("Estatísticas", "metricas"),
             link("Saúde operacional", "saude"),
@@ -64,17 +65,15 @@ def _grupos_painel(request):
 def identidade(request):
     site = site_do_request(request)
     publico = not request.path.startswith(("/admin/", "/account/"))
-    paginas = {}
-    paginas_rodape = []
-    if publico:
-        caminhos_rodape = ("sobre", "privacidade", "termos-de-uso", "termos")
-        paginas = {
-            pagina.caminho: pagina for pagina in PaginaInstitucional.objects.select_related("versao_publica").filter(
-                caminho__in=caminhos_rodape, versao_publica__isnull=False,
-            )
-        }
-        paginas_rodape = [paginas[caminho] for caminho in caminhos_rodape if caminho in paginas]
-    pagina_privacidade = paginas.get("privacidade")
+    paginas_rodape = PaginaInstitucional.objects.select_related("versao_publica").filter(
+        caminho="sobre", versao_publica__isnull=False,
+    ) if publico else ()
+    retorno_leitor = request.path
+    if request.path.startswith("/leitor/"):
+        retorno_leitor = ""
+    elif request.resolver_match and request.resolver_match.url_name in ("quiz_historico", "quiz_sessao"):
+        retorno_leitor = reverse("editorial:quiz_estudo")
+    url_privacidade = reverse("editorial:privacidade_publica")
     rodape = sanitizar_html(site.configuracao.rodape) if site.configuracao else ""
     rodape = rodape.lstrip().removeprefix(str(format_html("<p>{}</p>", site.nome)))
     return {
@@ -84,8 +83,8 @@ def identidade(request):
         "logos_publicos": site.logos if publico else {},
         "rodape_site": rodape,
         "paginas_rodape": paginas_rodape,
-        "pagina_cookies_url": reverse("editorial:cookies"),
-        "pagina_privacidade_url": pagina_privacidade.get_absolute_url() if pagina_privacidade else "",
+        "pagina_cookies_url": url_privacidade + "#politica-cookies",
+        "pagina_privacidade_url": url_privacidade,
         "site_name": site.nome,
         "painel_nome": settings.OWNPAPER_SITE_NAME.strip() or "OwnPaper",
         "grupos_painel": _grupos_painel(request),
@@ -98,4 +97,6 @@ def identidade(request):
         "estatisticas_publicas": settings.OWNPAPER_ANALYTICS_ATIVO,
         "turnstile_site_key": settings.OWNPAPER_TURNSTILE_SITE_KEY,
         "provedores_leitor": provedores_habilitados() if publico else {},
+        "leitor_cabecalho": leitor_atual(request) if publico else None,
+        "retorno_leitor": retorno_leitor,
     }

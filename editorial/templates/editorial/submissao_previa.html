@@ -1,0 +1,23 @@
+{% extends "editorial/base.html" %}
+{% block title %}Prévia de {{ midia.titulo }}{% endblock %}
+{% block content %}
+  <header class="page-head">
+    <div><h1>{{ midia.titulo }}</h1><p>Prévia da proposta {% if ocultar_autoria %}{{ submissao.pk }}{% else %}{{ submissao.titulo }}{% endif %}</p></div>
+    <a href="{% url 'editorial:submissao_detalhe' submissao.pk %}">Voltar à proposta</a>
+  </header>
+  <section class="card">
+    <div class="actions"><a class="button" href="{{ baixar }}">Baixar arquivo</a></div>
+    {% if imagem %}
+      <p><img class="submissao-imagem-previa" src="{{ imagem }}" alt="{{ midia.titulo }}"></p>
+      <p><a href="{{ imagem_original }}" target="_blank" rel="noopener">Abrir imagem original</a></p>
+      {% if pode_selecionar_imagens %}{% include "editorial/submissao_imagem_acoes.html" with arquivo_id=midia.pk %}{% endif %}
+    {% elif conteudo %}
+      <p class="muted">A prévia mostra o texto e as tabelas. Consulte o arquivo para ver formatação, comentários e revisões.</p>
+      <article class="table-wrap">{{ conteudo }}</article>
+    {% elif erro %}
+      <p class="notice error" role="alert">{{ erro }}</p>
+    {% else %}
+      <p>Este arquivo está disponível para download.</p>
+    {% endif %}
+  </section>
+{% endblock %}

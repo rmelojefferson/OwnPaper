@@ -28,8 +28,8 @@
 }
 .public-header-inner {
   display: grid;
-  grid-template-columns: 140px minmax(0, 486px) auto 1fr;
-  grid-template-areas: "marca busca acoes ." "marca menu menu menu";
+  grid-template-columns: 140px minmax(0, 486px) auto minmax(8.75rem, 1fr);
+  grid-template-areas: "marca busca acoes conta" "marca menu menu menu";
   align-items: center;
   column-gap: .5rem;
   row-gap: .55rem;
@@ -92,6 +92,26 @@
 .public-search input[type="search"] { padding-inline: .7rem; }
 .public-search .button { padding-inline: .8rem; }
 .public-header-tools { grid-area: acoes; }
+.public-account {
+  grid-area: conta;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: .45rem;
+  min-width: 0;
+  font-size: .875rem;
+}
+.public-account .button { min-height: 36px; padding-inline: .7rem; border-radius: 11px; }
+.public-account-profile {
+  display: grid;
+  min-width: 0;
+  padding-block: .15rem;
+  line-height: 1.2;
+  color: var(--text);
+  font-weight: 700;
+}
+.public-account-profile small { color: var(--muted); font-weight: 550; }
+.public-account-profile span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .public-header-tools, .public-mobile-tools {
   display: flex;
   gap: .45rem;
@@ -160,19 +180,26 @@
 .public-formulario + .public-formulario { margin-top: 1.35rem; }
 .public-formulario h2 { font-size: 1.25rem; }
 .public-main-cookies { padding-block-start: 2rem; }
-.politica-cookies-intro { max-width: 76ch; }
-.politica-preferencias { display: flex; gap: .9rem; flex-wrap: wrap; justify-content: space-between; align-items: center; }
-.politica-preferencias h2 { font-size: 1.08rem; }
-.politica-preferencias details[open] { flex-basis: 100%; }
-.politica-preferencias summary::-webkit-details-marker { display: none; }
-.politica-escolhas { margin-top: .7rem; }
-.politica-escolhas .actions { margin-top: .65rem; }
-.politica-cookies-texto h2:not(:first-child) { margin-top: 1.6rem; }
+.politica-navegacao { margin-block: .6rem 1.3rem; }
+.politica-cookies-texto h3 { margin-top: 1.25rem; }
+.politica-cookies [id] { scroll-margin-top: 1rem; }
 .politica-cookies dl { margin: .5rem 0 .9rem 1.25rem; }
 .politica-cookies dt { font-weight: 700; }
 .politica-cookies dd { margin: 0 0 .5rem; overflow-wrap: anywhere; }
 .politica-cookies p:last-child { margin-bottom: 0; }
 .public-formulario .campo-consentimento label { display: inline; font-weight: 400; }
+.leitor-acesso { width: min(100%, 23rem); margin-inline: auto; }
+.leitor-acesso h1, .leitor-modal h2 { font-size: 1.25rem; }
+.complemento-modal.leitor-modal { width: min(calc(100% - 1.5rem), 23rem); }
+.leitor-metodos { display: grid; gap: .55rem; }
+.leitor-metodo { width: 100%; min-height: 42px; border-radius: .55rem; text-align: center; }
+.leitor-email > summary { list-style: none; cursor: pointer; }
+.leitor-email > summary::-webkit-details-marker { display: none; }
+.leitor-email[open] > summary { background: var(--soft); }
+.leitor-email .leitor-form { margin-top: .85rem; }
+.leitor-instrucao { color: var(--muted); font-size: .92rem; }
+.leitor-form .helptext { color: var(--muted); }
+[data-acesso-leitor-estado] { margin: .75rem 0 0; }
 .leitor-consentimento { display: flex; align-items: baseline; gap: .5rem; }
 .leitor-consentimento input { flex: none; margin: 0; }
 .leitor-consentimento label { margin: 0; font-weight: 400; }
@@ -217,18 +244,19 @@
   border-radius: .65rem;
   font-size: .875rem;
 }
-.public-site:has(.consentimento) .public-top { visibility: hidden; }
+.public-site:has(.consentimento:not([hidden])) .public-top { visibility: hidden; }
 
 .public-site .consentimento {
   position: fixed;
   inset: auto 0 max(1rem, env(safe-area-inset-bottom));
   z-index: 3;
-  width: min(calc(100% - 2 * var(--public-gutter)), 700px);
+  width: min(calc(100% - 120px), 700px);
   max-height: calc(100dvh - 2rem);
   margin: 0 auto;
   padding: .75rem .85rem;
   overflow: auto;
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 172px;
   align-items: center;
   gap: .75rem;
   border-radius: .8rem;
@@ -236,20 +264,27 @@
   backdrop-filter: blur(8px);
   box-shadow: 0 .7rem 1.8rem rgb(15 23 42 / .2);
 }
-.consentimento p { margin: 0; }
-.consentimento .actions { flex: none; display: grid; gap: .35rem; }
-.consentimento .button { min-height: 36px; padding-inline: .85rem; }
+.public-site .consentimento[hidden] { display: none; }
+.consentimento p { margin: 0; font-size: 1.03rem; line-height: 1.49375rem; }
+.consentimento .actions { display: grid; gap: .45rem; }
+.consentimento .button {
+  min-width: 0;
+  min-height: 36px;
+  padding: 0 .85rem;
+  line-height: normal;
+  text-align: center;
+}
 
 @media (max-width: 760px) {
   .public-header-inner {
     grid-template-columns: 44px minmax(0, 1fr) 44px;
-    grid-template-areas: "menu-toggle marca busca-toggle" "busca busca busca" "menu menu menu" "acoes acoes acoes";
+    grid-template-areas: "menu-toggle marca busca-toggle" "conta conta conta" "busca busca busca" "menu menu menu" "acoes acoes acoes";
     gap: .5rem;
     min-height: 77px;
   }
-  [data-public-ready] .public-header-inner { grid-template-areas: "menu-toggle marca busca-toggle"; }
+  [data-public-ready] .public-header-inner { grid-template-areas: "menu-toggle marca busca-toggle" "conta conta conta"; }
   [data-public-panel="public-quick-search"] .public-header-inner {
-    grid-template-areas: "menu-toggle marca busca-toggle" "busca busca busca";
+    grid-template-areas: "menu-toggle marca busca-toggle" "conta conta conta" "busca busca busca";
   }
   .public-header-inner .brand { justify-self: center; font-size: 1.25rem; }
   .public-header-inner .public-brand-default { align-self: center; width: 64px; height: 50px; }
@@ -324,5 +359,19 @@
     box-shadow: none;
   }
   .public-main { padding-block-start: 2rem; }
-  .public-site .consentimento { display: grid; }
+  .public-site .consentimento {
+    width: calc(100% - 96px);
+    inset-block-end: max(.75rem, env(safe-area-inset-bottom));
+  }
+}
+
+@media (max-width: 520px) {
+  .public-site .consentimento {
+    width: calc(100% - 2 * var(--public-gutter));
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 350px) {
+  .consentimento p { font-size: .9375rem; }
 }

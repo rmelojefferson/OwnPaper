@@ -16,7 +16,8 @@ OwnPaper usa a licença MIT. Dependências, assets e imagens de terceiros mantê
 | Pillow | Licença MIT-CMU |
 | phonenumberslite | Apache-2.0 |
 | Pypdf e xhtml2pdf | BSD-3-Clause e Apache-2.0 |
-| FFmpeg e librsvg | Pacotes Debian e avisos distribuídos com cada pacote |
+| FFmpeg, librsvg e Pandoc | Pacotes Debian e avisos distribuídos com cada pacote |
+| Ollama e Gemma | Serviços e modelo opcionais. Consulte os [avisos do Ollama](https://github.com/ollama/ollama/blob/main/LICENSE) e os [termos do Gemma](https://ai.google.dev/gemma/terms). |
 | MkDocs e Material for MkDocs | Licenças dos projetos e avisos das distribuições instaladas |
 
 O estágio de compilação do editor usa o lockfile e agrega avisos legais no bundle. A imagem contém pacotes de sistema e dependências transitivas. Consulte os avisos e metadados da imagem e dos pacotes efetivamente distribuídos. [Inventário de dependências](docs/dependency-inventory.md)

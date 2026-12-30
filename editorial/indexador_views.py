@@ -10,6 +10,7 @@ from . import busca as busca_publica
 from . import indexador
 from .auditoria import registrar
 from .contas import painel_required
+from .limites import limitar_exportacao_publica
 from .models import ImportacaoIndexador, RegistroIndexador
 from .paginacao import pagina_de
 from .siteconfig import pagina_funcional
@@ -51,6 +52,9 @@ def registro(request, page_slug, slug):
 @require_safe
 def exportar(request, page_slug):
     _validar_slug_site(page_slug)
+    bloqueio = limitar_exportacao_publica(request, "exportacao_csv", 10)
+    if bloqueio is not None:
+        return bloqueio
     query = request.GET.copy()
     if query.get("escopo") == "todos":
         query.clear()

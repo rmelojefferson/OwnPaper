@@ -1,0 +1,36 @@
+{% extends "editorial/base_publica.html" %}
+{% block title %}Minhas coautorias · {{ site_name }}{% endblock %}
+{% block meta %}<meta name="robots" content="noindex,nofollow">{% endblock %}
+{% block content %}
+  <section class="card reading">
+    <h1>Minhas coautorias</h1>
+    <p><a href="{% url 'editorial:perfil_leitor' %}">Voltar ao meu perfil de leitor</a></p>
+    <nav class="actions" aria-label="Origem dos convites">
+      <a class="button" href="{% url 'editorial:coautorias_leitor' %}"{% if not tipo_publicacoes %} aria-current="page"{% endif %}>Propostas enviadas</a>
+      <a class="button" href="{% url 'editorial:coautorias_leitor' %}?tipo=publicacoes"{% if tipo_publicacoes %} aria-current="page"{% endif %}>Matérias do painel</a>
+    </nav>
+    {% for item in pagina %}
+      <article class="card">
+        {% if tipo_publicacoes %}<h2>{{ item.versao.titulo }}</h2>{% else %}<h2>{{ item.submissao.titulo }}</h2>{% endif %}
+        {% if item.estado == 'pendente' and tipo_publicacoes or item.estado == 'pendente' and item.submissao.estado in estados_ativos %}
+          <p>{% if tipo_publicacoes %}Aceite ou recuse a atribuição de autoria desta matéria.{% else %}Confirme se sua conta deve ser vinculada à autoria desta proposta.{% endif %}</p>
+          {% if not tipo_publicacoes and item.submissao.orcid_coautores_obrigatorio %}
+            <p>Ao confirmar, você autoriza a exibição do ORCID {{ item.orcid }} na matéria se ela for publicada.</p>
+          {% endif %}
+          <form class="actions" method="post">
+            {% csrf_token %}
+            {% if tipo_publicacoes %}<input type="hidden" name="origem" value="publicacao">{% endif %}
+            <input type="hidden" name="convite" value="{{ item.pk }}">
+            <button class="button primary" type="submit" name="decisao" value="confirmada">Confirmar coautoria</button>
+            <button class="button" type="submit" name="decisao" value="rejeitada">Recusar coautoria</button>
+          </form>
+        {% else %}
+          <p>{% if item.estado == 'pendente' %}Convite encerrado{% else %}{{ item.get_estado_display }}{% endif %}</p>
+        {% endif %}
+      </article>
+    {% empty %}
+      <p>Você ainda não recebeu convites de coautoria.</p>
+    {% endfor %}
+    {% include "editorial/paginacao.html" %}
+  </section>
+{% endblock %}

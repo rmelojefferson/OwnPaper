@@ -1,10 +1,17 @@
 {% extends "editorial/base.html" %}
-{% block title %}Nova pergunta{% endblock %}
+{% block title %}{% if pergunta %}Editar pergunta{% else %}Nova pergunta{% endif %}{% endblock %}
 {% block content %}
-  <header class="page-head"><h1>Nova pergunta</h1><a href="{% url 'editorial:quiz_catalogo' %}">Voltar ao catálogo</a></header>
+  <header class="page-head">
+    {% if pergunta %}
+      <h1>Editar pergunta #{{ pergunta.pk }}</h1><a href="{% url 'editorial:quiz_pergunta' pergunta.pk %}">Voltar à pergunta</a>
+    {% else %}
+      <h1>Nova pergunta</h1><a href="{% url 'editorial:quiz_catalogo' %}">Voltar ao catálogo</a>
+    {% endif %}
+  </header>
   <div class="card">
     <form class="stack" method="post">
       {% csrf_token %}
+      {% if pergunta %}<p class="muted">As alterações entram nos próximos quizzes. Sessões já iniciadas usam a versão da pergunta que receberam.</p>{% endif %}
       {{ form.as_p }}
       <fieldset class="stack">
         <legend>Alternativas</legend>

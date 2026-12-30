@@ -12,8 +12,10 @@ from django.views.decorators.http import require_safe
 from qrcode.image.pil import PilImage
 from xhtml2pdf import pisa
 
+from .autoria import creditos_autoria
 from .complementos import renderizar
 from .idiomas import selecionar_idioma
+from .limites import limitar_exportacao_publica
 from .midias import _storage, midias_no_texto
 from .models import ArquivoMidia, ConfiguracaoSite
 from .siteconfig import site_do_request
@@ -46,6 +48,9 @@ def _tabelas_pdf(html):
 @require_safe
 def publicacao_pdf(request, pk):
     item = get_object_or_404(publicacoes_publicas(), pk=pk)
+    bloqueio = limitar_exportacao_publica(request, "exportacao_pdf", 30)
+    if bloqueio is not None:
+        return bloqueio
     versao, idioma = selecionar_idioma(item.versao_publica, request.GET.get("idioma"))
     url = settings.PUBLIC_BASE_URL + item.get_absolute_url()
     if idioma["idioma_atual"] != "pt-br":
@@ -78,6 +83,7 @@ def publicacao_pdf(request, pk):
         complemento["texto_html"] = _tabelas_pdf(complemento["texto_html"])
     html = render_to_string("editorial/publicacao_pdf.html", {
         **idioma, **conteudo, "publicacao": item, "versao": versao, "url_publica": url, "qr": qr,
+        "creditos_autoria": creditos_autoria(item, versao),
         "capa": capa_aprovada, "layout": layout, "largura_capa": min(510, largura_capa),
     }, request=request)
     resultado = BytesIO()

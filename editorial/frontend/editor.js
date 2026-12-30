@@ -48,6 +48,87 @@ const tabela = [
   ["Excluir tabela", "deleteTable"],
 ];
 
+function ativarVinculos(wrapper, editor, erro) {
+  const menu = wrapper.querySelector("[data-editor-complemento-menu]");
+  if (!menu) return () => {};
+  const grupo = wrapper.closest("form").querySelector('[data-formset="complementos"]');
+  const escolher = menu.querySelector("select");
+  let selecao;
+
+  function fechar() {
+    selecao?.botao.setAttribute("aria-expanded", "false");
+    selecao = null;
+    menu.hidden = true;
+  }
+
+  function avisar(mensagem) {
+    erro.textContent = mensagem;
+    erro.hidden = false;
+  }
+
+  function opcoes(tipo) {
+    const itens = new Map();
+    grupo.querySelectorAll("[data-formset-itens] > section").forEach(secao => {
+      if (secao.querySelector('select[name$="-tipo"]')?.value !== tipo) return;
+      if (secao.querySelector('input[name$="-DELETE"]:checked')) return;
+      const chave = secao.querySelector('input[name$="-marcadores"]').value.trim().split(/[,;\s]+/u)[0].toLowerCase();
+      if (!/^[\p{L}\p{N}_-]{1,30}$/u.test(chave) || itens.has(chave)) return;
+      const titulo = secao.querySelector('input[name$="-titulo"]').value.trim();
+      itens.set(chave, titulo ? `${chave} · ${titulo}` : chave);
+    });
+    return itens;
+  }
+
+  wrapper.querySelectorAll("[data-editor-vincular]").forEach(botao => {
+    botao.addEventListener("mousedown", event => event.preventDefault());
+    botao.addEventListener("click", () => {
+      fechar();
+      const {doc, selection} = editor.state;
+      if (selection.empty || !selection.$to.parent.inlineContent || editor.isActive("codeBlock")) {
+        avisar("Selecione o trecho do texto que deve receber o marcador.");
+        return;
+      }
+      const tipo = botao.dataset.editorVincular;
+      const itens = opcoes(tipo);
+      if (!itens.size) {
+        avisar("Cadastre um item desse tipo e preencha seu marcador na seção de complementos.");
+        return;
+      }
+      selecao = {doc, fim: selection.to, tipo, botao};
+      escolher.replaceChildren(...Array.from(itens, ([chave, rotulo]) => new Option(rotulo, chave)));
+      menu.hidden = false;
+      erro.hidden = true;
+      botao.setAttribute("aria-expanded", "true");
+      escolher.focus();
+    });
+  });
+
+  menu.querySelector("[data-editor-complemento-aplicar]").addEventListener("click", () => {
+    const {doc, fim, tipo} = selecao;
+    const chave = escolher.value;
+    fechar();
+    if (doc !== editor.state.doc || !opcoes(tipo).has(chave)) {
+      avisar("O texto ou complemento mudou. Selecione o trecho novamente.");
+      return;
+    }
+    const marcador = editor.schema.text(`[[${tipo}:${chave}]]`);
+    editor.view.dispatch(editor.state.tr.insert(fim, marcador));
+    editor.commands.focus();
+  });
+  menu.querySelector("[data-editor-complemento-cancelar]").addEventListener("click", () => {
+    fechar();
+    editor.commands.focus();
+  });
+  menu.addEventListener("keydown", event => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      selecao.botao.focus();
+      fechar();
+    }
+  });
+  return fechar;
+}
+
 function ativar(wrapper) {
   const campo = wrapper.querySelector("textarea");
   const bar = wrapper.querySelector("[data-editor-toolbar]");
@@ -105,6 +186,7 @@ function ativar(wrapper) {
       pronto = false;
     },
   });
+  const fecharVinculos = ativarVinculos(wrapper, editor, erro);
 
   function atualizarBotoes() {
     botoes.forEach((button, index) => {
@@ -126,6 +208,7 @@ function ativar(wrapper) {
     bar.hidden = !visual;
     fonte.textContent = visual ? "Editar HTML" : "Editor visual";
     linkForm.hidden = true;
+    fecharVinculos();
     menuTabela.open = false;
     erro.hidden = true;
   }
@@ -171,6 +254,7 @@ function ativar(wrapper) {
   });
 
   bar.querySelector("[data-editor-link-open]").addEventListener("click", () => {
+    fecharVinculos();
     linkInput.value = editor.getAttributes("link").href || "";
     linkForm.hidden = false;
     linkInput.focus();

@@ -5,7 +5,11 @@
     <h1>Mídia</h1>
     {% if pode_enviar %}<a class="button primary" href="{% url 'editorial:midia_enviar' %}">Enviar arquivo</a>{% endif %}
   </header>
-  <form class="filter" method="get">
+  <form class="filter" method="get" role="search">
+    <div class="busca-linha">
+      <p class="busca-entrada"><label for="midia-q">Título do arquivo</label><input id="midia-q" name="q" type="search" maxlength="150" value="{{ termo }}"></p>
+      <button type="submit" class="button">Buscar</button>
+    </div>
     <p>
       <label for="midia-situacao">Situação</label>
       <select id="midia-situacao" name="situacao">
@@ -15,7 +19,6 @@
         {% endfor %}
       </select>
     </p>
-    <button type="submit" class="button">Filtrar</button>
   </form>
   <div class="card flush">
     <div class="table-wrap">

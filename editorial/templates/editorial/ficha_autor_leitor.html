@@ -1,0 +1,17 @@
+{% extends "editorial/base_publica.html" %}
+{% block title %}Minha ficha de autor · {{ site_name }}{% endblock %}
+{% block meta %}<meta name="robots" content="noindex,nofollow">{% endblock %}
+{% block scripts %}{% include "editorial/turnstile_script.html" %}{% endblock %}
+{% block content %}
+  <section class="card reading">
+    <h1>Minha ficha de autor</h1>
+    <p>Esta ficha aparece na seção Autores e nas suas matérias quando você tiver uma publicação no ar. Preencha apenas os dados que deseja tornar públicos.</p>
+    <form class="stack" method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+      {{ form.as_p }}
+      {% include "editorial/turnstile.html" with acao_turnstile="ficha_autoria" %}
+      <div><button type="submit" class="button primary">Salvar ficha de autor</button></div>
+    </form>
+    <p><a href="{% url 'editorial:perfil_leitor' %}">Voltar ao meu perfil de leitor</a></p>
+  </section>
+{% endblock %}

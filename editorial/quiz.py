@@ -43,6 +43,20 @@ class QuestaoForm(forms.ModelForm):
         self.fields["tags"].queryset = Tag.objects.filter(situacao=Tag.Situacao.APROVADA)
 
 
+class EdicaoQuestaoForm(QuestaoForm):
+    revisao = forms.CharField(widget=forms.HiddenInput)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.initial["revisao"] = self.instance.atualizada_em.isoformat()
+
+    def clean(self):
+        dados = super().clean()
+        if dados.get("revisao") != self.initial["revisao"]:
+            raise ValidationError("A pergunta mudou desde que você abriu a edição. Volte à pergunta e abra a edição novamente.")
+        return dados
+
+
 class OpcaoForm(forms.Form):
     texto = forms.CharField(label="Alternativa", max_length=500)
     correta = forms.BooleanField(label="Correta", required=False)
@@ -118,6 +132,14 @@ def catalogo(request):
     })
 
 
+def _salvar_opcoes(pergunta, opcoes):
+    linhas = [dados for dados in opcoes.cleaned_data if dados and not dados.get("DELETE")]
+    OpcaoQuiz.objects.bulk_create([
+        OpcaoQuiz(pergunta=pergunta, texto=dados["texto"], correta=dados["correta"], ordem=ordem)
+        for ordem, dados in enumerate(linhas)
+    ])
+
+
 @transaction.atomic
 def _criar_pergunta(form, opcoes, user):
     pergunta = form.save(commit=False)
@@ -128,11 +150,7 @@ def _criar_pergunta(form, opcoes, user):
         pergunta.decidida_em = timezone.now()
     pergunta.save()
     form.save_m2m()
-    linhas = [dados for dados in opcoes.cleaned_data if dados and not dados.get("DELETE")]
-    OpcaoQuiz.objects.bulk_create([
-        OpcaoQuiz(pergunta=pergunta, texto=dados["texto"], correta=dados["correta"], ordem=ordem)
-        for ordem, dados in enumerate(linhas)
-    ])
+    _salvar_opcoes(pergunta, opcoes)
     registrar("quiz_pergunta_criada", usuario=user, alvo=pergunta)
 
 
@@ -149,6 +167,32 @@ def pergunta_nova(request):
         messages.success(request, "Pergunta cadastrada.")
         return redirect("editorial:quiz_catalogo")
     return render(request, "editorial/quiz_pergunta_nova.html", {"form": form, "opcoes": opcoes})
+
+
+@painel_required
+@require_http_methods(["GET", "POST"])
+@transaction.atomic
+def pergunta_editar(request, pk):
+    _, revisor = _permissoes(request.user)
+    if not revisor:
+        raise PermissionDenied
+    post = request.method == "POST"
+    perguntas = PerguntaQuiz.objects.select_for_update() if post else PerguntaQuiz.objects.all()
+    pergunta = get_object_or_404(perguntas, pk=pk, estado=Estado.APROVADA)
+    if not request.user.is_superuser and pergunta.criada_por_id == request.user.pk:
+        raise PermissionDenied
+
+    dados = request.POST if post else None
+    form = EdicaoQuestaoForm(dados, instance=pergunta)
+    opcoes = OpcoesFormSet(dados, prefix="opcoes", initial=list(pergunta.opcoes.values("texto", "correta")))
+    if post and form.is_valid() and opcoes.is_valid():
+        pergunta = form.save()
+        pergunta.opcoes.all().delete()
+        _salvar_opcoes(pergunta, opcoes)
+        registrar("quiz_pergunta_editada", usuario=request.user, alvo=pergunta)
+        messages.success(request, "Pergunta atualizada.")
+        return redirect("editorial:quiz_pergunta", pk=pergunta.pk)
+    return render(request, "editorial/quiz_pergunta_nova.html", {"form": form, "opcoes": opcoes, "pergunta": pergunta})
 
 
 @transaction.atomic
@@ -193,11 +237,12 @@ def pergunta_detalhe(request, pk):
     pode_decidir = revisor and (request.user.is_superuser or pergunta.criada_por_id != request.user.pk)
     return render(request, "editorial/quiz_pergunta.html", {
         "pergunta": pergunta, "usos": usos, "pode_decidir": pode_decidir,
+        "pode_editar": pode_decidir and pergunta.estado == Estado.APROVADA,
     })
 
 
 def _disponiveis():
-    return PerguntaQuiz.objects.filter(ativa=True, estado=Estado.APROVADA).prefetch_related("opcoes")
+    return PerguntaQuiz.objects.filter(ativa=True, estado=Estado.APROVADA)
 
 
 def _quiz_habilitado():
@@ -206,17 +251,20 @@ def _quiz_habilitado():
 
 
 def _criar_sessao(request, titulo, perguntas, leitor, publicacao=None):
-    instantaneo = [
-        {
-            "id": pergunta.pk,
-            "enunciado": pergunta.enunciado,
-            "explicacao": pergunta.explicacao,
-            "opcoes": [{"texto": opcao.texto, "correta": opcao.correta} for opcao in pergunta.opcoes.all()],
-            "todas": pergunta.exigir_todas_corretas,
-        }
-        for pergunta in perguntas
-    ]
-    return _sessao_com_questoes(request, titulo, instantaneo, leitor, publicacao=publicacao)
+    selecionadas = list(perguntas.values_list("pk", flat=True))
+    # Leia enunciado e alternativas juntos para que uma edição concorrente não misture versões.
+    linhas = _disponiveis().filter(pk__in=selecionadas).order_by("opcoes__ordem", "opcoes__pk").values_list(
+        "pk", "enunciado", "explicacao", "exigir_todas_corretas", "opcoes__texto", "opcoes__correta",
+    )
+    instantaneos = {}
+    for pk, enunciado, explicacao, todas, texto, correta in linhas:
+        questao = instantaneos.setdefault(pk, {
+            "id": pk, "enunciado": enunciado, "explicacao": explicacao, "todas": todas, "opcoes": [],
+        })
+        if texto is not None:
+            questao["opcoes"].append({"texto": texto, "correta": correta})
+    questoes = [instantaneos[pk] for pk in selecionadas if pk in instantaneos]
+    return _sessao_com_questoes(request, titulo, questoes, leitor, publicacao=publicacao)
 
 
 def _sessao_com_questoes(request, titulo, questoes, leitor, publicacao=None):

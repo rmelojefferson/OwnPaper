@@ -12,15 +12,19 @@ OwnPaper é um CMS editorial de código aberto e auto-hospedado. A edição prin
 - **Comunicação e operação** com contato, newsletter, biblioteca de mídia, indexador bibliográfico de uso geral, backups e solicitações de privacidade.
 - **Identidade e apoio** configuráveis no painel, incluindo temas, logos, links sociais, Pix e serviços externos de doação.
 
+Quem assume uma instalação existente deve começar pelo [guia de continuidade e migração](docs/DIRECIONAL_MIGRACAO_OWNPAPER_2026-12-30.md).
+
 ## Começar com Docker
 
-Requisitos locais: Docker com o plugin Compose. No repositório, crie um arquivo privado de configuração.
+Requisitos locais: Docker com o plugin Compose. No repositório, crie os arquivos privados de configuração.
 
 ~~~bash
 cp .env.native.example .env.native
+cp .env.native.db.example .env.native.db
+chmod 600 .env.native .env.native.db
 ~~~
 
-Defina valores exclusivos para `OWNPAPER_NATIVE_SECRET_KEY` e `OWNPAPER_NATIVE_DB_PASSWORD`. Em seguida, construa a imagem, rode as migrações e crie o administrador.
+Defina valores distintos para `OWNPAPER_NATIVE_SECRET_KEY` e `OWNPAPER_NATIVE_DB_PASSWORD` em `.env.native` e para `POSTGRES_PASSWORD` em `.env.native.db`. Em seguida, construa a imagem, rode as migrações e crie o administrador.
 
 ~~~bash
 docker compose -f compose.native.yaml --env-file .env.native up -d --build

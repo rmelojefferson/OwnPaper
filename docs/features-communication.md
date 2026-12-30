@@ -6,6 +6,8 @@ O formulário público em `/contato/` envia o registro à caixa de entrada da in
 
 ## Newsletter
 
-O leitor solicita inscrição ou cancelamento e confirma pelo link enviado por e-mail. No painel, o administrador acompanha inscritos, campanhas e entregas enfileiradas. O importador CSV oferece um arquivo de modelo. As campanhas devem usar contatos autorizados conforme as regras da instalação.
+O formulário público ativa a inscrição assim que o leitor envia o e-mail e marca a opção específica de receber a newsletter. O evento `inscricao_consentimento_v1` guarda a data e a versão do consentimento mostrado no formulário. O fluxo permite cancelar pelo link de cada campanha ou solicitar esse link na página da newsletter. Inscrições antigas que ficaram pendentes podem ser feitas novamente no próprio formulário.
+
+No painel, o administrador revisa a mensagem e o público antes de confirmar o envio. A fila verifica novamente se cada inscrição está ativa e com consentimento. O importador CSV oferece um modelo para contatos já autorizados pela instalação.
 
 O serviço `tarefas` executa `processar_emails` periodicamente. Ele registra falhas. Confira o estado da fila antes de reenviar. [SMTP e formulários](deployment/email-and-forms-hardening.md)

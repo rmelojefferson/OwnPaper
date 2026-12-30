@@ -6,14 +6,16 @@
     {% if pode_criar %}<a class="button primary" href="{% url 'editorial:quiz_pergunta_nova' %}">Nova pergunta</a>{% endif %}
   </header>
   <form class="filter" method="get" role="search">
-    <p><label for="quiz-q">Número, enunciado ou categoria</label><input type="search" name="q" value="{{ termo }}" id="quiz-q"></p>
+    <div class="busca-linha">
+      <p class="busca-entrada"><label for="quiz-q">Número, enunciado ou categoria</label><input type="search" name="q" value="{{ termo }}" id="quiz-q"></p>
+      <button type="submit" class="button">Buscar</button>
+    </div>
     <p><label for="quiz-estado">Situação</label>
       <select name="estado" id="quiz-estado">
         <option value="">Todas</option>
         {% for valor, nome in estados %}<option value="{{ valor }}"{% if estado == valor %} selected{% endif %}>{{ nome }}</option>{% endfor %}
       </select>
     </p>
-    <button type="submit" class="button">Buscar</button>
   </form>
   <div class="card flush">
     <div class="table-wrap">

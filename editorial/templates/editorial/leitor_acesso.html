@@ -1,10 +1,18 @@
 {% extends "editorial/base_publica.html" %}
+{% load static %}
 {% block title %}Acesso de leitor · {{ site_name }}{% endblock %}
-{% block scripts %}{% if etapa == 'entrada' %}{% include "editorial/turnstile_script.html" %}{% endif %}{% endblock %}
+{% block scripts %}
+  <script defer src="{% static 'editorial/participacao_publica.js' %}"></script>
+  {% if etapa == 'entrada' %}{% include "editorial/turnstile_script.html" %}{% endif %}
+{% endblock %}
 {% block meta %}<meta name="robots" content="noindex,nofollow">{% endblock %}
 {% block content %}
-  <section class="card reading">
-    <h1>{% if etapa == 'codigo' %}Informe o código{% elif etapa == 'cadastro' %}Concluir cadastro de leitor{% else %}Acesso de leitor{% endif %}</h1>
-    {% include "editorial/leitor_form.html" %}
+  <section class="card leitor-acesso" data-acesso-leitor-pagina
+    data-acesso-leitor-progresso="{% url 'editorial:oauth_leitor_progresso' %}"
+    data-acesso-leitor-cadastro="{% url 'editorial:cadastro_leitor' %}"
+    data-acesso-leitor-entrada="{% url 'editorial:entrar_leitor' %}">
+    <h1 data-acesso-leitor-titulo>{% if etapa == 'codigo' %}Informe o código{% elif etapa == 'cadastro' %}Concluir cadastro{% elif etapa == 'perfil' %}Meu perfil de leitor{% else %}Acesso de leitor{% endif %}</h1>
+    <div data-acesso-leitor-conteudo>{% include "editorial/leitor_form.html" %}</div>
+    <p role="status" data-acesso-leitor-estado hidden="hidden"></p>
   </section>
 {% endblock %}

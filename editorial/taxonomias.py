@@ -2,6 +2,7 @@ from django import forms
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, transaction
+from django.db.models import Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.text import slugify
@@ -49,12 +50,16 @@ def lista(request, tipo):
     queryset = modelo.objects.all()
     if not pode_decidir:
         queryset = queryset.filter(criada_por=request.user)
+    termo = request.GET.get("q", "").strip()[:150]
+    if termo:
+        queryset = queryset.filter(Q(nome__icontains=termo) | Q(slug__icontains=termo))
     return render(request, "editorial/taxonomias.html", {
         "pagina": pagina_de(request, queryset),
         "tipo": tipo,
         "titulo": titulo,
         "pode_criar": pode_criar,
         "pode_decidir": pode_decidir,
+        "termo": termo,
     })
 
 

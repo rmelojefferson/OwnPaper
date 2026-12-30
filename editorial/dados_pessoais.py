@@ -4,6 +4,7 @@ from uuid import uuid4
 from django import forms
 from django.conf import settings
 from django.contrib import messages
+from django.contrib.auth import get_user_model
 from django.core import signing
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
@@ -18,7 +19,10 @@ from .auditoria import registrar
 from . import turnstile
 from .contas import painel_required
 from .limites import consumir
-from .models import AcessoLeitor, Avaliacao, Comentario, EmailFila, HistoricoQuiz, IdentidadeLeitor, InscritoNewsletter, Leitor, MensagemContato, PedidoPrivacidade, SessaoQuiz, Submissao
+from .models import (
+    AcessoLeitor, Autor, Avaliacao, Comentario, EmailFila, HistoricoQuiz, IdentidadeLeitor, InscritoNewsletter,
+    Coautoria, CoautoriaSubmissao, Leitor, MensagemContato, PedidoPrivacidade, SessaoQuiz, Submissao,
+)
 from .paginacao import pagina_de
 from .rede import ip_da_requisicao
 
@@ -46,6 +50,7 @@ def _solicitar(request, email, tipo):
         destinatario=pedido.email,
         assunto="Confirme sua solicitação de privacidade",
         texto=f"Abra o link para confirmar sua solicitação.\n\n{_link(pedido.pk, 'confirmar')}",
+        expira_em=pedido.criado_em + timedelta(hours=48),
     )
 
 
@@ -67,7 +72,9 @@ def _dados(email):
         "email": email,
         "newsletter": list(inscrito.values("ativo", "consentimento", "origem", "confirmado_em", "criado_em")),
         "contatos": list(MensagemContato.objects.filter(email__iexact=email).values("assunto", "mensagem", "criada_em", "status")),
-        "conta_publica": list(leitores.values("nome", "orcid", "criado_em", "email_verificado_em")),
+        "conta_publica": list(leitores.values(
+            "nome", "nome_usuario", "orcid", "exibir_orcid", "orcid_busca_coautoria", "criado_em", "email_verificado_em",
+        )),
         "comentarios": list(Comentario.objects.filter(autor__in=leitores).values("publicacao_id", "texto", "estado", "criado_em")),
         "avaliacoes": list(Avaliacao.objects.filter(autor__in=leitores).values("publicacao_id", "nota", "criada_em")),
         "identidades_externas": list(IdentidadeLeitor.objects.filter(leitor__in=leitores).values("provedor", "sujeito")),
@@ -84,6 +91,9 @@ def _dados(email):
         "submissoes": list(Submissao.objects.filter(leitor__in=leitores).values(
             "titulo", "resumo", "mensagem", "orcid", "estado", "criada_em", "texto_final",
         )),
+        "convites_coautoria": list(CoautoriaSubmissao.objects.filter(leitor__in=leitores).values(
+            "submissao__titulo", "estado", "decidida_em", "orcid",
+        )),
     }
 
 
@@ -91,7 +101,7 @@ def _dados(email):
 def _confirmar(pedido, acao):
     pedido = PedidoPrivacidade.objects.select_for_update().get(pk=pedido.pk)
     if acao == "cancelar":
-        if pedido.estado != Estado.CONFIRMADO:
+        if pedido.estado != Estado.CONFIRMADO or pedido.executar_apos <= timezone.now():
             return None
         pedido.estado = Estado.CANCELADO
         pedido.save(update_fields=["estado"])
@@ -107,6 +117,7 @@ def _confirmar(pedido, acao):
             destinatario=pedido.email,
             assunto="Solicitação de exclusão confirmada",
             texto=f"Se desejar cancelar antes da execução, use este link.\n\n{_link(pedido.pk, 'cancelar')}",
+            expira_em=min(pedido.executar_apos, pedido.confirmado_em + timedelta(days=30)),
         )
         return "agendado"
     dados = _dados(pedido.email)
@@ -157,13 +168,33 @@ def _executar_exclusao(pk):
         return False
     email = pedido.email
     anonimo = f"{uuid4().hex}@anon.example"
-    leitores = Leitor.objects.filter(email=email, ativo=True)
-    Comentario.objects.filter(autor__in=leitores).update(autor=None)
-    Avaliacao.objects.filter(autor__in=leitores).delete()
-    SessaoQuiz.objects.filter(leitor__in=leitores).delete()
-    HistoricoQuiz.objects.filter(leitor__in=leitores).delete()
-    IdentidadeLeitor.objects.filter(leitor__in=leitores).delete()
-    leitores.update(email=anonimo, nome="Leitor", username_legado="", orcid="", ativo=False)
+    contas = get_user_model().objects.select_for_update(of=("self",)).filter(perfil_leitor__email=email, is_staff=False)
+    ids_contas = list(contas.values_list("pk", flat=True))
+    leitores = list(Leitor.objects.select_for_update().filter(email=email))
+    if leitores:
+        Comentario.objects.filter(autor__in=leitores).update(autor=None)
+        Avaliacao.objects.filter(autor__in=leitores).update(autor=None)
+        SessaoQuiz.objects.filter(leitor__in=leitores).update(leitor=None, navegador=None)
+        HistoricoQuiz.objects.filter(leitor__in=leitores).update(leitor=None)
+        Submissao.objects.filter(leitor__in=leitores).update(
+            leitor=None, orcid="", orcid_publicacao_obrigatorio=False, nome_publico="", mini_bio="",
+        )
+        CoautoriaSubmissao.objects.filter(leitor__in=leitores).update(leitor=None, estado=Coautoria.Estado.REJEITADA, orcid="")
+        for autor in Autor.objects.select_for_update().filter(leitor__in=leitores):
+            Autor.objects.filter(pk=autor.pk).update(
+                leitor=None, slug=f"autoria-{uuid4().hex}", nome_completo="Autoria anonimizada",
+                nome_exibicao="", identificacao_publica=Autor.Identificacao.NOME, mini_bio="", foto=None,
+                orcid="", exibir_orcid=False, email="", instagram="", mastodon="", lattes_url="",
+                ficha_liberada=False, ficha_publicada_em=None,
+            )
+        IdentidadeLeitor.objects.filter(leitor__in=leitores).delete()
+        Leitor.objects.filter(pk__in=[leitor.pk for leitor in leitores]).update(
+            email=anonimo, nome="Leitor", nome_usuario="", username_legado="", orcid="", exibir_orcid=False,
+            orcid_busca_coautoria=False, ativo=False, usuario=None,
+        )
+        get_user_model().objects.filter(pk__in=ids_contas).update(
+            email=anonimo, username=f"anonimo{uuid4().hex}", first_name="", last_name="", is_active=False, password="!",
+        )
     InscritoNewsletter.objects.filter(email=email).delete()
     AcessoLeitor.objects.filter(email=email).delete()
     MensagemContato.objects.filter(email__iexact=email).delete()
@@ -174,8 +205,9 @@ def _executar_exclusao(pk):
     pedido.estado = Estado.CONCLUIDO
     pedido.concluido_em = timezone.now()
     pedido.save(update_fields=["estado", "concluido_em"])
-    PedidoPrivacidade.objects.filter(email=email).exclude(pk=pedido.pk).update(email=anonimo, estado=Estado.CANCELADO)
-    PedidoPrivacidade.objects.filter(pk=pedido.pk).update(email=anonimo)
+    pedidos = PedidoPrivacidade.objects.filter(email=email)
+    pedidos.filter(estado__in=[Estado.PENDENTE, Estado.CONFIRMADO]).update(estado=Estado.CANCELADO)
+    pedidos.update(email=anonimo)
     registrar("privacidade_executada", alvo=pedido)
     return True
 

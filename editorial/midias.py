@@ -22,7 +22,9 @@ from django.views.decorators.http import require_http_methods, require_safe
 from .antivirus import verificar_fluxo
 from .arquivos import SANITIZADORES, limite_bytes, logo
 from .auditoria import registrar
+from .busca import perfis_publicos
 from .contas import painel_required
+from .documentos_editaveis import LIMITE_BYTES as LIMITE_EDITAVEL, documento_editavel
 from .models import ArquivoMidia, Autor, DestaqueHome, PaginaInstitucional, Publicacao
 from .permissoes import GRUPO_AUTOR, GRUPO_REVISOR, tem_papel
 from .paginacao import pagina_de
@@ -77,9 +79,9 @@ def _storage():
 
 
 @contextmanager
-def preparar_midia(arquivo, tipo, *, modo_logo=None):
+def preparar_midia(arquivo, tipo, *, modo_logo=None, editavel=False, preservar_revisao=False):
     ext = Path(arquivo.name).suffix.lower().lstrip(".")
-    limite = limite_bytes(tipo)
+    limite = LIMITE_EDITAVEL if editavel else limite_bytes(tipo)
     with TemporaryDirectory(prefix="ownpaper-midia-") as pasta:
         entrada = Path(pasta) / "origem"
         saida = Path(pasta) / "sanitizado"
@@ -88,7 +90,7 @@ def preparar_midia(arquivo, tipo, *, modo_logo=None):
             for trecho in arquivo.chunks():
                 tamanho += len(trecho)
                 if tamanho > limite:
-                    raise ValidationError("Arquivo acima do limite deste tipo.")
+                    raise ValidationError(f"O arquivo deve ter até {limite // (1024 * 1024)} MB.")
                 destino.write(trecho)
         if not tamanho:
             raise ValidationError("Arquivo vazio.")
@@ -96,6 +98,8 @@ def preparar_midia(arquivo, tipo, *, modo_logo=None):
             verificar_fluxo(origem)
         if modo_logo is not None:
             extensao, content_type = logo(entrada, saida, ext, adaptavel=modo_logo == "adaptavel")
+        elif editavel:
+            extensao, content_type = documento_editavel(entrada, saida, ext, preservar_revisao=preservar_revisao)
         else:
             extensao, content_type = SANITIZADORES[tipo](entrada, saida, ext)
         tamanho_final = saida.stat().st_size
@@ -107,8 +111,10 @@ def preparar_midia(arquivo, tipo, *, modo_logo=None):
             yield File(origem), extensao, {"content_type": content_type, "tamanho": tamanho_final, "sha256": sha}
 
 
-def receber(usuario, arquivo, titulo, tipo, *, confidencial=False, modo_logo=None):
-    with preparar_midia(arquivo, tipo, modo_logo=modo_logo) as (origem, extensao, metadados):
+def receber(usuario, arquivo, titulo, tipo, *, confidencial=False, modo_logo=None, editavel=False, preservar_revisao=False):
+    if editavel and (tipo != Tipo.DOCUMENTO or not confidencial):
+        raise ValueError("Documentos editáveis de submissão exigem armazenamento privado.")
+    with preparar_midia(arquivo, tipo, modo_logo=modo_logo, editavel=editavel, preservar_revisao=preservar_revisao) as (origem, extensao, metadados):
         midia = ArquivoMidia(titulo=titulo, autor=usuario, tipo=tipo, confidencial=confidencial, **metadados)
         storage = _storage()
         midia.nome_arquivo = storage.save(f"{midia.pk}.{extensao}", origem)
@@ -135,6 +141,9 @@ def _midias_visiveis(user):
 @require_safe
 def lista(request):
     midias = _midias_visiveis(request.user)
+    termo = request.GET.get("q", "").strip()[:150]
+    if termo:
+        midias = midias.filter(titulo__icontains=termo)
     filtro = request.GET.get("situacao")
     if filtro in Situacao.values:
         midias = midias.filter(situacao=filtro)
@@ -143,6 +152,7 @@ def lista(request):
         "pode_enviar": tem_papel(request.user, GRUPO_AUTOR),
         "situacoes": Situacao.choices,
         "filtro": filtro,
+        "termo": termo,
     })
 
 
@@ -233,7 +243,7 @@ def _bytes(inicio, fim, arquivo):
             faltam -= len(bloco)
 
 
-def _responder_arquivo(request, midia):
+def _responder_arquivo(request, midia, *, baixar=False, nome=None):
     try:
         arquivo = _storage().open(midia.nome_arquivo, "rb")
     except FileNotFoundError:
@@ -250,7 +260,7 @@ def _responder_arquivo(request, midia):
         resposta.headers["Content-Range"] = f"bytes {inicio}-{fim}/{midia.tamanho}"
         resposta.headers["Content-Length"] = str(fim - inicio + 1)
     else:
-        resposta = FileResponse(arquivo, content_type=midia.content_type, filename=midia.nome_arquivo)
+        resposta = FileResponse(arquivo, content_type=midia.content_type, filename=nome or midia.nome_arquivo, as_attachment=baixar)
     if video:
         resposta.headers["Accept-Ranges"] = "bytes"
     resposta.headers["X-Content-Type-Options"] = "nosniff"
@@ -272,7 +282,7 @@ def publica(request, pk):
     ).exists()
     if not (
         referenciada or PaginaInstitucional.objects.filter(versao_publica__imagem_capa=midia).exists()
-        or Autor.objects.filter(foto=midia).exists()
+        or perfis_publicos(Publicacao.objects.filter(versao_publica__isnull=False)).filter(foto=midia).exists()
     ):
         site = site_do_request(request)
         if midia in site.logos.values():

@@ -5,6 +5,8 @@
   <section class="card reading">
     <h1>Solicitação de privacidade</h1>
     <p>Confirme a solicitação pelo link enviado ao e-mail informado.</p>
+    <p>Para obter uma cópia dos seus dados, confirme o pedido e baixe o arquivo JSON. Para excluir seus dados, confirme o pedido para agendar o processamento. O e-mail de agendamento inclui um link para cancelar antes da execução.</p>
+    <p>A exclusão encerra seu acesso à conta pública. Contribuições já publicadas permanecem acessíveis com a identificação desvinculada da conta.</p>
     <form method="post" class="stack">
       {% csrf_token %}
       {{ form.as_p }}

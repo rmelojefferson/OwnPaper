@@ -5,8 +5,9 @@ from django.db.models import Q
 from django.utils import timezone
 
 from .auditoria import registrar
+from .autoria import submissao_com_orcid
 from .models import Coautoria, ComentarioRevisao, EventoEditorial, Publicacao, Revisao
-from .permissoes import GRUPO_AUTOR, GRUPO_REVISOR, pode_editar, pode_publicar, tem_papel, usuario_painel
+from .permissoes import GRUPO_AUTOR, GRUPO_REVISOR, contas_da_autoria, pode_editar, pode_publicar, tem_papel, usuario_painel
 
 Estado = Publicacao.Estado
 Decisao = Revisao.Decisao
@@ -66,22 +67,30 @@ def _atribuir_autoria(versao, versao_anterior, usuario, coautores):
         for item in Coautoria.objects.filter(versao_id=versao_anterior, estado=Coautoria.Estado.CONFIRMADA)
     }
     autores = [versao.autor] if versao.autor_id else []
+    if (proposta := getattr(versao.publicacao, "submissao", None)) and proposta.vinculo_autoria_obrigatorio:
+        coautores = sorted(coautores, key=lambda autor: anteriores[autor.pk].ordem if autor.pk in anteriores else len(anteriores))
     autores.extend(coautores)
     registros = []
     for ordem, autor in enumerate(autores):
         anterior = anteriores.get(autor.pk)
+        principal = autor.pk == versao.autor_id
+        aceite_explicito = bool(anterior and anterior.aceite_explicito)
         confirmada_por = None
         confirmada_em = None
-        if anterior:
+        if anterior and (principal or aceite_explicito):
             confirmada_por = anterior.decidida_por
             confirmada_em = anterior.decidida_em
-        elif autor.usuario_id == usuario.pk or (autor.usuario_id is None and usuario.is_superuser):
+        elif principal and (
+            autor.usuario_id == usuario.pk
+            or (autor.leitor_id and autor.leitor.usuario_id == usuario.pk)
+            or (autor.usuario_id is None and autor.leitor_id is None and usuario.is_superuser)
+        ):
             confirmada_por = usuario
             confirmada_em = timezone.now()
         registros.append(Coautoria(
             versao=versao, autor=autor, ordem=ordem,
             estado=Coautoria.Estado.CONFIRMADA if confirmada_em else Coautoria.Estado.PENDENTE,
-            atribuida_por=usuario, decidida_por=confirmada_por, decidida_em=confirmada_em,
+            aceite_explicito=aceite_explicito, atribuida_por=usuario, decidida_por=confirmada_por, decidida_em=confirmada_em,
         ))
     Coautoria.objects.bulk_create(registros)
 
@@ -91,9 +100,34 @@ def responder_autoria(usuario, publicacao_id, versao_id, decisao):
     if not usuario_painel(usuario):
         raise PermissionDenied
     publicacao = _bloquear(publicacao_id, versao_id)
-    item = Coautoria.objects.filter(versao_id=versao_id, autor__usuario=usuario).first()
-    if not item:
+    convites = autorias_da_conta(usuario.pk).filter(versao_id=versao_id)
+    item = convites.filter(estado=Coautoria.Estado.PENDENTE).first() or convites.first()
+    if item is None:
         raise PermissionDenied
+    _registrar_resposta_autoria(item, publicacao, usuario, decisao)
+
+
+def autorias_da_conta(usuario_id):
+    if not usuario_id:
+        return Coautoria.objects.none()
+    return Coautoria.objects.filter(Q(autor__usuario_id=usuario_id) | Q(autor__leitor__usuario_id=usuario_id))
+
+
+@transaction.atomic
+def responder_autoria_leitor(leitor, convite, decisao):
+    if not leitor.usuario_id:
+        raise PermissionDenied
+    item = autorias_da_conta(leitor.usuario_id).filter(pk=convite).select_related("versao").first()
+    if item is None:
+        raise PermissionDenied
+    publicacao = _bloquear(item.versao.publicacao_id, item.versao_id)
+    item.refresh_from_db(fields=["estado"])
+    _registrar_resposta_autoria(item, publicacao, leitor.usuario, decisao)
+
+
+def _registrar_resposta_autoria(item, publicacao, usuario, decisao):
+    if publicacao.versao_publica_id == item.versao_id:
+        raise ValidationError("Esta versão já está no ar. A atribuição pode ser respondida em um novo rascunho.")
     if item.estado != Coautoria.Estado.PENDENTE:
         raise ValidationError("A atribuição já recebeu uma decisão.")
     if decisao not in {Coautoria.Estado.CONFIRMADA, Coautoria.Estado.REJEITADA}:
@@ -101,7 +135,8 @@ def responder_autoria(usuario, publicacao_id, versao_id, decisao):
     item.estado = decisao
     item.decidida_em = timezone.now()
     item.decidida_por = usuario
-    item.save(update_fields=["estado", "decidida_em", "decidida_por"])
+    item.aceite_explicito = decisao == Coautoria.Estado.CONFIRMADA
+    item.save(update_fields=["estado", "decidida_em", "decidida_por", "aceite_explicito"])
     _registrar(publicacao, usuario, f"autoria_{decisao}")
 
 
@@ -122,13 +157,9 @@ def atribuir_revisores(admin, publicacao_id, versao_id, revisores, *, aleatorios
     publicacao = _bloquear(publicacao_id, versao_id)
     if publicacao.estado != Estado.EM_REVISAO:
         raise ValidationError("A publicação precisa estar em revisão.")
+    autoria = contas_da_autoria(publicacao)
     if aleatorios is not None:
-        excluidos = list(Revisao.objects.filter(versao_id=versao_id).values_list("revisor_id", flat=True))
-        excluidos.extend(Coautoria.objects.filter(
-            versao_id=versao_id, autor__usuario__isnull=False,
-        ).values_list("autor__usuario_id", flat=True))
-        if publicacao.responsavel_id:
-            excluidos.append(publicacao.responsavel_id)
+        excluidos = autoria.union(Revisao.objects.filter(versao_id=versao_id).values_list("revisor_id", flat=True))
         elegiveis = get_user_model().objects.filter(
             Q(is_superuser=True) | Q(groups__name=GRUPO_REVISOR), is_active=True, is_staff=True,
         ).exclude(pk__in=excluidos)
@@ -137,8 +168,8 @@ def atribuir_revisores(admin, publicacao_id, versao_id, revisores, *, aleatorios
         if len(revisores) != aleatorios:
             raise ValidationError("Não há revisores elegíveis suficientes para esta quantidade.")
     for revisor in revisores:
-        if revisor.pk == publicacao.responsavel_id or not tem_papel(revisor, GRUPO_REVISOR):
-            raise ValidationError("Selecione revisores aptos que não sejam responsáveis pelo texto.")
+        if revisor.pk in autoria or not tem_papel(revisor, GRUPO_REVISOR):
+            raise ValidationError("Selecione revisores aptos e desvinculados da autoria da matéria.")
         _, nova = Revisao.objects.get_or_create(
             versao_id=versao_id, revisor=revisor, defaults={"atribuido_por": admin},
         )
@@ -152,6 +183,8 @@ def concluir_revisao(usuario, publicacao_id, versao_id, decisao, observacoes):
         raise PermissionDenied
 
     publicacao = _bloquear(publicacao_id, versao_id)
+    if usuario.pk in contas_da_autoria(publicacao):
+        raise PermissionDenied
     revisoes = Revisao.objects.filter(versao_id=versao_id)
     revisao = revisoes.filter(revisor=usuario).first()
     if revisao is None:
@@ -181,6 +214,12 @@ def concluir_revisao(usuario, publicacao_id, versao_id, decisao, observacoes):
 
 
 def _publicar(publicacao, usuario, quando):
+    ultima_publicacao = publicacao.atualizada_publicamente_em or publicacao.publicada_em
+    outra_versao = publicacao.versao_publica_id != publicacao.versao_atual_id
+    if ultima_publicacao and outra_versao and (
+        publicacao.versao_publica_id or publicacao.versao_atual.criada_em > ultima_publicacao
+    ):
+        publicacao.atualizada_publicamente_em = quando
     publicacao.versao_publica_id = publicacao.versao_atual_id
     publicacao.publicada_em = publicacao.publicada_em or quando
     publicacao.programada_para = None
@@ -194,9 +233,30 @@ def publicar(usuario, publicacao_id, versao_id, quando=None):
         raise PermissionDenied
     if publicacao.estado not in {Estado.APROVADA, Estado.RASCUNHO, Estado.AGENDADA}:
         raise ValidationError("A publicação precisa estar aprovada ou ser elegível a publicação direta.")
-    if Coautoria.objects.filter(versao_id=versao_id).exclude(estado=Coautoria.Estado.CONFIRMADA).exists():
+    if not publicacao.versao_atual.corpo.strip():
+        raise ValidationError("Preencha o texto da matéria antes de publicar ou agendar.")
+    if faltam_aceites(publicacao.versao_atual):
         raise ValidationError("Confirme todas as atribuições de autoria antes de publicar.")
+    proposta = submissao_com_orcid(publicacao)
+    if proposta and (not proposta.orcid or not any(
+        autor.leitor_id == proposta.leitor_id for autor in publicacao.versao_atual.assinaturas
+    )):
+        raise ValidationError("Inclua na autoria a pessoa que enviou a proposta com ORCID obrigatório.")
+    proposta = getattr(publicacao, "submissao", None)
+    if proposta and proposta.vinculo_autoria_obrigatorio:
+        coautores = proposta.coautorias.filter(estado=Coautoria.Estado.CONFIRMADA, leitor__isnull=False)
+        if proposta.orcid_coautores_obrigatorio and coautores.filter(orcid="").exists():
+            raise ValidationError("Confirme o ORCID da conta de cada coautor antes de publicar.")
+        autorizados = set(coautores.values_list("leitor_id", flat=True))
+        autorizados.add(proposta.leitor_id)
+        autorizados.discard(None)
+        assinaturas = {autor.leitor_id for autor in publicacao.versao_atual.assinaturas if autor.leitor_id}
+        if assinaturas != autorizados:
+            raise ValidationError("Use as contas de leitor vinculadas à proposta na assinatura da matéria.")
     agora = timezone.now()
+    data_editorial = publicacao.versao_atual.data_editorial
+    if not publicacao.publicada_em and data_editorial and data_editorial > timezone.localdate(quando or agora):
+        raise ValidationError("Agende a publicação para a data informada no rascunho ou para um dia posterior.")
     if quando is not None:
         if quando <= agora:
             raise ValidationError("Informe uma data futura.")
@@ -206,6 +266,12 @@ def publicar(usuario, publicacao_id, versao_id, quando=None):
         _publicar(publicacao, usuario, agora)
 
 
+def faltam_aceites(versao):
+    return versao.coautorias.filter(
+        ~Q(estado=Coautoria.Estado.CONFIRMADA) | (~Q(autor_id=versao.autor_id) & Q(aceite_explicito=False)),
+    ).exists()
+
+
 def publicar_agendadas():
     agora = timezone.now()
     elegiveis = Publicacao.objects.filter(estado=Estado.AGENDADA, programada_para__lte=agora)
@@ -213,9 +279,14 @@ def publicar_agendadas():
     for pk in elegiveis.values_list("pk", flat=True).iterator():
         with transaction.atomic():
             publicacao = elegiveis.select_for_update().filter(pk=pk).first()
-            if publicacao is not None:
-                _publicar(publicacao, None, agora)
-                total += 1
+            if publicacao is None:
+                continue
+            if faltam_aceites(publicacao.versao_atual):
+                publicacao.programada_para = None
+                _trocar_estado(publicacao, Estado.RASCUNHO, None, "agendamento_pausado_por_coautoria")
+                continue
+            _publicar(publicacao, None, agora)
+            total += 1
     return total
 
 
@@ -227,7 +298,6 @@ def despublicar(usuario, publicacao_id, versao_id):
     if publicacao.versao_publica_id is None:
         raise ValidationError("A publicação não está no ar.")
     publicacao.versao_publica = None
-    publicacao.publicada_em = None
     publicacao.programada_para = None
     _trocar_estado(publicacao, Estado.RASCUNHO, usuario, "despublicou")
 

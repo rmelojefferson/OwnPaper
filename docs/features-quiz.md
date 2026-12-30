@@ -16,6 +16,12 @@ O [painel de gestão](features-admin.md) mantém o catálogo em `/admin/quiz/`. 
 
 O formulário público indica quantas alternativas o leitor pode selecionar. O servidor também valida a seleção nas questões de resposta única.
 
+## Editar perguntas aprovadas
+
+Abra uma pergunta no catálogo e escolha **Editar pergunta**. Administradores podem editar qualquer pergunta aprovada. Revisores podem editar as perguntas aprovadas de outros autores. É possível alterar o enunciado, a explicação, a categoria, as tags, as alternativas e a regra de correção.
+
+A edição continua vinculada às publicações que usam a pergunta e entra nas próximas sessões. Sessões já iniciadas ou concluídas usam a versão recebida quando foram criadas. O painel registra a edição na auditoria.
+
 ## Estudo e publicações
 
 O estudo permite selecionar categoria, tag e quantidade de perguntas. Em uma matéria, habilite o quiz na versão editorial, selecione perguntas do catálogo e publique a versão. Os dois fluxos usam a mesma apresentação e as mesmas regras de correção.

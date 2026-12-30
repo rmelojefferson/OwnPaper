@@ -5,12 +5,34 @@
   {% if editor_disponivel %}<script type="module" src="{% static 'editorial/editor.js' %}"></script>{% endif %}
 {% endblock %}
 {% block content %}
-  <header class="page-head"><h1>Nova campanha</h1><a href="{% url 'editorial:newsletter_painel' %}">Voltar à newsletter</a></header>
+  <header class="page-head"><h1>{% if revisao %}Revisar campanha{% else %}Nova campanha{% endif %}</h1><a href="{% url 'editorial:newsletter_painel' %}">Voltar à newsletter</a></header>
   <div class="card">
+    {% if revisao %}
+    <dl>
+      <dt>Campanha</dt><dd>{{ campanha.titulo }}</dd>
+      <dt>Assunto do e-mail</dt><dd>{{ campanha.assunto }}</dd>
+      <dt>Destinatários elegíveis</dt><dd>{{ total }} · {{ campanha.origem|default:"Todas as inscrições ativas" }}</dd>
+    </dl>
+    <h2>Prévia da mensagem</h2>
+    <div>{{ campanha.corpo|safe }}</div>
+    {% if total %}
+      <p>O envio começa automaticamente após a confirmação. Cada mensagem inclui um link de cancelamento.</p>
+    {% else %}
+      <p>Nenhuma inscrição ativa com consentimento foi encontrada para essa seleção.</p>
+    {% endif %}
+    <form method="post" class="actions">
+      {% csrf_token %}
+      <input type="hidden" name="revisao" value="{{ revisao }}">
+      <button class="button" type="submit" name="acao" value="editar">Voltar à edição</button>
+      {% if total %}<button class="button primary" type="submit" name="acao" value="enfileirar">Confirmar envio</button>{% endif %}
+    </form>
+    {% else %}
+    <p>Escreva o e-mail e revise a mensagem e o público antes de confirmar o envio.</p>
     <form class="stack" method="post">
       {% csrf_token %}
       {{ form.as_p }}
-      <div><button class="button primary" type="submit">Colocar campanha na fila</button></div>
+      <div><button class="button primary" type="submit">Revisar campanha</button></div>
     </form>
+    {% endif %}
   </div>
 {% endblock %}

@@ -30,7 +30,7 @@ class ComentarioForm(forms.Form):
         super().__init__(*args, **kwargs)
         ids = _publicos(publicacao).order_by("-pk").values("pk")[:50]
         self.fields["resposta_a"].queryset = _publicos(publicacao).filter(pk__in=ids).order_by("-pk")
-        self.fields["resposta_a"].label_from_instance = lambda item: f"{item.autor.nome if item.autor else 'Leitor'} · {item.texto[:55]}"
+        self.fields["resposta_a"].label_from_instance = lambda item: f"{item.autor.nome_publico if item.autor else 'Leitor'} · {item.texto[:55]}"
 
 
 class AvaliacaoForm(forms.Form):

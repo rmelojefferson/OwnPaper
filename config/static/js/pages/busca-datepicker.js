@@ -305,6 +305,12 @@
             openPopover(state, states);
         });
 
+        state.input.addEventListener("click", function () {
+            if (state.popover.hidden) {
+                openPopover(state, states);
+            }
+        });
+
         state.input.addEventListener("blur", function () {
             window.setTimeout(function () {
                 normalizeInput(state, states);

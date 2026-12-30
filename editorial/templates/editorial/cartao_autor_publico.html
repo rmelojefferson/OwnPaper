@@ -9,12 +9,15 @@
       <h2><a href="{{ autor.get_absolute_url }}">{{ autor.assinatura_publica }}</a></h2>
     {% endif %}
     {% if autor.mini_bio %}<p class="preserve">{{ autor.mini_bio }}</p>{% endif %}
-    {% if autor.orcid or autor.mastodon or autor.lattes_url %}
+    {% with orcid=autor.orcid_publico %}
+    {% if orcid or autor.instagram_publico or autor.mastodon or autor.lattes_url %}
       <div class="actions">
-        {% if autor.orcid %}<a href="https://orcid.org/{{ autor.orcid }}">ORCID</a>{% endif %}
+        {% if orcid %}<a href="https://orcid.org/{{ orcid }}">ORCID {{ orcid }}</a>{% endif %}
+        {% if autor.instagram_publico %}<a href="{{ autor.instagram_publico }}">Instagram</a>{% endif %}
         {% if autor.lattes_url %}<a href="{{ autor.lattes_url }}">Lattes</a>{% endif %}
         {% if autor.mastodon %}<a href="{{ autor.mastodon }}" rel="me">Mastodon</a>{% endif %}
       </div>
     {% endif %}
+    {% endwith %}
   </div>
 </article>

@@ -13,6 +13,7 @@ from django.utils.text import slugify
 
 from .antivirus import verificar_arquivo
 from .auditoria import registrar
+from .busca import termos_avancados
 from .exportacoes import resposta_csv
 from .models import AutorRegistro, ImportacaoIndexador, RegistroIndexador
 
@@ -256,11 +257,7 @@ def procurar(dados, query, *, todos=False):
         return registros.order_by("titulo", "pk")
     registros = registros.filter(ativo=True)
     filtro = None
-    termos = [
-        (query.get(f"termo_{i}", "").strip()[:250], query.get(f"operador_{i}", "and"))
-        for i in range(1, 6)
-    ]
-    termos = [(texto, operador) for texto, operador in termos if texto]
+    termos = [(texto, operador) for _, texto, operador in termos_avancados(query) if texto]
     if not termos and dados.get("q"):
         termos = [(dados["q"], "and")]
     for termo, operador in termos:

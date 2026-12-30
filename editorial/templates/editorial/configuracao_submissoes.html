@@ -1,0 +1,12 @@
+{% extends "editorial/configuracao_base.html" %}
+{% block configuracao_conteudo %}
+  <section class="card" aria-labelledby="titulo-configuracao-envios">
+    <h2 id="titulo-configuracao-envios">Configuração de envios</h2>
+    <p>{% if submissoes_ativas %}O site está recebendo propostas.{% else %}O site está com o envio de propostas fechado.{% endif %}</p>
+    <form method="post" class="stack">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <div><button class="button primary" type="submit">Salvar configuração</button></div>
+    </form>
+  </section>
+{% endblock %}

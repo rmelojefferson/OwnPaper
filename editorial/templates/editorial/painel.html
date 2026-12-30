@@ -9,11 +9,12 @@
     <p class="busca-entrada"><label for="busca-painel">Buscar no site e no painel</label><input type="search" id="busca-painel" name="q" maxlength="180"></p>
     <button class="button" type="submit">Buscar</button>
   </form>
+  {% url 'editorial:lista_painel' as lista_publicacoes %}
   <div class="stats">
-    <div class="stat"><span>Rascunhos</span><strong>{{ numeros.rascunhos }}</strong></div>
-    <div class="stat"><span>Em revisão</span><strong>{{ numeros.revisao }}</strong></div>
-    <div class="stat"><span>Agendadas</span><strong>{{ numeros.agendadas }}</strong></div>
-    <div class="stat stat-publicadas"><span>No ar</span><strong>{{ numeros.no_ar }}</strong></div>
+    <a class="stat" href="{{ lista_publicacoes }}?estado=rascunho"><span>Rascunhos</span><strong>{{ numeros.rascunhos }}</strong></a>
+    <a class="stat" href="{{ lista_publicacoes }}?estado=em_revisao"><span>Em revisão</span><strong>{{ numeros.revisao }}</strong></a>
+    <a class="stat" href="{{ lista_publicacoes }}?estado=agendada"><span>Agendadas</span><strong>{{ numeros.agendadas }}</strong></a>
+    <a class="stat stat-publicadas" href="{{ lista_publicacoes }}?estado=no_ar"><span>No ar</span><strong>{{ numeros.no_ar }}</strong></a>
   </div>
   <section class="card flush">
     <h2>Atualizações recentes</h2>

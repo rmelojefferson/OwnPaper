@@ -21,6 +21,7 @@ class PerfilPainel(models.Model):
     pode_publicar_direto = models.BooleanField(default=False)
     email_monitoramento_respostas = models.EmailField(blank=True)
     primeiro_acesso_pendente = models.BooleanField(default=False)
+    codigo_recuperacao_hash = models.CharField(max_length=128, blank=True, db_default="")
     termos_painel_versao = models.CharField(max_length=40, blank=True)
     aceitou_termos_painel_em = models.DateTimeField(null=True, blank=True)
     aceitou_termos_painel_ip = models.CharField(max_length=64, blank=True)
@@ -56,10 +57,13 @@ class Autor(models.Model):
     mini_bio = models.TextField(blank=True)
     foto = models.ForeignKey("ArquivoMidia", on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
     orcid = models.CharField(max_length=19, blank=True)
+    exibir_orcid = models.BooleanField(default=False, db_default=False)
     email = models.EmailField(blank=True)
     instagram = models.CharField(max_length=255, blank=True)
     mastodon = models.URLField(blank=True)
     lattes_url = models.URLField(blank=True)
+    ficha_liberada = models.BooleanField(default=False, db_default=False)
+    ficha_publicada_em = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ["nome_completo", "pk"]
@@ -68,12 +72,27 @@ class Autor(models.Model):
     @property
     def assinatura_publica(self):
         nome = self.nome_exibicao or self.nome_completo
-        username = self.usuario.username if self.usuario_id else self.slug
+        username = self.usuario.username if self.usuario_id else (self.leitor.nome_usuario if self.leitor_id else "")
+        username = username or self.slug
         if self.identificacao_publica == self.Identificacao.USERNAME:
             return f"@{username}"
         if self.identificacao_publica == self.Identificacao.AMBOS:
             return f"{nome} (@{username})"
         return nome
+
+    @property
+    def orcid_publico(self):
+        if self.leitor_id:
+            return (self.leitor.orcid or self.orcid) if self.leitor.exibir_orcid else ""
+        return self.orcid if self.exibir_orcid else ""
+
+    @property
+    def tem_ficha_publica(self):
+        return not self.leitor_id or (self.ficha_liberada and self.ficha_publicada_em is not None)
+
+    @property
+    def instagram_publico(self):
+        return self.instagram if self.instagram.startswith(("https://", "http://")) else ""
 
     def get_absolute_url(self):
         return reverse("editorial:autor", args=[self.slug])
@@ -134,6 +153,7 @@ class Publicacao(models.Model):
         "VersaoPublicacao", on_delete=models.SET_NULL, null=True, related_name="+",
     )
     publicada_em = models.DateTimeField(null=True, db_index=True)
+    atualizada_publicamente_em = models.DateTimeField(null=True, blank=True)
     programada_para = models.DateTimeField(null=True, db_index=True)
     atualizada_em = models.DateTimeField(auto_now=True)
 
@@ -202,6 +222,7 @@ class Coautoria(models.Model):
     autor = models.ForeignKey(Autor, on_delete=models.PROTECT)
     ordem = models.PositiveIntegerField(default=0)
     estado = models.CharField(max_length=12, choices=Estado.choices, default=Estado.PENDENTE)
+    aceite_explicito = models.BooleanField(default=False, db_default=False)
     atribuida_por = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name="+")
     decidida_em = models.DateTimeField(null=True, blank=True)
     decidida_por = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name="+")
@@ -388,7 +409,7 @@ class ArquivoMidia(models.Model):
     situacao = models.CharField(max_length=12, choices=Situacao.choices, default=Situacao.PENDENTE, db_index=True)
     confidencial = models.BooleanField(default=False)
     nome_arquivo = models.CharField(max_length=100, unique=True)
-    content_type = models.CharField(max_length=40)
+    content_type = models.CharField(max_length=127)
     tamanho = models.PositiveBigIntegerField()
     sha256 = models.CharField(max_length=64)
     autor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name="+")
@@ -457,10 +478,34 @@ class EmailFila(models.Model):
     estado = models.CharField(max_length=12, choices=Estado.choices, default=Estado.PENDENTE, db_index=True)
     criado_em = models.DateTimeField(auto_now_add=True)
     tentado_em = models.DateTimeField(null=True)
+    expira_em = models.DateTimeField(null=True, db_index=True)
     erro = models.CharField(max_length=120, blank=True)
 
     class Meta:
         ordering = ["pk"]
+
+
+class SugestaoSEO(models.Model):
+    class Estado(models.TextChoices):
+        PENDENTE = "pendente", "Na fila"
+        EXECUTANDO = "executando", "Gerando sugestões"
+        CONCLUIDA = "concluida", "Concluída"
+        FALHOU = "falhou", "Indisponível"
+
+    id = models.UUIDField(primary_key=True, default=uuid4, editable=False)
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    estado = models.CharField(max_length=12, choices=Estado.choices, default=Estado.PENDENTE, db_index=True)
+    entrada = models.JSONField(default=dict, blank=True)
+    resultado = models.JSONField(default=dict, blank=True)
+    criada_em = models.DateTimeField(auto_now_add=True, db_index=True)
+    iniciada_em = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["estado"], condition=models.Q(estado="executando"), name="editorial_seo_uma_execucao"),
+            models.UniqueConstraint(fields=["usuario"], condition=models.Q(estado__in=["pendente", "executando"]),
+                                    name="editorial_seo_uma_por_usuario"),
+        ]
 
 
 class InteracaoContato(models.Model):
@@ -530,16 +575,35 @@ class CampanhaNewsletter(models.Model):
 
 
 class Leitor(models.Model):
+    usuario = models.OneToOneField(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="perfil_leitor",
+    )
     email = models.EmailField(unique=True)
     nome = models.CharField(max_length=150)
+    nome_usuario = models.CharField(max_length=150, blank=True, db_default="", db_index=True)
     username_legado = models.SlugField(max_length=80, blank=True)
     orcid = models.CharField(max_length=19, blank=True)
+    exibir_orcid = models.BooleanField(default=False, db_default=False)
+    orcid_busca_coautoria = models.BooleanField(default=False, db_default=False)
     email_verificado_em = models.DateTimeField()
     ativo = models.BooleanField(default=True)
     criado_em = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        constraints = [models.UniqueConstraint(Lower("email"), name="editorial_leitor_email_ci")]
+        constraints = [
+            models.UniqueConstraint(Lower("email"), name="editorial_leitor_email_ci"),
+            models.UniqueConstraint(
+                Lower("nome_usuario"), condition=~models.Q(nome_usuario=""), name="editorial_leitor_nome_usuario_ci",
+            ),
+        ]
+
+    @property
+    def nome_publico(self):
+        return self.nome_usuario or self.nome
+
+    @property
+    def orcid_autoria(self):
+        return self.orcid or getattr(getattr(self, "autor", None), "orcid", "")
 
 
 class IdentidadeLeitor(models.Model):
@@ -586,7 +650,7 @@ class Comentario(models.Model):
 
 class Avaliacao(models.Model):
     publicacao = models.ForeignKey(Publicacao, on_delete=models.CASCADE, related_name="avaliacoes")
-    autor = models.ForeignKey(Leitor, on_delete=models.CASCADE, null=True)
+    autor = models.ForeignKey(Leitor, on_delete=models.SET_NULL, null=True)
     nota = models.PositiveSmallIntegerField()
     criada_em = models.DateTimeField(auto_now_add=True)
 
@@ -609,12 +673,17 @@ class Submissao(models.Model):
         REJEITADA = "rejeitada", "Rejeitada"
         CONVERTIDA = "convertida", "Convertida em publicação"
 
-    leitor = models.ForeignKey(Leitor, on_delete=models.PROTECT)
+    leitor = models.ForeignKey(Leitor, on_delete=models.SET_NULL, null=True)
     arquivo = models.OneToOneField(ArquivoMidia, on_delete=models.PROTECT)
     titulo = models.CharField(max_length=255)
     resumo = models.TextField(blank=True)
     mensagem = models.TextField(blank=True)
     orcid = models.CharField(max_length=19, blank=True)
+    orcid_publicacao_obrigatorio = models.BooleanField(default=False, db_default=False)
+    orcid_coautores_obrigatorio = models.BooleanField(default=False, db_default=False)
+    revisao_pares_automatica = models.BooleanField(default=False, db_default=False)
+    revisao_cega = models.BooleanField(default=False, db_default=False)
+    vinculo_autoria_obrigatorio = models.BooleanField(default=False, db_default=False)
     token = models.UUIDField(default=uuid4, unique=True, editable=False)
     estado = models.CharField(max_length=12, choices=Estado.choices, default=Estado.RECEBIDA, db_index=True)
     nome_publico = models.CharField(max_length=255, blank=True)
@@ -631,6 +700,69 @@ class Submissao(models.Model):
 
     def __str__(self):
         return self.titulo
+
+
+class ArquivoSubmissao(models.Model):
+    class Tipo(models.TextChoices):
+        REVISAO = "revisao", "Revisão da equipe editorial"
+        AUTOR = "autor", "Versão atualizada pelo autor"
+        IMAGEM = "imagem", "Imagem da proposta"
+
+    submissao = models.ForeignKey(Submissao, on_delete=models.CASCADE, related_name="arquivos_adicionais")
+    arquivo = models.OneToOneField(ArquivoMidia, on_delete=models.PROTECT)
+    tipo = models.CharField(max_length=8, choices=Tipo.choices)
+    envio = models.ForeignKey(EmailFila, on_delete=models.SET_NULL, blank=True, null=True, related_name="arquivos_submissao")
+    usar_na_materia = models.BooleanField(blank=True, null=True)
+    criado_em = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-pk"]
+
+
+class CoautoriaSubmissao(models.Model):
+    submissao = models.ForeignKey(Submissao, on_delete=models.CASCADE, related_name="coautorias")
+    leitor = models.ForeignKey(Leitor, on_delete=models.SET_NULL, null=True, related_name="convites_autoria")
+    estado = models.CharField(max_length=12, choices=Coautoria.Estado.choices, default=Coautoria.Estado.PENDENTE)
+    orcid = models.CharField(max_length=19, blank=True, db_default="")
+    ordem = models.PositiveIntegerField()
+    decidida_em = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["ordem", "pk"]
+        constraints = [models.UniqueConstraint(fields=["submissao", "leitor"], name="editorial_coautor_por_proposta")]
+
+
+class VersaoCegaSubmissao(models.Model):
+    submissao = models.ForeignKey(Submissao, on_delete=models.CASCADE, related_name="versoes_cegas")
+    original = models.OneToOneField(ArquivoMidia, on_delete=models.CASCADE, related_name="+")
+    arquivo = models.OneToOneField(ArquivoMidia, on_delete=models.PROTECT, related_name="+")
+
+
+class RodadaRevisaoSubmissao(models.Model):
+    submissao = models.ForeignKey(Submissao, on_delete=models.CASCADE, related_name="rodadas_revisao")
+    manuscrito = models.ForeignKey(ArquivoMidia, on_delete=models.PROTECT, related_name="+")
+    criada_em = models.DateTimeField(auto_now_add=True)
+    encerrada_em = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-pk"]
+        constraints = [models.UniqueConstraint(fields=["submissao"], condition=models.Q(encerrada_em__isnull=True),
+                                               name="editorial_submissao_rodada_ativa")]
+
+
+class ParecerSubmissao(models.Model):
+    rodada = models.ForeignKey(RodadaRevisaoSubmissao, on_delete=models.CASCADE, related_name="pareceres")
+    revisor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="pareceres_submissoes")
+    estado = models.CharField(max_length=12, blank=True, choices=[
+        (estado, estado.label) for estado in (Submissao.Estado.ACEITA, Submissao.Estado.AJUSTES, Submissao.Estado.REJEITADA)
+    ])
+    observacao = models.TextField(blank=True)
+    arquivo = models.ForeignKey(ArquivoMidia, on_delete=models.PROTECT, null=True, blank=True, related_name="+")
+    decidida_em = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["pk"]
+        constraints = [models.UniqueConstraint(fields=["rodada", "revisor"], name="editorial_parecer_revisor_rodada")]
 
 
 class PerguntaQuiz(models.Model):
@@ -703,7 +835,7 @@ class HistoricoQuiz(models.Model):
 
     tipo = models.CharField(max_length=8, choices=Tipo.choices)
     id_legado = models.PositiveBigIntegerField()
-    leitor = models.ForeignKey(Leitor, on_delete=models.CASCADE, related_name="historico_quiz")
+    leitor = models.ForeignKey(Leitor, on_delete=models.SET_NULL, null=True, related_name="historico_quiz")
     publicacao = models.ForeignKey(Publicacao, on_delete=models.SET_NULL, null=True)
     pergunta = models.ForeignKey(PerguntaQuiz, on_delete=models.SET_NULL, null=True)
     registrado_em = models.DateTimeField()
@@ -745,6 +877,11 @@ class Backup(models.Model):
 
 
 class ConfiguracaoSite(models.Model):
+    class Pares(models.TextChoices):
+        MANUAL = "manual", "Atribuição manual"
+        SORTEIO = "sorteio", "Sorteio pelo painel"
+        AUTOMATICO = "automatico", "Sorteio automático no recebimento"
+
     class Tema(models.TextChoices):
         CLARO = "claro", "Claro"
         ESCURO = "escuro", "Escuro"
@@ -811,6 +948,9 @@ class ConfiguracaoSite(models.Model):
     acao_publica_url = models.URLField("URL do botão no cabeçalho", blank=True, validators=[URLValidator(schemes=["https"])])
     acao_publica_no_logo = models.BooleanField("Usar esta URL no logo", default=False)
     paginas_funcionais = models.JSONField(default=dict, blank=True)
+    submissoes_orcid_obrigatorio = models.BooleanField(null=True, blank=True)
+    submissoes_pares = models.CharField(max_length=10, choices=Pares.choices, default=Pares.MANUAL, db_default=Pares.MANUAL)
+    submissoes_revisao_cega = models.BooleanField(default=False, db_default=False)
     modo_manutencao = models.BooleanField(default=False)
     mensagem_manutencao = models.CharField(max_length=250, blank=True)
     apoio_ativo = models.BooleanField(default=True)

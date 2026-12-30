@@ -1,7 +1,9 @@
 <section class="avaliacao-publicacao" id="avaliacao-publicacao" aria-label="Avaliação da publicação">
   <div class="avaliacao-resumo">
-    {% if total_avaliacoes %}{{ total_avaliacoes }} voto{{ total_avaliacoes|pluralize }}{% else %}Sem votos ainda{% endif %}
-    <span aria-hidden="true">·</span> Avaliação
+    {% if total_avaliacoes %}
+      Média de <strong>{{ media_avaliacao|floatformat:1 }}/5</strong>
+      <span aria-hidden="true">·</span> {{ total_avaliacoes }} voto{{ total_avaliacoes|pluralize }}
+    {% else %}Sem votos ainda{% endif %}
   </div>
   {% if avaliacao_form %}
     <form method="post" action="{% url 'editorial:avaliar' publicacao.slug %}" data-avaliacao-form>
@@ -16,7 +18,7 @@
         {% endfor %}
       </div>
       <div class="avaliacao-acoes">
-        <output data-avaliacao-valor>{% if nota_leitor %}Sua avaliação{% elif media_avaliacao %}{{ media_avaliacao|floatformat:1 }}/5{% else %}0/5{% endif %}</output>
+        <output data-avaliacao-valor>{% if nota_leitor %}Sua nota{% else %}Selecione uma nota{% endif %}</output>
         <button type="submit" class="button">Avaliar</button>
       </div>
     </form>
@@ -29,7 +31,6 @@
       {% endfor %}
     </div>
     <div class="avaliacao-acoes">
-      <span>{{ media_avaliacao|default_if_none:'0'|floatformat:1 }}/5</span>
       <a class="button" data-acesso-leitor-abre href="{% url 'editorial:entrar_leitor' %}?next={{ publicacao.get_absolute_url|urlencode }}%23avaliacao-publicacao">Avaliar</a>
     </div>
   {% endif %}

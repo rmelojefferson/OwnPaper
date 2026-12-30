@@ -22,10 +22,11 @@
   <h1>{{ versao.titulo }}</h1>
   {% if versao.subtitulo %}<p>{{ versao.subtitulo }}</p>{% endif %}
   <div class="dados">
-    {% if versao.assinaturas %}
-      <p>{% for autor in versao.assinaturas %}{{ autor.assinatura_publica }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+    {% if creditos_autoria %}
+      <p>{% for credito in creditos_autoria %}{{ credito.autor.assinatura_publica }}{% if credito.orcid %} · <a href="https://orcid.org/{{ credito.orcid }}">ORCID {{ credito.orcid }}</a>{% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
     {% endif %}
-    <p class="meta">{{ site_name }} · {{ publicacao.data_exibida|date:"d/m/Y" }}</p>
+    <p class="meta">{{ site_name }}{% if publicacao.data_exibida %} · Publicado em {{ publicacao.data_exibida|date:"d/m/Y" }}{% endif %}</p>
+    {% if publicacao.atualizada_publicamente_em %}<p class="meta">Atualizado em {{ publicacao.atualizada_publicamente_em|date:"d/m/Y" }}</p>{% endif %}
     <p class="meta"><a href="{{ url_publica }}">Versão online</a></p>
     <img src="{{ qr }}" width="64" height="64" alt="QR Code da publicação">
   </div>
